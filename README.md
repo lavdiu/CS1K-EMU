@@ -45,12 +45,23 @@ Mirrors real CS 1000 persistence in `localStorage`:
 
 ## Quick Start
 
-1. Open `dist/index.html` directly in a browser (or visit `http://localhost/CS1000/dist/` if served locally).
+1. Open the hosted site on GitHub Pages (once enabled: `https://lavdiu.github.io/CS1K-EMU/`), open `dist/index.html` directly in a browser, or visit `http://localhost/CS1000/dist/` if served locally.
 2. Click the terminal pane and press **Enter** to wake `TTY 00`.
 3. Log in with:
    * Username: `logi admin1` (or `admin2`)
    * Password: `0000` (typed blind—no characters echo at `PASS?`)
 4. Open the **Guide** or **Labs** tab in the right panel to follow lessons, walkthroughs, or hands-on tasks.
+
+---
+
+## Publishing to GitHub Pages
+
+This repository includes [deploy-pages.yml](.github/workflows/deploy-pages.yml) and `public/.nojekyll`, and `vite.config.js` uses `base: './'` with `vite-plugin-singlefile` so it runs cleanly under any subpath:
+
+1. Push `main` to GitHub (`origin`).
+2. In your GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. GitHub will automatically run `npm ci`, `npm run typecheck`, and `npm run build`, then publish `dist/` to `https://lavdiu.github.io/CS1K-EMU/`.
 
 ---
 
