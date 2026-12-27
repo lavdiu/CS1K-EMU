@@ -113,7 +113,6 @@ export function createOverlayRunner(opts) {
   /** @returns {any} */
   function createCtx() {
     return {
-      isTxRestart,
       get state() {
         return activeDraft ?? store.getState();
       },
@@ -156,13 +155,15 @@ export function createOverlayRunner(opts) {
     }
 
     if (res.done) {
-      commitDraft();
+      // Scripts commit explicitly with ctx.commit(); anything still in the draft is abandoned.
+      discardDraft();
       ended = true;
       onExit('end');
       return;
     }
 
     currentPrompt = /** @type {PromptSpec} */ (res.value);
+    isTxRestart = false;
     emitPromptLabel();
   }
 
@@ -223,11 +224,6 @@ export function createOverlayRunner(opts) {
 
     // Dot or OAM command overlays (30, 32, 43, 117, etc.)
     if (overlay.mode === 'dot' || overlay.mode === 'oam') {
-      if (overlay.mode === 'oam' && trimmed.toUpperCase() === 'END') {
-        ended = true;
-        onExit('end');
-        return;
-      }
       if (trimmed === '') {
         emitPromptLabel();
         return;

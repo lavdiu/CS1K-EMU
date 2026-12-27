@@ -7,6 +7,7 @@ import { SCHEMA_VERSION } from './schema.js';
 
 /**
  * Default CLS slot map for M39xx digital sets (copied from reference §6.5 M3904 capture).
+ * Also used for the M2616, whose real block differs slightly: approx for that set type.
  * @returns {Record<string, string>}
  */
 export function defaultDigitalCls() {
@@ -58,6 +59,8 @@ export function defaultIpCls() {
 
 /**
  * Default CLS slot map for analog 500 sets.
+ * fidelity: approx. No real analog TNB was found (reference §6.4), so this slot list and its
+ * order are a guess; replace it when a capture is available and write no golden test on it.
  * @returns {Record<string, string>}
  */
 export function defaultAnalogCls() {
@@ -248,18 +251,21 @@ export function createSeedState() {
       0: {
         cust: 0,
         gates: {
-          NET: { OPT: 'C6C', AC2: '', FNP: 'YES', ISDN: 'YES', PNI: '00001' },
-          FTR: { OPT: 'AOP', DGRP: '0', SPRE: '7', MUS: 'YES' },
-          TIM: { FLSH: '500', PHDT: '30', DIND: '10', DIDT: '10' },
-          RDR: { OPT: 'CFNA', FNAD: '18', FNAT: '18', FNAL: '18', CFNA: 'YES' },
+          // Gate contents are filled in with Phase 3/4 (LD 21 / LD 15) from reference §10.2.
+          // Only prompt names the reference lists are present; values are left empty rather
+          // than invented (the first build had made-up OPT mnemonics such as 'C6C' and 'AOP').
+          NET: { OPT: '', AC2: '', FNP: '', ISDN: 'YES', PNI: '' },
+          FTR: { OPT: '', DGRP: '', SPRE: '', MUS: '' },
+          TIM: { FLSH: '', PHDT: '', DIND: '', DIDT: '' },
+          RDR: { OPT: '', FNAD: '', FNAT: '', FNAL: '', CFNA: '' },
           LDN: { LDN0: '4200' },
-          NIT: { NIT1: '4200' },
-          INT: { OPT: 'NONE' },
-          ATT: { OPT: 'NONE' },
-          CDR: { OPT: 'NONE' },
-          PWD: { OPT: 'NONE' },
-          ANI: { OPT: 'NONE' },
-          FFC: { OPT: 'NONE' },
+          NIT: {},
+          INT: {},
+          ATT: {},
+          CDR: {},
+          PWD: {},
+          ANI: {},
+          FFC: {},
         },
         cpnd: {
           cnfg: 'ALON',

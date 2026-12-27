@@ -16,6 +16,8 @@ commands safely, with a side panel that explains what is on screen.
   each fact tagged `[NTP]` (manual), `[CAP]` (real capture) or `[UNV]` (unverified).
 - [agents/2026-12-27-plan-review.md](agents/2026-12-27-plan-review.md): review of the first plan;
   what was wrong and why things changed.
+- [agents/2026-12-27-phase0-review.md](agents/2026-12-27-phase0-review.md): review of the Phase 0
+  build; fixes made and items to carry forward.
 - [cross-model-comms.txt](cross-model-comms.txt): handoff notes between models.
 
 ## 3. Rules
@@ -69,3 +71,6 @@ commands safely, with a side panel that explains what is on screen.
 - **2026-12-27 (Gemini):** Built Phase 0 (Vite + singlefile, Preact + signals, xterm.js terminal,
   Acme seed store & dual-copy persistence with export/import, TTY session & generator/dot/OAM overlay
   runner, golden transcript harness + unit tests). Type-check and `vite build` passed.
+- **2026-12-27 (Claude):** Reviewed Phase 0; 12 small fixes (header time format, logout name, ERR
+  output, draft auto-commit, one-shot banner suppression, terminal reset, storage errors, invented
+  seed values). Details in `agents/2026-12-27-phase0-review.md`. Vitest suite still not run.

@@ -76,6 +76,7 @@ export function getUnusedDns(state, min = 4100, max = 4399) {
 
 /**
  * Compute licence and capacity counts from current store state.
+ * The totals (88 / 336 / 64 ...) are lab values, not taken from a real system.
  * @param {PbxState} state
  */
 export function getLicenceCounts(state) {

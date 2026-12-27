@@ -53,7 +53,12 @@ export function createPersistence(options = {}) {
    */
   function writeKey(key, state) {
     if (!storage) return;
-    storage.setItem(key, JSON.stringify(state));
+    try {
+      storage.setItem(key, JSON.stringify(state));
+    } catch {
+      // Storage full or blocked (private mode): keep running from memory rather than
+      // throwing out of a store notification and aborting the commit that triggered it.
+    }
   }
 
   return {

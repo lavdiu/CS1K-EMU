@@ -117,7 +117,7 @@ export const ERRORS = {
     shortText: 'Card slot number out of range.',
     explanation: 'Physical line/trunk cards sit in slots 1 through 10 (slot 0 is not a line card slot). Virtual superloops use cards 0 through 15.',
     tip: 'Check card slots in the Inspect hardware tree.',
-    fidelity: 'capture',
+    fidelity: 'ntp',
   },
   SCH0125: {
     code: 'SCH0125',

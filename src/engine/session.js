@@ -1,7 +1,7 @@
 // @ts-check
 import { lookupError } from './errors.js';
 import { createOverlayRunner } from './runner.js';
-import { formatDateDMY, formatDurationHHMM, formatTimeHHMM } from './format/header.js';
+import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from './format/header.js';
 
 /**
  * @typedef {import('../store/schema.js').AccountEntry} AccountEntry
@@ -107,7 +107,7 @@ export function createSession(opts) {
   function writeIdleStatus() {
     const state = store.getState();
     const classes = state.ttyPort.userClasses.join(' ');
-    const timeStr = formatTimeHHMM(currentDate());
+    const timeStr = formatTimeHMM(currentDate());
     writeLine(`TTY ${formatPort2()} ${classes} ${timeStr}`);
     writeLine('OVL111 IDLE 0');
     write('>');
@@ -161,10 +161,10 @@ export function createSession(opts) {
       }
       const info = lookupError(target);
       if (info) {
-        writeLine(`${info.code}: ${info.shortText}`);
+        writeLine(`${info.code} ${info.shortText}`);
         emitState({ lastError: info, fidelity: 'approx' });
       } else {
-        writeLine(`${target.toUpperCase()}: NO TEXT FOUND`);
+        writeLine(`${target.toUpperCase()}`);
         emitState({ lastError: null, fidelity: 'approx' });
       }
       return true;
@@ -180,7 +180,7 @@ export function createSession(opts) {
     if (cmd === 'LOGO') {
       const now = currentDate();
       const duration = formatDurationHHMM(clock.now() - sessionStartMs);
-      writeLine(`TTY #${formatPort2()} LOGGED OUT ${typedLoginName} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
+      writeLine(`TTY #${formatPort2()} LOGGED OUT ${account ? account.name : typedLoginName} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
       writeLine(`SESSION DURATION: ${duration}`);
       account = null;
       typedLoginName = '';

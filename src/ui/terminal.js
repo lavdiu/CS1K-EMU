@@ -81,7 +81,8 @@ export function createTerminalView({ container, onInput }) {
         clearTimeout(timerId);
         timerId = null;
       }
-      term.clear();
+      // reset(), not clear(): clear() keeps the current line, leaving a stale prompt on screen.
+      term.reset();
     },
     /** @param {'instant' | '9600'} mode */
     setPacing(mode) {

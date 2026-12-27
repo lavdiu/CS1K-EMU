@@ -17,6 +17,17 @@ export function formatTimeHHMM(date) {
 }
 
 /**
+ * Format the time shown in the idle TTY header line. The hour is NOT zero-padded there:
+ * a real capture shows `TTY 03 SCH MTC BUG 9:21` followed by `LOGGED IN ADMIN1 09:21` in the
+ * same session (reference §1.1 / §1.3).
+ * @param {Date} date
+ * @returns {string}
+ */
+export function formatTimeHMM(date) {
+  return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
  * Format d/m/yyyy date (day and month NOT zero-padded, per reference §1.3).
  * @param {Date} date
  * @returns {string}
