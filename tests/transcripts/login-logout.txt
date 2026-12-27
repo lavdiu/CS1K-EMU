@@ -1,0 +1,28 @@
+# source: capture
+# @clock 2026-12-27T09:21:00
+# @banner off
+< 
+
+TTY 00 SCH MTC TRF BUG OSN 09:21
+OVL111 IDLE 0
+< logi admin1
+>logi admin1
+PASS?
+< 0000
+
+OVL111 IDLE 0
+.
+TTY #00 LOGGED IN ADMIN1 09:21 27/12/2026
+< 
+>
+OVL000
+< who
+>who
+PORT ID  OVERLAY  NAME       SPRT  MONITOR
+ TTY 00      0    ADMIN1
+# @advance-ms 300000
+< logo
+>logo
+TTY #00 LOGGED OUT admin1 09:26 27/12/2026
+SESSION DURATION: 00:05
+

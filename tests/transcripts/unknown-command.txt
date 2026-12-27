@@ -1,0 +1,22 @@
+# source: ntp
+# @clock 2026-12-27T10:00:00
+# @banner off
+< 
+
+TTY 00 SCH MTC TRF BUG OSN 10:00
+OVL111 IDLE 0
+< logi admin1
+>logi admin1
+PASS?
+< 0000
+
+OVL111 IDLE 0
+.
+TTY #00 LOGGED IN ADMIN1 10:00 27/12/2026
+< foo
+>foo
+OVL013
+< ld 99
+>ld 99
+OVL003 99
+>

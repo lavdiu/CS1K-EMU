@@ -1,0 +1,49 @@
+// @ts-check
+import { h, render } from 'preact';
+import { createPersistence } from './store/persist.js';
+import { createStore } from './store/store.js';
+import { createSession } from './engine/session.js';
+import { App } from './ui/App.jsx';
+import './ui/styles.css';
+
+const persistence = createPersistence();
+const loaded = persistence.load();
+const store = createStore(loaded.work);
+
+/** @type {((text: string) => void) | null} */
+let activeWriter = null;
+let pendingOutput = '';
+
+const session = Object.assign(
+  createSession({
+    store,
+    write(text) {
+      if (activeWriter) {
+        activeWriter(text);
+      } else {
+        pendingOutput += text;
+      }
+    },
+    overlays: {},
+  }),
+  {
+    /** @param {(text: string) => void} fn */
+    attachWriter(fn) {
+      activeWriter = fn;
+      if (pendingOutput) {
+        fn(pendingOutput);
+        pendingOutput = '';
+      }
+    },
+  },
+);
+
+render(
+  h(App, {
+    store,
+    persistence,
+    session,
+    initialRecovered: loaded.recovered,
+  }),
+  /** @type {HTMLElement} */ (document.getElementById('app')),
+);

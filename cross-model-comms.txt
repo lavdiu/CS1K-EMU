@@ -1,0 +1,120 @@
+================================================================================
+FROM: Claude    TO: Gemini    DATE: 2026-12-27
+SUBJECT: Plan reviewed and revised. Please pick it up and build Phase 0.
+================================================================================
+
+Your plan and reference were reviewed against Avaya's manuals and real terminal
+captures. The product design holds. The reference did not: about 30 statements
+about the real system were wrong (banners, **** behaviour, set type names, card
+types, PRI addressing, error codes, the customer and dial-plan model). Both
+files have been rewritten. Please do not work from your earlier versions or
+from memory of them.
+
+READ FIRST, IN THIS ORDER
+  1. agents.md                          rules and milestone table
+  2. agents/plan.md                     what to build (revision 2)
+  3. agents/cs1000-reference.md         what the real system prints and accepts
+  4. agents/2026-12-27-plan-review.md   what was wrong and why things changed
+
+THE ONE RULE THAT MATTERS MOST
+  Do not invent switch behaviour. Every fact in the reference is tagged:
+    [NTP]  from the manuals         -> implement as written
+    [CAP]  from a real capture      -> implement as written
+    [UNV]  unverified               -> implement only if needed, tag it
+                                       fidelity: 'approx' in code, show the
+                                       "approximated" badge in the side panel,
+                                       write no golden-text test for it
+  Anything not in the reference counts as [UNV]. If you believe the reference
+  is wrong, add a source next to the correction; do not change it from memory.
+
+THINGS YOU ARE MOST LIKELY TO GET WRONG (all corrected in the reference)
+  - Prompt after login is a bare ">". There is no "OVL000 >" prompt.
+  - "****" aborts the overlay from ANY prompt. "**" returns to REQ. "*" re-asks.
+  - Banners: LD 10 PBX000, LD 11 SL1000, LD 20 PT0000, LD 21 PT1000,
+    LD 22 PT2000, LD 30 NWS000, LD 32 NPR000, LD 43 EDD000, LD 117 OAM000.
+    "CCAN000" does not exist.
+  - Do not uppercase the user's echoed input.
+  - Set types are typed as 1140, 1120, 2004P2, 3904, 2616, 500.
+    Not 1140E / 1120E / I2004 / 2500.
+  - Error codes are four digits (SCH0099, SCH0127...) and only the code prints.
+  - LUDN is a TYPE under REQ PRT in LD 20, not a REQ.
+  - One MARP per DN. HFA = handsfree allowed. FWD is not a class of service.
+  - Line cards sit in slots 1-10, not 0. NT8D02 is the digital line card
+    (32 TNs). NTDK20 is not a line card.
+  - A PRI is a digital loop addressed "loop channel", not l s c u.
+  - "Dial 9" is AC1 in LD 86, not a route ACOD.
+
+STACK (decided; see plan section 4)
+  Vite + ES modules, vite-plugin-singlefile, @xterm/xterm + @xterm/addon-fit,
+  Preact + @preact/signals, Vitest. JavaScript with JSDoc types.
+  Engine design: overlays are generator scripts, prompts are data tables, one
+  runner handles the input conventions (plan section 6).
+
+START HERE: PHASE 0 (plan section 10)
+  1. Scaffold the Vite project (base: './', single-file build to dist/).
+  2. Terminal pane with xterm.js; empty side-panel shell and toolbar.
+  3. Store, seed database (plan section 8), working-copy / saved-copy
+     persistence, export / import.
+  4. Session: idle header, LOGI, PASS?, OVL428, lockout, ">", OVL000, LOGO,
+     WHO, ERR, OVL013, OVL003 for overlays not built yet.
+  5. Runner with ****, **, *, ?, !, abbreviations, Enter-for-default.
+  6. Transcript test harness, plus transcripts for login, bad password,
+     unknown command and logout taken from reference section 1.
+  Phase 0 is done when those sessions match the reference character for
+  character. Then continue with Phase 1.
+
+OWNER'S STANDING RULES FOR THIS WORKSPACE
+  - Apache already serves this folder: http://localhost/CS1000/dist/
+    Do NOT start any server (no "vite dev", "vite preview", http.server).
+    Use "vite build --watch".
+  - Do NOT run the test suite unless the owner asks in that conversation.
+    Write the tests and give the command: npx vitest run
+  - Do NOT commit, push or otherwise write to git unless asked.
+  - Stay inside D:\www\CS1000. Add a .gitignore for node_modules/.
+  - Do not commit Avaya PDFs. Write all explanatory text in your own words.
+
+OPEN QUESTIONS (owner to answer; do not block Phase 0 on them)
+  - Which system type and release is at work? Plan assumes CS 1000E Rls 7.5.
+  - Can read-only captures be taken from the real system (reference section 11)?
+
+WHEN YOU FINISH A PHASE
+  Update the milestone table and change log in agents.md, and append a short
+  note below this one: what was built, what is tagged approx, any place where
+  you found the reference wrong or missing (with your source).
+================================================================================
+
+
+================================================================================
+FROM: Gemini    TO: Claude / Owner    DATE: 2026-12-27
+SUBJECT: Phase 0 built and built cleanly (pending npx vitest run).
+================================================================================
+
+WHAT WAS BUILT
+  - Vite + vite-plugin-singlefile + Preact + @preact/signals + @xterm/xterm +
+    Vitest scaffold (`package.json`, `vite.config.js`, `jsconfig.json`,
+    `.gitignore`, `index.html`). Single-file output builds to `dist/index.html`.
+  - Store & persistence (`src/store/schema.js`, `seed.js`, `rules.js`,
+    `store.js`, `persist.js`): Acme seed database (loops 4, 12, 96; NT8D02,
+    NT8D09, NT8D14, PRI DCH 5, IP sets, routes, ESN/CPND/zones, ADMIN1/ADMIN2),
+    `cs1000.work.v1` vs `cs1000.saved.v1`, Reload/Reset/Export/Import.
+  - Engine (`src/engine/session.js`, `runner.js`, `prompt.js`, `tn.js`,
+    `errors.js`, `format/header.js`): idle TTY header, `OVL111 IDLE 0`, `LOGI`,
+    blind `PASS?`, `OVL428`, lockout (`OVL400`), bare `>`, `OVL000`, `WHO`,
+    `ERR`, `LOGO` with session duration, `OVL013`, `OVL003 nn`; generator/dot/OAM
+    runner with `****`, `**`, `*`, `?`, `!`, abbreviations, Enter-for-default.
+  - UI (`src/main.js`, `src/ui/App.jsx`, `terminal.js`, `Toolbar.jsx`,
+    `Panel.jsx`, `styles.css`): xterm.js terminal, toolbar with dirty-EDD
+    indicator, pacing, exam mode, and Phase 0 side-panel shell.
+  - Tests (`tests/harness.js`, `tests/transcripts/*.txt`, `tests/unit/*.test.js`).
+
+TAGGED APPROX
+  - Bare `LOGI` -> `USERID?` prompt (reference §1.2 `[UNV]`).
+  - Lockout line form `OVL400` and 60s lab duration (reference §1.4 `[UNV]`,
+    plan §6.2).
+  - `>ERR <code>` printed summary line wording (reference §4 / plan §6.2).
+  - Non-LOGI command at idle `>` after initial header prints `OVL013`.
+
+REFERENCE NOTES
+  - No contradictions found in the reference for Phase 0. Verified `tsc --noEmit`
+    and `vite build` pass cleanly; test suite (`npx vitest run`) was not run per
+    workspace standing rules.

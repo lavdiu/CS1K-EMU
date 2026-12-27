@@ -1,0 +1,476 @@
+// @ts-check
+import { lookupError } from './errors.js';
+import { createOverlayRunner } from './runner.js';
+import { formatDateDMY, formatDurationHHMM, formatTimeHHMM } from './format/header.js';
+
+/**
+ * @typedef {import('../store/schema.js').AccountEntry} AccountEntry
+ * @typedef {import('../store/schema.js').FidelityLevel} FidelityLevel
+ * @typedef {import('./runner.js').OverlayDefinition} OverlayDefinition
+ */
+
+/**
+ * @typedef {'IDLE' | 'USERID' | 'PASSWORD' | 'LOCKED' | 'LOADER' | 'OVERLAY'} SessionPhase
+ */
+
+/**
+ * Create a DOM-free CS 1000 TTY session.
+ * Characters come in via `input(chars)` and terminal output goes out via `write(text)`.
+ *
+ * @param {{
+ *   store: any,
+ *   clock?: { now: () => number },
+ *   write: (text: string) => void,
+ *   overlays?: Record<number, OverlayDefinition>,
+ *   lockDurationMs?: number,
+ * }} opts
+ */
+export function createSession(opts) {
+  const {
+    store,
+    write,
+    overlays = {},
+    clock = { now: () => Date.now() },
+    lockDurationMs = 60_000,
+  } = opts;
+
+  /** @type {SessionPhase} */
+  let phase = 'IDLE';
+  let lineBuffer = '';
+  let lastWasCr = false;
+
+  /** @type {AccountEntry | null} */
+  let account = null;
+  let typedLoginName = '';
+  let pendingLoginName = '';
+  let failedAttempts = 0;
+  let lockedUntilMs = 0;
+  let sessionStartMs = 0;
+  let idleBannerShown = false;
+
+  /** @type {ReturnType<typeof createOverlayRunner> | null} */
+  let activeRunner = null;
+  /** @type {number | null} */
+  let activeOverlayId = null;
+
+  /** @type {any} */
+  let uiState = {
+    phase: 'IDLE',
+    port: store.getState().ttyPort.number,
+    account: null,
+    overlay: null,
+    prompt: null,
+    tx: null,
+    lastError: null,
+    fidelity: 'capture',
+    lockRemainingMs: 0,
+  };
+
+  /** @type {Set<(s: any) => void>} */
+  const stateListeners = new Set();
+
+  function emitState(patch = {}) {
+    uiState = {
+      ...uiState,
+      ...patch,
+      phase,
+      port: store.getState().ttyPort.number,
+      account: account ? { name: account.name, level: account.level } : null,
+      lockRemainingMs: phase === 'LOCKED' ? Math.max(0, lockedUntilMs - clock.now()) : 0,
+    };
+    for (const fn of stateListeners) fn(uiState);
+  }
+
+  function currentDate() {
+    const offset = store.getState().meta.clockOffsetMs || 0;
+    return new Date(clock.now() + offset);
+  }
+
+  function writeLine(line = '') {
+    write(`${line}\r\n`);
+  }
+
+  function setError(code, fidelity = 'ntp', extra = {}) {
+    const info = lookupError(code);
+    emitState({
+      lastError: info
+        ? { ...info, ...extra }
+        : { code, shortText: code, explanation: '', tip: '', fidelity, ...extra },
+      fidelity,
+    });
+  }
+
+  function formatPort2() {
+    return String(store.getState().ttyPort.number).padStart(2, '0');
+  }
+
+  function writeIdleStatus() {
+    const state = store.getState();
+    const classes = state.ttyPort.userClasses.join(' ');
+    const timeStr = formatTimeHHMM(currentDate());
+    writeLine(`TTY ${formatPort2()} ${classes} ${timeStr}`);
+    writeLine('OVL111 IDLE 0');
+    write('>');
+    idleBannerShown = true;
+  }
+
+  function isMaskingInput() {
+    return phase === 'PASSWORD';
+  }
+
+  function formatWhoLine() {
+    const ovl = activeOverlayId !== null ? String(activeOverlayId) : '0';
+    const portStr = `TTY ${formatPort2()}`;
+    const name = account ? account.name : '';
+    return ` ${portStr}  ${ovl.padStart(5, ' ')}    ${name}`;
+  }
+
+  /**
+   * Execute a loader command at the `>` prompt (also used for `!` shell-out).
+   * Returns `true` if `>` should be printed after the command.
+   * @param {string} rawLine
+   * @param {boolean} isShellOut
+   * @returns {boolean}
+   */
+  function runLoaderCommand(rawLine, isShellOut) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      writeLine('OVL000');
+      emitState({ lastError: null, fidelity: 'capture' });
+      return true;
+    }
+
+    const parts = trimmed.split(/\s+/);
+    const cmd = parts[0].toUpperCase();
+
+    if (cmd === 'WHO') {
+      writeLine('PORT ID  OVERLAY  NAME       SPRT  MONITOR');
+      if (account) {
+        writeLine(formatWhoLine());
+      }
+      emitState({ lastError: null, fidelity: 'capture' });
+      return true;
+    }
+
+    if (cmd === 'ERR') {
+      const target = parts[1];
+      if (!target) {
+        writeLine('OVL013');
+        setError('OVL013', 'ntp');
+        return true;
+      }
+      const info = lookupError(target);
+      if (info) {
+        writeLine(`${info.code}: ${info.shortText}`);
+        emitState({ lastError: info, fidelity: 'approx' });
+      } else {
+        writeLine(`${target.toUpperCase()}: NO TEXT FOUND`);
+        emitState({ lastError: null, fidelity: 'approx' });
+      }
+      return true;
+    }
+
+    if (isShellOut) {
+      // Only loader inspection commands (WHO / ERR) make sense inside a single-command shell-out.
+      writeLine('OVL013');
+      setError('OVL013', 'ntp');
+      return true;
+    }
+
+    if (cmd === 'LOGO') {
+      const now = currentDate();
+      const duration = formatDurationHHMM(clock.now() - sessionStartMs);
+      writeLine(`TTY #${formatPort2()} LOGGED OUT ${typedLoginName} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
+      writeLine(`SESSION DURATION: ${duration}`);
+      account = null;
+      typedLoginName = '';
+      phase = 'IDLE';
+      idleBannerShown = false;
+      emitState({ overlay: null, prompt: null, tx: null, lastError: null, fidelity: 'capture' });
+      return false;
+    }
+
+    if (cmd === 'LD') {
+      if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
+        writeLine('OVL013');
+        setError('OVL013', 'ntp');
+        return true;
+      }
+      const num = Number(parts[1]);
+      if (num < 0 || num > 255) {
+        writeLine('OVL013');
+        setError('OVL013', 'ntp');
+        return true;
+      }
+      const ovlDef = overlays[num];
+      if (!ovlDef) {
+        const codeStr = String(num).padStart(2, '0');
+        writeLine(`OVL003 ${codeStr}`);
+        setError('OVL003', 'ntp', {
+          unimplementedOverlay: num,
+          explanation: `LD ${codeStr} exists on the real CS 1000, but it is not implemented in this emulator yet.`,
+        });
+        return true;
+      }
+
+      phase = 'OVERLAY';
+      activeOverlayId = num;
+      activeRunner = createOverlayRunner({
+        overlay: ovlDef,
+        store,
+        writeLine,
+        writeRaw: write,
+        onShellCommand: (shellCmd) => {
+          runLoaderCommand(shellCmd, true);
+        },
+        onError: (code, fidelity) => {
+          setError(code, fidelity);
+        },
+        onStateChange: (patch) => {
+          emitState(patch);
+        },
+        onExit: (reason) => {
+          activeRunner = null;
+          activeOverlayId = null;
+          phase = 'LOADER';
+          if (reason === 'abort') {
+            writeLine('OVL000');
+          }
+          write('>');
+          emitState({ overlay: null, prompt: null, tx: null, fidelity: 'capture' });
+        },
+      });
+      activeRunner.start();
+      return false;
+    }
+
+    writeLine('OVL013');
+    setError('OVL013', 'ntp');
+    return true;
+  }
+
+  function startPasswordPrompt(userName) {
+    pendingLoginName = userName;
+    phase = 'PASSWORD';
+    writeLine('PASS?');
+    emitState({
+      prompt: { name: 'PASS?', explain: 'session.pass' },
+      lastError: null,
+      fidelity: 'capture',
+    });
+  }
+
+  function handleLine(line) {
+    const nowMs = clock.now();
+
+    // Check if lockout expired
+    if (phase === 'LOCKED' && nowMs >= lockedUntilMs) {
+      failedAttempts = 0;
+      phase = 'IDLE';
+    }
+
+    if (phase === 'LOCKED') {
+      writeLine('OVL400');
+      write('>');
+      setError('OVL400', 'approx');
+      return;
+    }
+
+    if (phase === 'IDLE') {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        writeIdleStatus();
+        emitState({ prompt: { name: 'IDLE', explain: 'session.idle' }, lastError: null, fidelity: 'capture' });
+        return;
+      }
+      const parts = trimmed.split(/\s+/);
+      if (parts[0].toUpperCase() === 'LOGI') {
+        if (parts.length === 1) {
+          phase = 'USERID';
+          writeLine('USERID?');
+          emitState({ prompt: { name: 'USERID?', explain: 'session.userid' }, fidelity: 'approx' });
+          return;
+        }
+        startPasswordPrompt(parts[1]);
+        return;
+      }
+      if (!idleBannerShown) {
+        writeIdleStatus();
+      } else {
+        writeLine('OVL013');
+        write('>');
+        setError('OVL013', 'ntp');
+      }
+      return;
+    }
+
+    if (phase === 'USERID') {
+      const name = line.trim();
+      if (!name) {
+        phase = 'IDLE';
+        writeIdleStatus();
+        return;
+      }
+      startPasswordPrompt(name);
+      return;
+    }
+
+    if (phase === 'PASSWORD') {
+      const enteredPass = line;
+      const state = store.getState();
+      const matched = state.accounts.find(
+        (acc) => acc.name.toUpperCase() === pendingLoginName.toUpperCase() && acc.password === enteredPass,
+      );
+
+      if (!matched) {
+        failedAttempts += 1;
+        if (failedAttempts >= state.ttyPort.flth) {
+          phase = 'LOCKED';
+          lockedUntilMs = clock.now() + lockDurationMs;
+          writeLine('OVL428');
+          writeLine('OVL400');
+          write('>');
+          setError('OVL400', 'approx');
+          return;
+        }
+        phase = 'IDLE';
+        writeLine('OVL428');
+        writeIdleStatus();
+        setError('OVL428', 'capture');
+        return;
+      }
+
+      failedAttempts = 0;
+      account = matched;
+      typedLoginName = pendingLoginName;
+      pendingLoginName = '';
+      sessionStartMs = clock.now();
+      phase = 'LOADER';
+
+      if (state.ttyPort.bannerEnabled) {
+        writeLine('EMULATOR LAB TERMINAL - LOCAL BROWSER SESSION ONLY');
+      }
+      writeLine('OVL111 IDLE 0');
+      writeLine('.');
+      const now = currentDate();
+      writeLine(`TTY #${formatPort2()} LOGGED IN ${matched.name} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
+      write('>');
+      emitState({
+        prompt: { name: '>', explain: 'session.loader' },
+        lastError: null,
+        fidelity: 'capture',
+      });
+      return;
+    }
+
+    if (phase === 'LOADER') {
+      const showPrompt = runLoaderCommand(line, false);
+      if (showPrompt && phase === 'LOADER') {
+        write('>');
+      }
+      return;
+    }
+
+    if (phase === 'OVERLAY' && activeRunner) {
+      activeRunner.handleLine(line);
+    }
+  }
+
+  /**
+   * Feed raw terminal input characters (keystrokes or pasted multi-line text).
+   * @param {string} chars
+   */
+  function input(chars) {
+    for (let i = 0; i < chars.length; i += 1) {
+      const ch = chars[i];
+
+      if (ch === '\r') {
+        lastWasCr = true;
+        write('\r\n');
+        const submitted = lineBuffer;
+        lineBuffer = '';
+        handleLine(submitted);
+        continue;
+      }
+
+      if (ch === '\n') {
+        if (lastWasCr) {
+          lastWasCr = false;
+          continue;
+        }
+        write('\r\n');
+        const submitted = lineBuffer;
+        lineBuffer = '';
+        handleLine(submitted);
+        continue;
+      }
+
+      lastWasCr = false;
+
+      // Backspace or DEL
+      if (ch === '\b' || ch === '\x7f') {
+        if (lineBuffer.length > 0) {
+          lineBuffer = lineBuffer.slice(0, -1);
+          if (!isMaskingInput()) {
+            write('\b \b');
+          }
+        }
+        continue;
+      }
+
+      // Ignore control characters (arrows/escape sequences) in TTY line mode
+      if (ch === '\x1b') {
+        // Consume CSI escape sequence if present (e.g. \x1b[A)
+        if (chars[i + 1] === '[') {
+          i += 2;
+          while (i < chars.length && !/[A-Za-z~]/.test(chars[i])) i += 1;
+        }
+        continue;
+      }
+
+      if (ch.charCodeAt(0) < 32) {
+        continue;
+      }
+
+      lineBuffer += ch;
+      if (!isMaskingInput()) {
+        write(ch);
+      }
+    }
+  }
+
+  return {
+    input,
+    getState: () => uiState,
+    clearLock() {
+      failedAttempts = 0;
+      lockedUntilMs = 0;
+      if (phase === 'LOCKED') {
+        phase = 'IDLE';
+        write('\r\n');
+        writeIdleStatus();
+        emitState({ lastError: null, fidelity: 'capture' });
+      }
+    },
+    dropToIdle() {
+      activeRunner = null;
+      activeOverlayId = null;
+      account = null;
+      typedLoginName = '';
+      pendingLoginName = '';
+      lineBuffer = '';
+      phase = 'IDLE';
+      idleBannerShown = false;
+      emitState({ overlay: null, prompt: null, tx: null, lastError: null, fidelity: 'capture' });
+    },
+    /**
+     * @param {(s: any) => void} fn
+     * @returns {() => void}
+     */
+    onState(fn) {
+      stateListeners.add(fn);
+      fn(uiState);
+      return () => stateListeners.delete(fn);
+    },
+  };
+}
