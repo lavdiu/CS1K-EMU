@@ -1,88 +1,138 @@
-# CS 1000 Terminal Emulator & Learning Workbench (`CS1K-EMU`)
+# PBX CLI Practice Lab & Guided Tutorial Workbench
 
-A 100% browser-based, client-side JavaScript emulator of the **Nortel / Avaya Communication Server 1000 (CS 1000)** administration terminal, paired with a context-aware side panel for learning CS 1000 commands safely without touching a live production PBX.
+**Learn enterprise PBX terminal commands safely in your browser.** An interactive, zero-backend **PBX CLI Practice Lab & Guided Tutorial Workbench** for practicing CS 1000-style overlay programming (`LD 10`, `LD 11`, `LD 20`, `LD 22`, `LD 32`, `LD 43 EDD`, `LD 60`, `LD 80`, `LD 86`, `LD 87`, `LD 90`, `LD 95`, `LD 96`, `LD 117`), Terminal Number (`l s c u` and `c u`) addressing, TDM/IP station provisioning, PRI/D-channel diagnostics, and ESN dial-plan routing—without touching a live production telephone switch.
 
-Runs completely in the browser with **no server-side processing**—compiled via Vite (`vite-plugin-singlefile`) into a single portable `dist/index.html` that works both from a web server and directly over `file://`.
+**Live Browser App:** [https://lavdiu.github.io/CS1K-EMU/](https://lavdiu.github.io/CS1K-EMU/)  
+Runs 100% client-side in JavaScript with **no server-side processing**, packaged via Vite (`vite-plugin-singlefile`) into a standalone `dist/index.html` that runs on GitHub Pages, Apache/Nginx, or directly from disk over `file://`.
+
+> **Disclaimer (Independent Educational Tool):** This project is an independent, non-commercial educational practice environment built for studying enterprise PBX administration workflows. It is **not** affiliated with, endorsed by, sponsored by, or connected to Avaya LLC, Nortel Networks, or any successor trademark owners. It contains no proprietary switch firmware, operating system code, or copyrighted vendor manuals. All lessons, walkthroughs, quizzes, helpdesk tickets, and sample lab databases are original work.
 
 ---
 
-## Features
+## Why Use This PBX Practice Lab?
 
-### 1. Authentic TTY Terminal (Left Pane)
-Powered by `@xterm/xterm` (`@xterm/addon-fit`) with a DOM-free JavaScript engine (`src/engine/`):
-* **Real Login & Loader Flow:** Idle TTY header (`OVL111 IDLE 0`), `LOGI`, blind `PASS?` entry (no echo), `OVL428` / `OVL400` port lockout, bare `>` prompt, `WHO`, `ERR <code>`, `OVL000`, `OVL013`, `OVL003`, and `LOGO` with session duration.
-* **Overlay Conventions:** Supports `****` (abort to `>`), `**` (restart transaction at `REQ`), `*` (re-ask prompt), `?` and prefix abbreviations at colon prompts (`SCH0099`), `!` loader shell-out, `Enter` for defaults, `X` field clearing, and `ECHG YES` / `ITEM` quick edits.
-* **System Profiles:** Defaults to **CS 1000E Release 7.5** (`l s c u` Terminal Numbers + virtual superloop `096` IP sets + `loop ch` PRI spans), with a toolbar switcher for **Meridian 1 Option 11C** (`c u` physical TNs + `096` virtual IP sets).
-* **Output Pacing:** Toggle between `Instant` and `9600 baud` serial-style pacing.
+Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind password prompts, terse error codes (`OVL`, `SCH`, `DTA`, `XMI`), and explicit RAM-to-disk saves (`LD 43` → `EDD`) that make live trial-and-error risky on production hardware. This workbench recreates that command workflow inside an isolated browser sandbox paired with real-time explanations:
+
+* **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, and trunk/route translations safely.
+* **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
+* **Students & Self-Learners:** Follow **9 structured lessons**, **24 quiz drills**, **5 runnable command scripts**, and **23 self-verifying hands-on labs**.
+
+---
+
+## Key Features
+
+### 1. Authentic TTY Command Terminal (Left Pane)
+Powered by `@xterm/xterm` (`@xterm/addon-fit`) over a DOM-free terminal engine (`src/engine/`):
+* **Real Login & Loader Lifecycle:** Idle port banner (`OVL111 IDLE 0`), `LOGI`, non-echoing `PASS?` prompt, invalid login lockouts (`OVL428` / `OVL400`), bare `>` loader prompt, `WHO`, `ERR <code>`, `OVL000`, `OVL013`, `OVL003`, and `LOGO` session-duration summary.
+* **Classic Overlay Navigation:** Supports `****` (abort to `>`), `**` (restart transaction at `REQ`), `*` (re-ask last prompt), `?` prompt help, shortest unique prefix abbreviations (`SCH0099` on ambiguity), `!` loader shell-out, `Enter` defaults, `X` field clearing, and `ECHG YES` / `ITEM` targeted edits.
+* **Dual Hardware Addressing Profiles:**
+  * **CS 1000E style (default):** Four-part `l s c u` Terminal Numbers (`Superloop Shelf Card Unit`), virtual superloop `096` for IP phones, and `loop ch` PRI spans.
+  * **Option 11C style (toolbar switcher):** Compact `c u` physical card/unit Terminal Numbers alongside `096` virtual IP superloops.
+* **Serial Output Pacing:** Switch between `Instant` output and realistic `9600 baud` serial terminal pacing.
 
 ### 2. Working Memory (RAM) vs. Saved Database (`LD 43` `EDD`)
-Mirrors real CS 1000 persistence in `localStorage`:
-* **Working Copy (`cs1000.work.v1`):** Updated immediately when transactions commit and preserved across browser refreshes.
-* **Saved Copy (`cs1000.saved.v1`):** Updated **only** when you run `LD 43` → `EDD`.
-* **Toolbar Controls:** Unsaved-changes indicator, **Reload system** (discards uncommitted RAM changes back to the last `EDD` backup), **Reset lab**, **Export JSON**, **Import JSON**, and **Import TNB** (parse real `LD 20` → `PRT TNB` printouts into the emulator).
+Models the split between volatile configuration memory and non-volatile disk backup using browser `localStorage`:
+* **Working Copy (`cs1000.work.v1`):** Updated immediately when an overlay transaction commits and retained across browser refreshes.
+* **Saved Copy (`cs1000.saved.v1`):** Updated **only** when you execute `LD 43` → `EDD`.
+* **Lab Backup & Import Controls:** Dirty-memory warning pill, **Reload system** (rolls back uncommitted RAM changes to the last `EDD` snapshot), **Reset lab**, **Export JSON**, **Import JSON**, and **Import TNB** (paste or upload an `LD 20` → `PRT TNB` text dump to populate stations in the lab).
 
-### 3. Learning Side Panel (Right Pane, Hideable via **Exam mode**)
-* **Explain:** Live overlay summary, active prompt guide, `Approximated` badge whenever unverified (`approx`) behavior is shown, Last Error decoder, unsolicited console event log, and searchable `CLS` & `KEY` glossaries.
+### 3. Context-Aware Learning Side Panel (Right Pane)
+Hideable at any time with **Exam mode** for unassisted CLI recall:
+* **Explain:**
+  * Live overlay and current-prompt reference synchronized to what you are typing.
+  * Explicit **Approximated** (`approx`) fidelity badge whenever an unverified convenience feature is displayed.
+  * **Last Error** decoder, unsolicited console event log, and downloadable Markdown **Study Log** (`cs1000-study-log.txt`).
+  * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
-  * **Lessons (6-part reading course):** Covers TTY basics, RAM vs. `EDD`, hardware addressing, `KEY`/`CLS`/`MARP`, diagnostics (`LD 32`/`60`/`96`/`80`), and ESN "Dial 9" routing—with read-progress tracking.
-  * **Reference:** Loader & overlay cheat sheets plus live search across all **30 implemented overlays** and all error codes.
-  * **Walkthroughs:** Annotated end-to-end command scripts with **Copy Script** and **Paste & Run in Terminal** buttons.
-* **Inspect:** Expandable hardware tree (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, `PRI` loops, `D-Channels`), DN directory, working-vs-`EDD` diff summary, fault injection (`XMI001`, `DTA021`, `DTA023`, `TIM001`, `AUD000`), IP registration toggle, simulated active calls (for `LD 80`), and a **Dial-Plan Route Tracer** (`AC1` → `LD 90` → `LD 86` `RLI` → `LD 87` `NCTL`/`FRL` → `DMI`).
-* **Labs:** **18 guided tasks** across station MACs (`LD 10`, `11`, `95`, `32`, `43`), fault troubleshooting (`LD 32`, `60`, `96`, `80`, `117`), dial plan/ESN (`LD 117`, `97`, `90`, `87`), and speed-call/feature overlays (`LD 18`, `23`, `57`), checked automatically against the live store.
+  * **Lessons (9-part course):** Covers TTY mechanics, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), `KEY`/`CLS`/`MARP`, daily diagnostics (`LD 32`/`60`/`96`/`80`), ESN "Dial 9" routing, analog vs. digital/IP sets (`LD 10`/`11`), routes/trunks (`LD 16`/`14`/`21`), and customer/system config (`LD 15`/`17`/`22`) with saved read progress.
+  * **Quiz (24 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, plus a `Missed` review filter) with answer explanations and score tracking.
+  * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **30 overlays** and error codes.
+  * **Walkthroughs (5 annotated scripts):** Step-by-step terminal workflows with one-click **Copy** and **Run in Terminal**.
+* **Inspect:**
+  * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, `PRI` loops, `D-Channels`).
+  * **Visual Phone Keymap:** Interactive button layout showing `KEY 00..N` assignments on the selected telephone set.
+  * **DN Directory** & live **Working vs. `EDD` Diff Summary**.
+  * **Fault Injection & Call Simulator:** Trigger `XMI001`, `DTA021`, `DTA023`, `TIM001`, and `AUD000` faults, toggle IP phone registration, and generate active calls for `LD 80` tracing.
+  * **Dial-Plan Route Tracer:** Visualizes end-to-end digit translation (`AC1` → `LD 90` `SPN`/`NPA`/`NXX` → `LD 86` `RLI` → `LD 87` `NCTL`/`FRL` → `DMI`).
+* **Labs:**
+  * **23 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), automatically verified against live working memory and saved `EDD` state.
+  * **5 Break-Fix Helpdesk Tickets:** Realistic trouble tickets where you diagnose symptoms in CLI printouts, repair hardware/routing/station config, and persist the fix.
 
 ---
 
 ## Implemented Overlays (30 Total)
 
-| Category | Overlays |
+| Functional Area | Overlays & Key Subcommands |
 | :--- | :--- |
-| **Print & Time** | `LD 2` (Time/Date), `LD 20` (`PRT` `TNB`/`DNB`/`LUDN`, `LUVU`/`LUU`/`LTN`), `LD 21` (`CDB`, `RDB`, `LTM`), `LD 22` (`ISS`, `ISSP`, `SLT`, `PRT ADAN`), `LD 81` (`LST`/`CNT`), `LD 83` (`DNL`) |
-| **Stations & Names** | `LD 10` (Analog `500`), `LD 11` (Digital & IP sets), `LD 95` (`CPND` / `NAME`) |
-| **Maintenance & IP** | `LD 30` (Loops), `LD 32` (`STAT`, `LDIS`, `DISU`/`ENLU`, `DISC`/`ENLC`, `IDC`/`IDU`), `LD 43` (`DAT`, `EDD`), `LD 48` (`STAT ELAN`), `LD 60` (`PRI` loops), `LD 80` (`TRAC`/`TRAD`/`TRIP`), `LD 96` (`DCH`), `LD 117` (`OAM` `=>`), `LD 135` (`CCED`), `LD 137` (`CIOD`) |
-| **Config, Dial Plan & Features** | `LD 14` (Trunks), `LD 15` (`CDB` gates), `LD 16` (`RDB`), `LD 17` (`ADAN`, `PWD`, `CEQU`), `LD 18` (`SSC` Speed Call), `LD 23` (`ACD`), `LD 57` (`FFC`), `LD 86` (`ESN`/`RLB`/`DGT`), `LD 87` (`NCTL`/`CDP`/`FCAS`), `LD 90` (`NET`/`SPN`/`NPA`/`NXX`), `LD 97` (`SUPL Vxxx`) |
+| **Print, Audit & Time** | `LD 2` (Time & Date), `LD 20` (`PRT`: `TNB`, `DNB`, `LUDN`, `LUVU`, `LUU`, `LTN`), `LD 21` (`CDB`, `RDB`, `LTM`), `LD 22` (`ISS`, `ISSP`, `SLT`, `PRT ADAN`), `LD 81` (`LST`/`CNT`), `LD 83` (`DNL`) |
+| **Stations & Caller ID** | `LD 10` (Analog `500` sets), `LD 11` (Digital & IP sets, `MOV`, `CPY`, `CHGTYP`), `LD 95` (`CPND` / `NAME` directory) |
+| **Maintenance, Trunks & IP** | `LD 30` (Loop status), `LD 32` (`STAT`, `LDIS`, `DISU`/`ENLU`, `DISC`/`ENLC`, `IDC`/`IDU`), `LD 43` (`DAT`, `EDD` database dump), `LD 48` (`STAT ELAN`), `LD 60` (`PRI` loop stat/enable/disable), `LD 80` (`TRAC`/`TRAD`/`TRIP` call trace), `LD 96` (`DCH` D-channel), `LD 117` (`OAM` `=>` IP telephony shell), `LD 135` (`CCED`), `LD 137` (`CIOD`) |
+| **System, Dial Plan & Features** | `LD 14` (Trunk members), `LD 15` (`CDB` customer gates), `LD 16` (`RDB` route data block), `LD 17` (`ADAN`, `PWD`, `CEQU`), `LD 18` (`SSC` Speed Call), `LD 23` (`ACD` queues), `LD 57` (`FFC` Flexible Feature Codes), `LD 86` (`ESN`/`RLB`/`DGT` route lists & digit manipulation), `LD 87` (`NCTL`/`CDP`/`FCAS` ESN access & steering), `LD 90` (`NET`/`SPN`/`NPA`/`NXX` translation), `LD 97` (`SUPL Vxxx` virtual superloops) |
 
 ---
 
 ## Quick Start
 
-1. Open the hosted site on GitHub Pages (once enabled: `https://lavdiu.github.io/CS1K-EMU/`), open `dist/index.html` directly in a browser, or visit `http://localhost/CS1000/dist/` if served locally.
+1. Open the hosted app at **[https://lavdiu.github.io/CS1K-EMU/](https://lavdiu.github.io/CS1K-EMU/)**, open `dist/index.html` directly in any modern browser, or load `http://localhost/CS1000/` when hosted locally.
 2. Click the terminal pane and press **Enter** to wake `TTY 00`.
-3. Log in with:
-   * Username: `logi admin1` (or `admin2`)
-   * Password: `0000` (typed blind—no characters echo at `PASS?`)
-4. Open the **Guide** or **Labs** tab in the right panel to follow lessons, walkthroughs, or hands-on tasks.
+3. Log in at the prompt:
+   * User command: `logi admin1` (or `admin2`)
+   * Password (`PASS?`): `0000` *(typed blind—no characters echo to screen)*
+4. Try a quick diagnostic sequence at the `>` loader prompt:
+   ```text
+   > ld 22
+   PT2000
+   REQ issp
+   ```
+   Press `****` to exit back to `>`, then open **Guide** or **Labs** in the right pane to start practicing.
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+**Does this app require a backend server or database?**  
+No. Everything—terminal parsing, overlay state machines, route tracing, labs, and quizzes—runs locally in your browser using JavaScript ES modules and `localStorage`.
+
+**How accurate are the terminal outputs?**  
+Verified terminal syntax and printout layouts are documented in [agents/cs1000-reference.md](agents/cs1000-reference.md) with `[NTP]` (documentation) and `[CAP]` (switch capture) tags. Any behavior inferred or added for practice convenience is marked `[UNV]` in the reference, tagged `approx` in code, and visibly labeled **Approximated** in the Explain panel.
+
+**Can I import station data from an existing printout?**  
+Yes. Use **Import TNB** in the top toolbar to parse standard `LD 20` → `PRT TNB` text output into the lab's working database (avoid uploading sensitive production data).
+
+**What happens if I make a mistake in an overlay?**  
+Press `**` to restart the current transaction at `REQ`, press `****` to abort back to the `>` loader prompt, or click **Reload system** in the toolbar to discard uncommitted working-memory edits back to your last `LD 43` → `EDD` save.
 
 ---
 
 ## Publishing to GitHub Pages
 
-This repository includes [deploy-pages.yml](.github/workflows/deploy-pages.yml) and `public/.nojekyll`, and `vite.config.js` uses `base: './'` with `vite-plugin-singlefile` so it runs cleanly under any subpath:
+This repository ships with [deploy-pages.yml](.github/workflows/deploy-pages.yml) and `public/.nojekyll`. Because `vite.config.js` sets `base: './'` with `vite-plugin-singlefile`, the built bundle works cleanly from root domains or repository subpaths:
 
 1. Push `main` to GitHub (`origin`).
-2. In your GitHub repository, open **Settings → Pages**.
-3. Under **Build and deployment → Source**, select **GitHub Actions**.
-4. GitHub will automatically run `npm ci`, `npm run typecheck`, and `npm run build`, then publish `dist/` to `https://lavdiu.github.io/CS1K-EMU/`.
+2. In your repository on GitHub, go to **Settings → Pages**.
+3. Under **Build and deployment → Source**, choose **GitHub Actions**.
+4. The workflow runs `npm ci`, `npm run typecheck`, and `npm run build`, then deploys `dist/` automatically.
 
 ---
 
 ## Development & Testing
 
-**Stack:** Vite, native ES modules, Preact + `@preact/signals`, `@xterm/xterm`, Vitest, JSDoc (`tsc --noEmit`).
+**Tech Stack:** Vite 6, native ES modules, Preact + `@preact/signals`, `@xterm/xterm`, Vitest, JSDoc type-checking (`tsc --noEmit`).
 
 ```pwsh
 # Install dependencies
 npm install
 
-# Type-check JSDoc types
+# Run JSDoc static type checks
 npm run typecheck
 
-# Build single-file production bundle to dist/index.html
+# Build single-file bundle to dist/index.html
 npm run build
 
-# Watch mode during development
+# Watch mode during local development
 npm run watch
 
-# Run unit and golden-transcript tests
+# Run unit & golden-transcript test suite
 npx vitest run
 ```
 
@@ -92,25 +142,25 @@ npx vitest run
 
 ```text
 CS1000/
-├── index.html
-├── vite.config.js
-├── jsconfig.json
-├── package.json
+├── index.html                  # App shell entry point
+├── vite.config.js              # Vite + vite-plugin-singlefile config
+├── jsconfig.json               # JSDoc TypeScript checking config
+├── package.json                # Project metadata & npm scripts
 ├── src/
 │   ├── main.js                 # Wires store, persistence, session, overlays, and UI
-│   ├── engine/                 # DOM-free TTY session, overlay runner, formatters, route tracer, overlays/
-│   ├── store/                  # Schema, Acme seed DB, derived rules, transactions, localStorage, TNB importer
-│   ├── teach/                  # Original tutorials, overlay/prompt docs, guided labs, fault/call simulator
-│   └── ui/                     # xterm view, Preact Toolbar/Panel/Explain/Guide/Inspect/Labs, styles
+│   ├── engine/                 # DOM-free TTY session, overlay runner, route tracer, 30 overlays/
+│   ├── store/                  # Schema, seed DB, validation rules, localStorage, TNB importer
+│   ├── teach/                  # Lessons, walkthroughs, quizzes, overlay/CLS/KEY docs, labs, tickets
+│   └── ui/                     # xterm view, Toolbar, Explain, Guide, Inspect, PhoneKeymap, Labs
 ├── tests/
 │   ├── harness.js              # Golden transcript replay harness
-│   ├── transcripts/            # Character-exact capture/NTP session transcripts
-│   └── unit/                   # Session, runner, persistence, TN, Phase 1-5, and guide/lab tests
-└── agents/                     # Verified CS 1000 terminal & overlay reference
+│   ├── transcripts/            # Character-exact TTY session transcripts
+│   └── unit/                   # Session, runner, persistence, TN, Phase 1–5, and guide/lab tests
+└── agents/                     # Reference behavior notes ([NTP] / [CAP] / [UNV])
 ```
 
 ---
 
-## Fidelity & Reference Policy
+## Related Topics
 
-Terminal outputs and command rules are documented in [agents/cs1000-reference.md](agents/cs1000-reference.md) and tagged `[NTP]` (manuals), `[CAP]` (real captures), or `[UNV]` (unverified). Any unverified command or printout implemented for usability is tagged `approx` in code and badged **Approximated** in the side panel rather than presented as verified switch output. All explanatory prose is original; no copyrighted manuals are included in this repository.
+`pbx-training` · `telecom-lab` · `pbx-cli` · `overlay-commands` · `tty-terminal` · `xterm-js` · `voip-training` · `tdm-pbx` · `esn-routing` · `pri-diagnostics` · `helpdesk-labs` · `preact` · `browser-sandbox` · `static-web-app`

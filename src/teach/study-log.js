@@ -84,7 +84,7 @@ export function recordStudyCommand(prev, ev) {
  */
 export function formatStudyLogText(study) {
   const lines = [
-    '# CS 1000 Emulator — Study Session Log',
+    '# PBX CLI Practice Lab — Study Session Log',
     `Overlays visited: ${study.overlaysVisited.length ? study.overlaysVisited.map((n) => `LD ${n}`).join(', ') : '(none)'}`,
     '',
     'TIME   CONTEXT              COMMAND                       CHANGE / NOTE',

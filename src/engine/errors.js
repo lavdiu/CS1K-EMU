@@ -24,7 +24,7 @@ export const ERRORS = {
   OVL003: {
     code: 'OVL003',
     shortText: 'Requested overlay program is not loaded on this system.',
-    explanation: 'The overlay number you asked to load is not present in this emulator build yet.',
+    explanation: 'The overlay number you asked to load is not included in this practice lab build yet.',
     tip: 'Check the phase list or try an implemented overlay.',
     fidelity: 'ntp',
   },

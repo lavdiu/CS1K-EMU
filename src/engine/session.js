@@ -214,7 +214,7 @@ export function createSession(opts) {
         writeLine(`OVL003 ${codeStr}`);
         setError('OVL003', 'ntp', {
           unimplementedOverlay: num,
-          explanation: `LD ${codeStr} exists on the real CS 1000, but it is not implemented in this emulator yet.`,
+          explanation: `LD ${codeStr} exists on a production CS 1000 switch, but it is not included in this practice lab yet.`,
         });
         return true;
       }
@@ -363,7 +363,7 @@ export function createSession(opts) {
       phase = 'LOADER';
 
       if (state.ttyPort.bannerEnabled) {
-        writeLine('EMULATOR LAB TERMINAL - LOCAL BROWSER SESSION ONLY');
+        writeLine('PRACTICE LAB TERMINAL - LOCAL TRAINING SESSION ONLY');
       }
       writeLine('OVL111 IDLE 0');
       writeLine('.');

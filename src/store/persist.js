@@ -168,7 +168,7 @@ export function createPersistence(options = {}) {
       const saved = readKey(SAVED_KEY) ?? structuredClone(workState);
       return JSON.stringify(
         {
-          format: 'cs1000-emulator-backup',
+          format: 'pbx-practice-lab-backup',
           schemaVersion: workState.meta.schemaVersion,
           exportedAt: new Date().toISOString(),
           work: workState,

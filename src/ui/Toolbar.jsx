@@ -28,7 +28,7 @@ export function Toolbar(props) {
     <header className="toolbar">
       <div className="toolbar-group">
         <span className="brand">
-          {props.profile === 'OPT11C' ? 'Option 11C Rls 7.5' : 'CS 1000E Rls 7.5'} · TTY 00
+          PBX Practice Lab · {props.profile === 'OPT11C' ? 'Option 11C' : 'CS 1000E'} · TTY 00
         </span>
         <select
           aria-label="System profile"

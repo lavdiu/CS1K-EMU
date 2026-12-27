@@ -120,7 +120,7 @@ export function App({ store, persistence, session, initialRecovered }) {
     session.dropToIdle();
     termViewRef.current?.clear();
     termViewRef.current?.focus();
-    noticeSig.value = `Switched profile to ${nextProfile === 'OPT11C' ? 'Meridian 1 Option 11C (c u)' : 'CS 1000E (l s c u)'}.`;
+    noticeSig.value = `Switched profile to ${nextProfile === 'OPT11C' ? 'Option 11C (c u)' : 'CS 1000E (l s c u)'}.`;
   }
 
   function handleExport() {
