@@ -24,6 +24,7 @@ import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from
  *   overlays?: Record<number, OverlayDefinition>,
  *   onEdd?: (state: any) => any,
  *   delegateLinked?: (req: string, ctx: any) => Generator<any, void, any> | void,
+ *   onCommand?: (ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void,
  *   lockDurationMs?: number,
  * }} opts
  */
@@ -34,6 +35,7 @@ export function createSession(opts) {
     overlays = {},
     onEdd,
     delegateLinked,
+    onCommand,
     clock = { now: () => Date.now() },
     lockDurationMs = 60_000,
   } = opts;
@@ -269,6 +271,12 @@ export function createSession(opts) {
 
   function handleLine(line) {
     const nowMs = clock.now();
+    const prevPhase = phase;
+    const prevOverlayId = activeOverlayId;
+    const prevPromptName = uiState.prompt?.name ?? null;
+    if (onCommand) {
+      onCommand({ phase: prevPhase, overlayId: prevOverlayId, promptName: prevPromptName, line });
+    }
 
     // Check if lockout expired
     if (phase === 'LOCKED' && nowMs >= lockedUntilMs) {

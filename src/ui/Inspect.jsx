@@ -5,6 +5,7 @@ import { SAVED_KEY } from '../store/persist.js';
 import { migrateState } from '../store/schema.js';
 import { formatTn } from '../engine/tn.js';
 import { traceCall } from '../engine/route-tracer.js';
+import { PhoneKeymap } from './PhoneKeymap.jsx';
 
 /**
  * Compute a concise human-readable diff summary between working state and localStorage saved EDD copy.
@@ -372,6 +373,7 @@ export function Inspect({
                 ))
               )}
             </div>
+            <PhoneKeymap tn={selectedTn} term={selectedTerm} />
           </div>
         )}
       </div>

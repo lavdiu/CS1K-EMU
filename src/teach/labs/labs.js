@@ -10,11 +10,11 @@ import { getDnIndex } from '../../store/rules.js';
  *
  * @typedef {Object} LabDefinition
  * @property {string} id
- * @property {2 | 3 | 4 | 5} phase
+ * @property {1 | 2 | 3 | 4 | 5 | '11c'} phase
  * @property {string} title
  * @property {string} goal
  * @property {string[]} steps
- * @property {(state: PbxState, persist?: { hasUnsavedChanges: (s: PbxState) => boolean }) => LabCheckResult} check
+ * @property {(state: PbxState, persist?: { hasUnsavedChanges: (s: PbxState) => boolean }, study?: import('../study-log.js').StudyState) => LabCheckResult} check
  */
 
 /**
@@ -42,6 +42,70 @@ function hasCls(term, code) {
 
 /** @type {LabDefinition[]} */
 export const LABS = [
+  // ── Phase 1: Read-Only Warm-Up Scavenger Hunts (3 tasks) ──
+  {
+    id: 'p1-lookup-dn',
+    phase: 1,
+    title: '0a. Look Up DN 4201 & Free Ports (LD 20)',
+    goal: 'Use LD 20 to print the Directory Number Block (DNB) for DN 4201 and list unused 3904 ports with LUVU.',
+    steps: [
+      'Log in (logi admin1 / 0000) and load LD 20.',
+      'Run REQ: PRT -> TYPE: DNB -> CUST 0 -> DN 4201 (Enter through DATE/PAGE/DES).',
+      'Run REQ: LUVU -> TYPE: 3904 -> Enter at TN to list free ports, then exit with ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Open LD 20 and run PRT DNB 4201 + LUVU.' };
+      const visited20 = study.overlaysVisited.includes(20);
+      const ranDnb = study.commands.some((c) => c === '20:DNB' || c === '20:4201');
+      const ranLuvu = study.commands.some((c) => c === '20:LUVU');
+      if (!visited20 || !ranDnb) {
+        return { ok: false, detail: 'Load LD 20 and run PRT -> DNB for DN 4201.' };
+      }
+      if (!ranLuvu) {
+        return { ok: false, detail: 'DNB checked; now run REQ: LUVU in LD 20.' };
+      }
+      return { ok: true, detail: 'Completed LD 20 DNB lookup and LUVU port scan.' };
+    },
+  },
+  {
+    id: 'p1-check-licences',
+    phase: 1,
+    title: '0b. Check Release & Licence Headroom (LD 22)',
+    goal: 'Inspect the switch software release (ISSP) and remaining telephone/TN licences (SLT) in LD 22.',
+    steps: [
+      'Load LD 22.',
+      'Run ISSP to inspect system type, release, and IPMG count.',
+      'Run SLT to check analogue, digital, IP, and TN capacities, then exit with ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Load LD 22 and run ISSP + SLT.' };
+      const ranIssp = study.commands.some((c) => c === '22:ISSP' || c === '22:ISS');
+      const ranSlt = study.commands.some((c) => c === '22:SLT');
+      if (!ranIssp) return { ok: false, detail: 'Run ISSP (or ISS) inside LD 22.' };
+      if (!ranSlt) return { ok: false, detail: 'ISSP checked; now run SLT in LD 22.' };
+      return { ok: true, detail: 'System release (ISSP) and licence table (SLT) inspected.' };
+    },
+  },
+  {
+    id: 'p1-audit-ldis',
+    phase: 1,
+    title: '0c. Audit Disabled Hardware (LD 32)',
+    goal: 'Load LD 32 and run STAT and LDIS 4 0 to identify which ports are currently disabled.',
+    steps: [
+      'Load LD 32.',
+      'Run STAT to see DSBL/BUSY counts per loop.',
+      'Run LDIS 4 0 to pinpoint disabled units on Loop 4 Shelf 0, then exit with ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Load LD 32 and run STAT + LDIS 4 0.' };
+      const ranStat = study.commands.some((c) => c.startsWith('32:STAT'));
+      const ranLdis = study.commands.some((c) => c.startsWith('32:LDIS'));
+      if (!ranStat) return { ok: false, detail: 'Run STAT inside LD 32.' };
+      if (!ranLdis) return { ok: false, detail: 'STAT checked; now run LDIS 4 0 in LD 32.' };
+      return { ok: true, detail: 'Hardware summary (STAT) and disabled list (LDIS) checked.' };
+    },
+  },
+
   // ── Phase 2: Station Moves, Adds, Changes (8 tasks, each ending with LD 43 EDD) ──
   {
     id: 'p2-add-set',
@@ -414,6 +478,52 @@ export const LABS = [
       const ffc = (state.ffcs || []).find((f) => f.feat === 'PRK' && f.code === '*75');
       if (!ffc) return { ok: false, detail: 'ACD 5001 created; still need FFC PRK -> *75 in LD 57.' };
       return { ok: true, detail: `ACD 5001 (MAXP ${q.maxp}) and FFC PRK (*75) configured.` };
+    },
+  },
+
+  // ── Option 11C Profile Labs (2 tasks) ──
+  {
+    id: '11c-enable-unit',
+    phase: '11c',
+    title: '19. Option 11C: Inspect Card 2 & Enable 02 02 (LD 32)',
+    goal: 'Switch the toolbar System Profile to "Option 11C (c u)", inspect Card 2, and restore disabled unit 02 02.',
+    steps: [
+      'In the top toolbar, switch Profile to "Profile: Option 11C (c u)".',
+      'Log in and load LD 32.',
+      'Run STAT 2 (note 1-arg card syntax) and ENLU 2 2 (note 2-arg c u syntax), then save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      if (state.meta.profile !== 'OPT11C') {
+        return { ok: false, detail: 'Switch Profile in the toolbar to Option 11C (c u) first.' };
+      }
+      const term = state.terminals['02 02'];
+      if (!term) return { ok: false, detail: 'Terminal 02 02 is missing.' };
+      if (term.status === 'DSBL') return { ok: false, detail: '02 02 is still DSBL. Run LD 32 -> ENLU 2 2.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Enabled 02 02; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'Option 11C unit 02 02 is IDLE and saved.' };
+    },
+  },
+  {
+    id: '11c-add-set',
+    phase: '11c',
+    title: '20. Option 11C: Add a Digital Set on 01 06 (LD 11)',
+    goal: 'In Option 11C mode, provision a 3904 digital phone on short TN 1 6 with DN 4260 and save via EDD.',
+    steps: [
+      'Ensure Profile is Option 11C (c u).',
+      'Load LD 11 -> REQ: NEW, TYPE: 3904, TN 1 6.',
+      'Enter DES OPT11C, CUST 0, defaults until KEY, then KEY 0 SCR 4260 and Enter twice.',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      if (state.meta.profile !== 'OPT11C') {
+        return { ok: false, detail: 'Switch Profile in the toolbar to Option 11C (c u) first.' };
+      }
+      const term = state.terminals['01 06'];
+      if (!term) return { ok: false, detail: 'Port 01 06 has no station configured yet.' };
+      const hasDn = Object.values(term.keys || {}).some((k) => k?.dn === '4260');
+      if (!hasDn) return { ok: false, detail: 'Port 01 06 needs DN 4260 on a key.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: '01 06 created; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'Option 11C 3904 on 01 06 (DN 4260) created and saved.' };
     },
   },
 ];

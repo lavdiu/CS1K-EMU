@@ -12,12 +12,16 @@ import { Labs } from './Labs.jsx';
  *   pbxState: import('../store/schema.js').PbxState,
  *   unsavedChanges?: boolean,
  *   hasUnsaved?: boolean,
+ *   studyState?: import('../teach/study-log.js').StudyState,
  *   onTriggerFault?: (faultId: string) => void,
  *   onPlaceCall?: (origTn: string, termTn: string) => void,
  *   onHangupCall?: (callId: string) => void,
  *   onToggleIpReg?: (tn: string) => void,
  *   onClearEvents?: () => void,
  *   onSendToTerminal?: (text: string) => void,
+ *   onStartTicket?: (ticket: import('../teach/labs/tickets.js').HelpdeskTicket) => void,
+ *   onClearStudyLog?: () => void,
+ *   onExportStudyLog?: () => void,
  * }} props
  */
 export function Panel({
@@ -25,12 +29,16 @@ export function Panel({
   pbxState,
   unsavedChanges,
   hasUnsaved,
+  studyState,
   onTriggerFault,
   onPlaceCall,
   onHangupCall,
   onToggleIpReg,
   onClearEvents,
   onSendToTerminal,
+  onStartTicket,
+  onClearStudyLog,
+  onExportStudyLog,
 }) {
   const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ ('explain'));
   const isDirty = Boolean(unsavedChanges ?? hasUnsaved);
@@ -73,7 +81,10 @@ export function Panel({
           <Explain
             sessionState={sessionState}
             pbxState={pbxState}
+            studyState={studyState}
             onClearEvents={onClearEvents}
+            onClearStudyLog={onClearStudyLog}
+            onExportStudyLog={onExportStudyLog}
           />
         )}
 
@@ -96,6 +107,8 @@ export function Panel({
           <Labs
             pbxState={pbxState}
             unsavedChanges={isDirty}
+            studyState={studyState}
+            onStartTicket={onStartTicket}
           />
         )}
       </div>

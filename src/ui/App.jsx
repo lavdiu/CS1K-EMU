@@ -5,7 +5,9 @@ import { createTerminalView } from './terminal.js';
 import { Toolbar } from './Toolbar.jsx';
 import { Panel } from './Panel.jsx';
 import { importTnbPrintouts } from '../store/import-tnb.js';
+import { formatTimeHHMM } from '../engine/format/header.js';
 import { hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../teach/simulate.js';
+import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
 /**
  * Root workbench UI component.
@@ -25,6 +27,7 @@ export function App({ store, persistence, session, initialRecovered }) {
   const unsavedSig = useRef(signal(persistence.hasUnsavedChanges(store.getState()))).current;
   const pacingSig = useRef(signal(/** @type {'instant' | '9600'} */ ('instant'))).current;
   const examModeSig = useRef(signal(false)).current;
+  const studySig = useRef(signal(createStudyState())).current;
   const noticeSig = useRef(
     signal(initialRecovered ? 'Saved browser state was unreadable and has been reset to the default lab.' : ''),
   ).current;
@@ -33,6 +36,20 @@ export function App({ store, persistence, session, initialRecovered }) {
     const unsubSession = session.onState((next) => {
       sessionStateSig.value = next;
     });
+    const unsubCommand = session.onCommand
+      ? session.onCommand((ev) => {
+        const prevSeq = store.getState().meta.dbSeq;
+        const prevTermCount = Object.keys(store.getState().terminals || {}).length;
+        const now = new Date(Date.now() + (store.getState().meta.clockOffsetMs || 0));
+        studySig.value = recordStudyCommand(studySig.value, {
+          ...ev,
+          timeStr: formatTimeHHMM(now),
+          note: prevSeq !== store.getState().meta.dbSeq || prevTermCount !== Object.keys(store.getState().terminals || {}).length
+            ? 'DB updated'
+            : undefined,
+        });
+      })
+      : () => {};
     const unsubStore = store.subscribe((nextState) => {
       pbxStateSig.value = nextState;
       persistence.saveWork(nextState);
@@ -40,6 +57,7 @@ export function App({ store, persistence, session, initialRecovered }) {
     });
     return () => {
       unsubSession();
+      unsubCommand();
       unsubStore();
     };
   }, [session, store, persistence]);
@@ -174,6 +192,29 @@ export function App({ store, persistence, session, initialRecovered }) {
     termViewRef.current?.focus();
   }
 
+  function handleStartTicket(ticket) {
+    store.transact((draft) => {
+      ticket.setup(draft);
+    });
+    noticeSig.value = `${ticket.ticketNumber} injected into working memory. Diagnose and repair it via the terminal.`;
+    termViewRef.current?.focus();
+  }
+
+  function handleClearStudyLog() {
+    studySig.value = createStudyState();
+  }
+
+  function handleExportStudyLog() {
+    const txt = formatStudyLogText(studySig.value);
+    const blob = new Blob([txt], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cs1000-study-log.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const sess = sessionStateSig.value || session.getState();
 
   return (
@@ -224,12 +265,16 @@ export function App({ store, persistence, session, initialRecovered }) {
             sessionState={sess}
             pbxState={pbxStateSig.value}
             unsavedChanges={unsavedSig.value}
+            studyState={studySig.value}
             onTriggerFault={handleTriggerFault}
             onPlaceCall={handlePlaceCall}
             onHangupCall={handleHangupCall}
             onToggleIpReg={handleToggleIpReg}
             onClearEvents={handleClearEvents}
             onSendToTerminal={handleSendToTerminal}
+            onStartTicket={handleStartTicket}
+            onClearStudyLog={handleClearStudyLog}
+            onExportStudyLog={handleExportStudyLog}
           />
         )}
       </main>

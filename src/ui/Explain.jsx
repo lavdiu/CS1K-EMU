@@ -48,17 +48,28 @@ const SESSION_PHASE_HINTS = {
 
 /**
  * Explain tab: active overlay, prompt guide, fidelity badge, last error,
- * recent unsolicited events, and searchable CLS/KEY glossaries.
+ * recent unsolicited events, searchable CLS/KEY glossaries, and Session Study Log.
  * @param {{
  *   sessionState: any,
  *   pbxState: any,
+ *   studyState?: import('../teach/study-log.js').StudyState,
  *   onClearEvents?: () => void,
+ *   onClearStudyLog?: () => void,
+ *   onExportStudyLog?: () => void,
  * }} props
  */
-export function Explain({ sessionState, pbxState, onClearEvents }) {
+export function Explain({
+  sessionState,
+  pbxState,
+  studyState,
+  onClearEvents,
+  onClearStudyLog,
+  onExportStudyLog,
+}) {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [glossaryFilter, setGlossaryFilter] = useState('');
   const [glossaryTab, setGlossaryTab] = useState(/** @type {'all' | 'cls' | 'key'} */ ('all'));
+  const [studyOpen, setStudyOpen] = useState(false);
 
   const overlay = sessionState?.overlay;
   const overlayDoc = overlay ? OVERLAY_DOCS[overlay.id] : null;
@@ -68,6 +79,7 @@ export function Explain({ sessionState, pbxState, onClearEvents }) {
   const err = sessionState?.lastError;
   const isApprox = sessionState?.fidelity === 'approx';
   const events = Array.isArray(pbxState?.events) ? pbxState.events : [];
+  const studyEntries = studyState?.entries || [];
 
   const q = glossaryFilter.trim().toLowerCase();
   const isSearching = q.length > 0;
@@ -180,6 +192,49 @@ export function Explain({ sessionState, pbxState, onClearEvents }) {
               <div key={`${ev.timestamp}-${idx}`} className="event-row">
                 <span className="event-time">{ev.timestamp}</span>
                 <span className="code-inline event-msg">{ev.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">Session Study Log ({studyEntries.length})</span>
+          <div className="toolbar-group" style={{ gap: 4 }}>
+            {studyEntries.length > 0 && onExportStudyLog && (
+              <button type="button" className="btn btn-xs" onClick={onExportStudyLog}>
+                Export .txt
+              </button>
+            )}
+            {studyEntries.length > 0 && onClearStudyLog && (
+              <button type="button" className="btn btn-xs" onClick={onClearStudyLog}>
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-xs"
+              onClick={() => setStudyOpen((prev) => !prev)}
+            >
+              {studyOpen ? 'Collapse' : 'Expand'}
+            </button>
+          </div>
+        </div>
+        {!studyOpen ? (
+          <div className="muted-text">
+            Records your terminal commands and database changes for study review or export.
+          </div>
+        ) : studyEntries.length === 0 ? (
+          <div className="muted-text">No commands entered yet in this session.</div>
+        ) : (
+          <div className="event-list">
+            {studyEntries.slice(-20).reverse().map((e, i) => (
+              <div key={`${e.time}-${i}`} className="event-row">
+                <span className="event-time">{e.time}</span>
+                <span className="code-inline">{e.context}</span>
+                <span className="code-inline event-msg">{e.command}</span>
+                {e.note && <span className="study-note">{e.note}</span>}
               </div>
             ))}
           </div>

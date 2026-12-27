@@ -106,7 +106,7 @@ CS1000/
 │   ├── harness.js              # Golden transcript replay harness
 │   ├── transcripts/            # Character-exact capture/NTP session transcripts
 │   └── unit/                   # Session, runner, persistence, TN, Phase 1-5, and guide/lab tests
-└── agents/                     # Build plan, verified CS 1000 reference, and review notes
+└── agents/                     # Verified CS 1000 terminal & overlay reference
 ```
 
 ---

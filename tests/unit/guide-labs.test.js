@@ -2,13 +2,31 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedState } from '../../src/store/seed.js';
 import { createStore } from '../../src/store/store.js';
+import { createPersistence } from '../../src/store/persist.js';
 import { createSession } from '../../src/engine/session.js';
 import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
 import { LABS } from '../../src/teach/labs/labs.js';
+import { HELPDESK_TICKETS } from '../../src/teach/labs/tickets.js';
 import { OVERLAY_DOCS, resolvePromptDoc } from '../../src/teach/explain/overlays.js';
-import { TUTORIAL_LESSONS, WALKTHROUGH_SCRIPTS } from '../../src/teach/guide/tutorials.js';
+import {
+  HARDWARE_MATRIX,
+  SET_KEY_MATRIX,
+  TUTORIAL_LESSONS,
+  WALKTHROUGH_SCRIPTS,
+} from '../../src/teach/guide/tutorials.js';
+import { QUIZ_QUESTIONS } from '../../src/teach/guide/quizzes.js';
+import { createStudyState, formatStudyLogText, recordStudyCommand } from '../../src/teach/study-log.js';
 
-describe('Guide tutorials, walkthroughs, and prompt docs', () => {
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+  };
+}
+
+describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', () => {
   it('provides overlay docs for all 30 registered overlays and Phase 5 prompt docs', () => {
     for (const id of Object.keys(OVERLAYS)) {
       expect(OVERLAY_DOCS[Number(id)]).toBeDefined();
@@ -18,10 +36,17 @@ describe('Guide tutorials, walkthroughs, and prompt docs', () => {
     expect(resolvePromptDoc('ld57.code', 57, 'CODE')).not.toBeNull();
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
+    expect(TUTORIAL_LESSONS.length).toBe(9);
+    expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
+    expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
+    expect(QUIZ_QUESTIONS.length).toBe(24);
+    for (const q of QUIZ_QUESTIONS) {
+      expect(q.options[q.answerIndex]).toBeDefined();
+    }
   });
 
   it('replays every walkthrough script cleanly through session without throwing', () => {
-    expect(TUTORIAL_LESSONS.length).toBe(6);
+    expect(WALKTHROUGH_SCRIPTS.length).toBe(5);
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';
@@ -40,15 +65,39 @@ describe('Guide tutorials, walkthroughs, and prompt docs', () => {
       expect(out.length).toBeGreaterThan(20);
     }
   });
+
+  it('records commands into study log with password masking and exports plain text', () => {
+    let study = createStudyState();
+    study = recordStudyCommand(study, {
+      phase: 'PASSWORD',
+      overlayId: null,
+      promptName: 'PASS?',
+      line: '0000',
+      timeStr: '09:00',
+    });
+    study = recordStudyCommand(study, {
+      phase: 'OVERLAY',
+      overlayId: 20,
+      promptName: 'REQ:',
+      line: 'prt',
+      timeStr: '09:01',
+    });
+    expect(study.entries[0].command).toBe('••••');
+    expect(study.overlaysVisited).toEqual([20]);
+    const txt = formatStudyLogText(study);
+    expect(txt).toContain('LD 20');
+    expect(txt).not.toContain('0000');
+  });
 });
 
-describe('Expanded 18 Guided Labs (Phases 2-5)', () => {
-  it('includes 18 labs and validates Phase 4 & 5 completion checks', () => {
-    expect(LABS.length).toBe(18);
+describe('Expanded 23 Guided Labs & 5 Break-Fix Tickets', () => {
+  it('validates Phase 1 warm-up, Phase 4/5, and Option 11C labs', () => {
+    expect(LABS.length).toBe(23);
     const seed = createSeedState();
+    let study = createStudyState();
     for (const lab of LABS) {
-      const res = lab.check(seed, { hasUnsavedChanges: () => false });
-      expect(res.ok).toBe(false);
+      const res = lab.check(seed, { hasUnsavedChanges: () => false }, study);
+      expect(res.ok, lab.id).toBe(false);
     }
 
     const store = createStore(seed);
@@ -58,31 +107,68 @@ describe('Expanded 18 Guided Labs (Phases 2-5)', () => {
       write: () => {},
       overlays: OVERLAYS,
       delegateLinked,
+      onCommand(ev) {
+        study = recordStudyCommand(study, { ...ev, timeStr: '12:00' });
+      },
     });
     session.input('logi admin1\r0000\r');
 
-    // Lab 13: New Zone 3 in LD 117
+    // Phase 1 warm-up labs
+    session.input('ld 20\rprt\rdnb\r0\r4201\r\r\r\rluvu\r3904\r\r****\r');
+    expect(LABS.find((l) => l.id === 'p1-lookup-dn')?.check(store.getState(), undefined, study).ok).toBe(true);
+
+    session.input('ld 22\rissp\rslt\r****\r');
+    expect(LABS.find((l) => l.id === 'p1-check-licences')?.check(store.getState(), undefined, study).ok).toBe(true);
+
+    session.input('ld 32\rstat\rldis 4 0\r****\r');
+    expect(LABS.find((l) => l.id === 'p1-audit-ldis')?.check(store.getState(), undefined, study).ok).toBe(true);
+
+    // Phase 4 & 5 labs
     session.input('ld 117\rnew zone 3 4096 BQ 1024 BQ BMG\r****\r');
     expect(LABS.find((l) => l.id === 'p4-new-zone')?.check(store.getState()).ok).toBe(true);
 
-    // Lab 14: Virtual Superloop 100 in LD 97
     session.input('ld 97\rchg\rsupl\rV100\r****\r');
     expect(LABS.find((l) => l.id === 'p4-virtual-supl')?.check(store.getState()).ok).toBe(true);
 
-    // Lab 15: SPN 411 -> RLI 1 in LD 90
     session.input('ld 90\rnew\r0\rnet\rac1\rspn\r411\r3\ryes\r1\r\r\r****\r');
     expect(LABS.find((l) => l.id === 'p4-esn-spn')?.check(store.getState()).ok).toBe(true);
 
-    // Lab 16: NCOS 1 -> FRL 3 in LD 87
     session.input('ld 87\rchg\r0\rnctl\r1\r3\r****\r');
     expect(LABS.find((l) => l.id === 'p4-nctl-frl')?.check(store.getState()).ok).toBe(true);
 
-    // Lab 17: Speed call 0003 in LD 18
     session.input('ld 18\rchg\rssc\r0000\r\r\r0003 98005550199\r\r****\r');
     expect(LABS.find((l) => l.id === 'p5-speed-call')?.check(store.getState()).ok).toBe(true);
 
-    // Lab 18: ACD 5001 in LD 23 + FFC PRK *75 in LD 57
     session.input('ld 23\rnew\racd\r0\r5001\r12\r\r****\rld 57\rnew\rffc\r0\rPRK\r*75\r****\r');
     expect(LABS.find((l) => l.id === 'p5-acd-ffc')?.check(store.getState()).ok).toBe(true);
+  });
+
+  it('validates Option 11C labs and Break-Fix Helpdesk Tickets', () => {
+    const storage = createMemoryStorage();
+    const persist = createPersistence({ storage });
+    const { work } = persist.resetToSeed('OPT11C');
+    const store = createStore(work);
+    const session = createSession({
+      store,
+      clock: { now: () => new Date(2026, 11, 27, 13, 0, 0).getTime() },
+      write: () => {},
+      overlays: OVERLAYS,
+      delegateLinked,
+      onEdd: (s) => persist.commitEdd(s),
+    });
+    session.input('logi admin1\r0000\r');
+    session.input('ld 32\renlu 2 2\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === '11c-enable-unit')?.check(store.getState(), persist).ok).toBe(true);
+
+    session.input('ld 11\rnew\r3904\r1 6\rOPT11C\r0\r\r\r\r\r1\r\r5\r\r\r\r\r\rUNR HFA\r\r\r\r\r\r\r\r\r\r\r0 SCR 4260\r\r\r\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === '11c-add-set')?.check(store.getState(), persist).ok).toBe(true);
+
+    // Break-Fix Tickets: setup creates failing state, which fails check()
+    expect(HELPDESK_TICKETS.length).toBe(5);
+    for (const tkt of HELPDESK_TICKETS) {
+      const broken = createSeedState();
+      tkt.setup(broken);
+      expect(tkt.check(broken, { hasUnsavedChanges: () => true }).ok, tkt.id).toBe(false);
+    }
   });
 });

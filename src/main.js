@@ -14,6 +14,8 @@ const store = createStore(loaded.work);
 /** @type {((text: string) => void) | null} */
 let activeWriter = null;
 let pendingOutput = '';
+/** @type {Set<(ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void>} */
+const commandListeners = new Set();
 
 const session = Object.assign(
   createSession({
@@ -30,6 +32,9 @@ const session = Object.assign(
     onEdd(state) {
       return persistence.commitEdd(state);
     },
+    onCommand(ev) {
+      for (const fn of commandListeners) fn(ev);
+    },
   }),
   {
     /** @param {(text: string) => void} fn */
@@ -39,6 +44,11 @@ const session = Object.assign(
         fn(pendingOutput);
         pendingOutput = '';
       }
+    },
+    /** @param {(ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void} fn */
+    onCommand(fn) {
+      commandListeners.add(fn);
+      return () => commandListeners.delete(fn);
     },
   },
 );

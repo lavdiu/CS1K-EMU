@@ -5,9 +5,12 @@ import { OVERLAY_DOCS } from '../teach/explain/overlays.js';
 import {
   CHEAT_SHEET_LOADER,
   CHEAT_SHEET_OVERLAY,
+  HARDWARE_MATRIX,
+  SET_KEY_MATRIX,
   TUTORIAL_LESSONS,
   WALKTHROUGH_SCRIPTS,
 } from '../teach/guide/tutorials.js';
+import { QUIZ_QUESTIONS } from '../teach/guide/quizzes.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
 
@@ -22,7 +25,7 @@ function loadReadState() {
 }
 
 /**
- * Guide tab: tutorials/reading materials, searchable overlay & error command reference,
+ * Guide tab: lessons, interactive quiz drills, searchable overlay/error/hardware reference,
  * and annotated walkthrough scripts.
  *
  * @param {{
@@ -30,13 +33,18 @@ function loadReadState() {
  * }} props
  */
 export function Guide({ onSendToTerminal }) {
-  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'reference' | 'walkthroughs'} */ ('lessons'));
+  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
   const [readMap, setReadMap] = useState(loadReadState);
   const [refFilter, setRefFilter] = useState('');
-  const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors'} */ ('all'));
+  const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors' | 'hardware'} */ ('all'));
   const [selectedWtId, setSelectedWtId] = useState(WALKTHROUGH_SCRIPTS[0].id);
   const [copiedId, setCopiedId] = useState('');
+
+  // Quiz state
+  const [quizCat, setQuizCat] = useState(/** @type {'all' | 'overlays' | 'errors' | 'cls-keys' | 'missed'} */ ('all'));
+  const [quizIdx, setQuizIdx] = useState(0);
+  const [answers, setAnswers] = useState(/** @type {Record<string, number>} */ ({}));
 
   const activeLesson = TUTORIAL_LESSONS.find((l) => l.id === selectedLessonId) || TUTORIAL_LESSONS[0];
   const activeWt = WALKTHROUGH_SCRIPTS.find((w) => w.id === selectedWtId) || WALKTHROUGH_SCRIPTS[0];
@@ -85,6 +93,18 @@ export function Guide({ onSendToTerminal }) {
     );
   });
 
+  // Quiz filtering & scoring
+  const missedQuestions = QUIZ_QUESTIONS.filter(
+    (item) => answers[item.id] !== undefined && answers[item.id] !== item.answerIndex,
+  );
+  const quizPool = quizCat === 'missed'
+    ? missedQuestions
+    : QUIZ_QUESTIONS.filter((item) => quizCat === 'all' || item.category === quizCat);
+  const safeQuizIdx = quizPool.length > 0 ? Math.min(quizIdx, quizPool.length - 1) : 0;
+  const currentQ = quizPool[safeQuizIdx] || null;
+  const answeredCount = Object.keys(answers).length;
+  const correctCount = QUIZ_QUESTIONS.filter((item) => answers[item.id] === item.answerIndex).length;
+
   return (
     <>
       <div className="subtabs" style={{ marginTop: 0 }}>
@@ -94,6 +114,13 @@ export function Guide({ onSendToTerminal }) {
           onClick={() => setSubtab('lessons')}
         >
           Lessons ({readCount}/{TUTORIAL_LESSONS.length})
+        </button>
+        <button
+          type="button"
+          className={`subtab ${subtab === 'quiz' ? 'active' : ''}`}
+          onClick={() => setSubtab('quiz')}
+        >
+          Quiz ({correctCount}/{QUIZ_QUESTIONS.length})
         </button>
         <button
           type="button"
@@ -171,6 +198,118 @@ export function Guide({ onSendToTerminal }) {
         </>
       )}
 
+      {subtab === 'quiz' && (
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title">Knowledge Drills</span>
+            <span className={`pill ${answeredCount > 0 && correctCount === answeredCount ? 'ok' : ''}`}>
+              Score: {correctCount} / {answeredCount} answered
+            </span>
+          </div>
+
+          <div className="subtabs">
+            {[
+              { id: 'all', label: `All (${QUIZ_QUESTIONS.length})` },
+              { id: 'overlays', label: 'Overlays' },
+              { id: 'errors', label: 'Errors' },
+              { id: 'cls-keys', label: 'CLS & Keys' },
+              { id: 'missed', label: `Missed (${missedQuestions.length})` },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`subtab ${quizCat === cat.id ? 'active' : ''}`}
+                onClick={() => {
+                  setQuizCat(/** @type {any} */ (cat.id));
+                  setQuizIdx(0);
+                }}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {!currentQ ? (
+            <div className="muted-text">
+              {quizCat === 'missed'
+                ? 'No missed questions right now—great work!'
+                : 'No questions in this category.'}
+            </div>
+          ) : (
+            <div className="quiz-box">
+              <div className="quiz-meta">
+                <span>Question {safeQuizIdx + 1} of {quizPool.length}</span>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  onClick={() => {
+                    setAnswers({});
+                    setQuizIdx(0);
+                  }}
+                >
+                  Reset Score
+                </button>
+              </div>
+              <div className="quiz-question">{currentQ.question}</div>
+
+              <div className="quiz-options">
+                {currentQ.options.map((opt, idx) => {
+                  const chosen = answers[currentQ.id];
+                  const isAnswered = chosen !== undefined;
+                  let cls = 'quiz-opt';
+                  if (isAnswered) {
+                    if (idx === currentQ.answerIndex) cls += ' correct';
+                    else if (idx === chosen) cls += ' wrong';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={cls}
+                      onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: idx }))}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {answers[currentQ.id] !== undefined && (
+                <div
+                  className={`lab-status-box ${
+                    answers[currentQ.id] === currentQ.answerIndex ? 'ok' : 'pending'
+                  }`}
+                >
+                  <strong>
+                    {answers[currentQ.id] === currentQ.answerIndex ? 'Correct! ' : 'Not quite. '}
+                  </strong>
+                  {currentQ.explanation}
+                </div>
+              )}
+
+              <div className="quiz-nav">
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  disabled={safeQuizIdx <= 0}
+                  onClick={() => setQuizIdx((i) => Math.max(0, i - 1))}
+                >
+                  ← Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  disabled={safeQuizIdx >= quizPool.length - 1}
+                  onClick={() => setQuizIdx((i) => Math.min(quizPool.length - 1, i + 1))}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {subtab === 'reference' && (
         <>
           <div className="card">
@@ -199,7 +338,7 @@ export function Guide({ onSendToTerminal }) {
 
           <div className="card">
             <div className="card-header">
-              <span className="card-title">Overlays &amp; Error Codes</span>
+              <span className="card-title">Overlays, Errors &amp; Hardware</span>
             </div>
             <input
               type="search"
@@ -215,7 +354,7 @@ export function Guide({ onSendToTerminal }) {
                 className={`subtab ${refSection === 'all' ? 'active' : ''}`}
                 onClick={() => setRefSection('all')}
               >
-                All ({overlayEntries.length + errorEntries.length})
+                All
               </button>
               <button
                 type="button"
@@ -231,9 +370,41 @@ export function Guide({ onSendToTerminal }) {
               >
                 Errors ({errorEntries.length})
               </button>
+              <button
+                type="button"
+                className={`subtab ${refSection === 'hardware' ? 'active' : ''}`}
+                onClick={() => setRefSection('hardware')}
+              >
+                Hardware
+              </button>
             </div>
 
             <div className="ref-list">
+              {(refSection === 'all' || refSection === 'hardware') && !q && (
+                <>
+                  <div className="ref-item">
+                    <div className="glossary-head">
+                      <span className="glossary-title">Circuit Cards &amp; Trunk Loops</span>
+                    </div>
+                    {HARDWARE_MATRIX.map((hw) => (
+                      <div key={hw.code} className="ref-cmd">
+                        <span className="code-inline">{hw.code}</span> {hw.role} · {hw.units} ({hw.overlays})
+                      </div>
+                    ))}
+                  </div>
+                  <div className="ref-item">
+                    <div className="glossary-head">
+                      <span className="glossary-title">Set Models &amp; Key Ranges</span>
+                    </div>
+                    {SET_KEY_MATRIX.map((s) => (
+                      <div key={s.model} className="ref-cmd">
+                        <span className="code-inline">{s.model}</span> ({s.overlay}) · {s.keys} — {s.notes}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
               {(refSection === 'all' || refSection === 'overlays') &&
                 overlayEntries.map(({ id, doc }) => (
                   <div key={`ovl-${id}`} className="ref-item">
