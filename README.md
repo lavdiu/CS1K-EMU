@@ -15,7 +15,7 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 
 * **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, and trunk/route translations safely.
 * **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **9 structured lessons**, **24 quiz drills**, **5 runnable command scripts**, and **23 self-verifying hands-on labs**.
+* **Students & Self-Learners:** Follow **22 structured lessons**, **24 quiz drills**, **12 runnable command scripts**, and **23 self-verifying hands-on labs**.
 
 ---
 
@@ -44,10 +44,10 @@ Hideable at any time with **Exam mode** for unassisted CLI recall:
   * **Last Error** decoder, unsolicited console event log, and downloadable Markdown **Study Log** (`cs1000-study-log.txt`).
   * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
-  * **Lessons (9-part course):** Covers TTY mechanics, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), `KEY`/`CLS`/`MARP`, daily diagnostics (`LD 32`/`60`/`96`/`80`), ESN "Dial 9" routing, analog vs. digital/IP sets (`LD 10`/`11`), routes/trunks (`LD 16`/`14`/`21`), and customer/system config (`LD 15`/`17`/`22`) with saved read progress.
+  * **Lessons (22-lesson course across 6 tracks):** Covers TTY mechanics, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), loading/adding/disabling/restoring/troubleshooting cards (`LD 20 LUC`, `LD 97`, `LD 17`, `LD 32`, `LD 30`), pre-provisioning audits (`LD 22 SLT`, `LUVU`, `LUDN`), adding & cloning digital/IP/analog lines (`LD 10`, `LD 11`), renaming lines & Caller ID (`DES`, `LD 95 CPND`), `KEY`/`CLS`/`MARP`/voicemail, PRI & D-channel recovery (`LD 60`/`LD 96`), ESN "Dial 9" routing (`LD 86`/`87`/`90`), IP OAM (`LD 117`), `LD 80` call trace, and `Option 11C` mode—with track filtering, search, and saved read progress.
   * **Quiz (24 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, plus a `Missed` review filter) with answer explanations and score tracking.
   * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **30 overlays** and error codes.
-  * **Walkthroughs (5 annotated scripts):** Step-by-step terminal workflows with one-click **Copy** and **Run in Terminal**.
+  * **Walkthroughs (12 annotated scripts):** Step-by-step terminal workflows (including card disable/restore, analog add, CPND rename, PRI shutdown/recovery, cloning, and core health sweeps) with one-click **Copy** and **Run in Terminal**.
 * **Inspect:**
   * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, `PRI` loops, `D-Channels`).
   * **Visual Phone Keymap:** Interactive button layout showing `KEY 00..N` assignments on the selected telephone set.

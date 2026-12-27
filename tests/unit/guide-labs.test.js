@@ -36,7 +36,7 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
     expect(resolvePromptDoc('ld57.code', 57, 'CODE')).not.toBeNull();
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
-    expect(TUTORIAL_LESSONS.length).toBe(9);
+    expect(TUTORIAL_LESSONS.length).toBe(22);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
     expect(QUIZ_QUESTIONS.length).toBe(24);
@@ -46,7 +46,7 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
   });
 
   it('replays every walkthrough script cleanly through session without throwing', () => {
-    expect(WALKTHROUGH_SCRIPTS.length).toBe(5);
+    expect(WALKTHROUGH_SCRIPTS.length).toBe(12);
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';

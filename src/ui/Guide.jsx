@@ -6,6 +6,7 @@ import {
   CHEAT_SHEET_LOADER,
   CHEAT_SHEET_OVERLAY,
   HARDWARE_MATRIX,
+  LESSON_TRACKS,
   SET_KEY_MATRIX,
   TUTORIAL_LESSONS,
   WALKTHROUGH_SCRIPTS,
@@ -35,6 +36,8 @@ function loadReadState() {
 export function Guide({ onSendToTerminal }) {
   const [subtab, setSubtab] = useState(/** @type {'lessons' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
+  const [lessonTrack, setLessonTrack] = useState('all');
+  const [lessonQuery, setLessonQuery] = useState('');
   const [readMap, setReadMap] = useState(loadReadState);
   const [refFilter, setRefFilter] = useState('');
   const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors' | 'hardware'} */ ('all'));
@@ -47,6 +50,19 @@ export function Guide({ onSendToTerminal }) {
   const [answers, setAnswers] = useState(/** @type {Record<string, number>} */ ({}));
 
   const activeLesson = TUTORIAL_LESSONS.find((l) => l.id === selectedLessonId) || TUTORIAL_LESSONS[0];
+  const lq = lessonQuery.trim().toLowerCase();
+  const visibleLessons = TUTORIAL_LESSONS.filter((lesson) => {
+    if (lessonTrack !== 'all' && lesson.category !== lessonTrack) return false;
+    if (!lq) return true;
+    return (
+      lesson.title.toLowerCase().includes(lq) ||
+      lesson.summary.toLowerCase().includes(lq) ||
+      lesson.level.toLowerCase().includes(lq) ||
+      lesson.sections.some(
+        (s) => s.heading.toLowerCase().includes(lq) || s.body.toLowerCase().includes(lq),
+      )
+    );
+  });
   const activeWt = WALKTHROUGH_SCRIPTS.find((w) => w.id === selectedWtId) || WALKTHROUGH_SCRIPTS[0];
   const readCount = TUTORIAL_LESSONS.filter((l) => readMap[l.id]).length;
 
@@ -142,13 +158,32 @@ export function Guide({ onSendToTerminal }) {
         <>
           <div className="card">
             <div className="card-header">
-              <span className="card-title">CS 1000 Reading Course</span>
+              <span className="card-title">PBX CLI Reading Course</span>
               <span className={`pill ${readCount === TUTORIAL_LESSONS.length ? 'ok' : ''}`}>
                 {readCount} / {TUTORIAL_LESSONS.length} Read
               </span>
             </div>
-            <div className="lab-list">
-              {TUTORIAL_LESSONS.map((lesson) => (
+            <input
+              type="text"
+              className="input"
+              placeholder="Filter lessons (e.g. card, disable, rename, CPND, LD 32, PRI...)"
+              value={lessonQuery}
+              onInput={(e) => setLessonQuery(e.currentTarget.value)}
+            />
+            <div className="subtabs">
+              {LESSON_TRACKS.map((track) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  className={`subtab ${lessonTrack === track.id ? 'active' : ''}`}
+                  onClick={() => setLessonTrack(track.id)}
+                >
+                  {track.label}
+                </button>
+              ))}
+            </div>
+            <div className="lab-list" style={{ marginTop: 8 }}>
+              {visibleLessons.map((lesson) => (
                 <button
                   key={lesson.id}
                   type="button"
@@ -163,6 +198,9 @@ export function Guide({ onSendToTerminal }) {
                   </span>
                 </button>
               ))}
+              {visibleLessons.length === 0 && (
+                <div className="muted-block">No lessons match "{lessonQuery}".</div>
+              )}
             </div>
           </div>
 
