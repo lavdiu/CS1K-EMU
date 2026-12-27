@@ -10,13 +10,30 @@ export const WORK_KEY = 'cs1000.work.v1';
 export const SAVED_KEY = 'cs1000.saved.v1';
 
 /**
+ * Copy of the state without in-progress calls: a call in the simulator is not a database change,
+ * and a set saved as BUSY would stay busy forever after a reload (the call list is not saved).
+ * @param {PbxState} state
+ * @returns {PbxState}
+ */
+export function stripTransient(state) {
+  const copy = structuredClone(state);
+  copy.activeCalls = [];
+  for (const group of [copy.terminals, copy.trunks]) {
+    for (const unit of Object.values(group ?? {})) {
+      if (unit && unit.status === 'BUSY') unit.status = 'IDLE';
+    }
+  }
+  return copy;
+}
+
+/**
  * Produce a canonical JSON string for comparing working vs saved databases.
  * Excludes volatile UI/session-clock offsets and event log entries.
  * @param {PbxState} state
  * @returns {string}
  */
 export function canonicalDbFingerprint(state) {
-  const { events: _events, activeCalls: _calls, meta, ...rest } = state;
+  const { events: _events, activeCalls: _calls, meta, ...rest } = stripTransient(state);
   const { clockOffsetMs: _offset, ...stableMeta } = meta;
   return JSON.stringify({ meta: stableMeta, ...rest });
 }
@@ -101,7 +118,7 @@ export function createPersistence(options = {}) {
      */
     commitEdd(state) {
       const copy = structuredClone(state);
-      writeKey(SAVED_KEY, copy);
+      writeKey(SAVED_KEY, stripTransient(copy));
       writeKey(WORK_KEY, copy);
       return copy;
     },

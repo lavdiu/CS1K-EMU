@@ -206,3 +206,23 @@ TAGGED APPROX
 VERIFICATION
   - `npm run typecheck` and `npm run build` (`vite build`) pass cleanly (`dist/index.html`).
   - `npx vitest run` left for the owner per workspace rules.
+
+---
+2026-12-27 (Claude) — Review of Phases 1-4 + TNB import (interrupted by usage limit; no report file yet)
+Checked: tsc clean, vite build ok, 23,000 fuzzed sessions across all 25 overlays with no throw and no
+MARP/card-type integrity break, all 12 labs replayed end to end. `npx vitest run` still NOT run.
+Fixed:
+- runner: approx output was never badged for dot/OAM overlays (execLine fidelity ignored) and
+  generator overlays used setError('', 'approx'), which showed an empty error card. New ctx.approx()
+  and overlay.bannerFidelity (LD 87/95/97 banners are unverified names).
+- prompt.js: labels of 5+ chars (MLWU_LANG) ran into the typed value.
+- import-tnb.js: a pasted LD 20 session attached each set's data to the NEXT TN; block detection
+  rewritten; MARP normalised after import.
+- persist.js: a simulated call made the DB "unsaved", and EDD during a call saved sets as BUSY forever.
+- labs.js lab 10 named card 004 0 01 but the XMI001 fault hits 004 0 02 (lab passed without any work).
+- Fault/call/registration logic moved from App.jsx to src/teach/simulate.js (DOM-free, tested).
+- tests: phase2 IP walk was one Enter short; the labs test used a wrong result shape and lab id.
+  Added lab, simulation and importer tests.
+Not done: browser check of the rebuilt dist, review report in agents/, agents.md change log,
+Phase 5 remainder (Option 11C, LD 81/83/57/18/23). Invented codes NWS001/CCED001/CIOD001/LNK001/
+DTI001/TRA001 for unknown commands are approx-tagged but still invented: consider SCH0101-style.

@@ -14,6 +14,7 @@ export const RESTART_TX = Symbol('RESTART_TX');
  * @property {number} id
  * @property {string} name
  * @property {string} banner
+ * @property {'capture' | 'ntp' | 'approx'} [bannerFidelity]
  * @property {'prompt' | 'dot' | 'oam'} mode
  * @property {boolean} [showMemHeader]
  * @property {FidelityLevel} [fidelity]
@@ -78,8 +79,17 @@ export function createOverlayRunner(opts) {
     }
   }
 
+  /**
+   * Set by ctx.approx() or an execLine result when the text just printed is not backed by the
+   * reference. Consumed by the next prompt so the side panel can badge it.
+   * @type {FidelityLevel | null}
+   */
+  let pendingOutputFidelity = null;
+
   /** @param {FidelityLevel | null} [fidelityOverride=null] */
   function emitPromptLabel(fidelityOverride = null) {
+    fidelityOverride = fidelityOverride ?? pendingOutputFidelity;
+    pendingOutputFidelity = null;
     if (overlay.mode === 'dot') {
       writeRaw('.');
       onStateChange({
@@ -137,8 +147,16 @@ export function createOverlayRunner(opts) {
       setError(code, fidelity) {
         onError(code, fidelity);
       },
+      /** Mark the output printed since the last prompt as approximated (no reference backing). */
+      approx() {
+        pendingOutputFidelity = 'approx';
+      },
       banner(code) {
-        if (!isTxRestart) writeLine(code);
+        if (!isTxRestart) {
+          writeLine(code);
+          // Banner names the reference could not verify (LD 87, 95, 97) are badged once.
+          if (overlay.bannerFidelity === 'approx') pendingOutputFidelity = 'approx';
+        }
       },
       memHeader() {
         if (!isTxRestart) {
@@ -261,7 +279,7 @@ export function createOverlayRunner(opts) {
         onExit('end');
         return;
       }
-      emitPromptLabel();
+      emitPromptLabel(res && res.fidelity === 'approx' ? 'approx' : null);
       return;
     }
 

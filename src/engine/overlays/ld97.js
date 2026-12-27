@@ -49,6 +49,8 @@ export const ld97 = {
   id: 97,
   name: 'Superloop Configuration',
   banner: 'SUP000',
+  // Reference §3: no source found for this overlay's banner.
+  bannerFidelity: 'approx',
   mode: 'prompt',
   showMemHeader: true,
   fidelity: 'approx',

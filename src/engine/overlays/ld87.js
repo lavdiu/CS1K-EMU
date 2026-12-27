@@ -69,6 +69,8 @@ export const ld87 = {
   id: 87,
   name: 'ESN Data Block (CDP / NCTL / FCAS)',
   banner: 'ESN000',
+  // Reference §3: no source found for this overlay's banner.
+  bannerFidelity: 'approx',
   mode: 'prompt',
   showMemHeader: true,
   fidelity: 'approx',

@@ -244,22 +244,22 @@ export const LABS = [
     id: 'p3-card-recover',
     phase: 3,
     title: '10. Recover a Failed Line Card (LD 32)',
-    goal: 'Trigger "Simulate Card Poll Fail (XMI001)" in Inspect, inspect Card 004 0 01 in LD 32, and restore it with ENLC.',
+    goal: 'Trigger "Simulate Card Poll Fail (XMI001)" in Inspect, inspect Card 004 0 02 in LD 32, and restore it with ENLC.',
     steps: [
       'In Inspect -> Fault Injection, click "Simulate Card Poll Fail (XMI001)".',
-      'Load LD 32 and run STAT 4 0 1 to inspect the disabled card.',
-      'Run ENLC 4 0 1 to bring the NT8D02 card and its units back into service.',
+      'Read the card address from the XMI001 line, then load LD 32 and run STAT 4 0 2 to inspect the disabled card.',
+      'Run ENLC 4 0 2 to bring the NT8D02 card and its units back into service.',
     ],
     check(state) {
       const hadFault = state.events.some((e) => e.text.includes('XMI001'));
-      const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[1];
+      const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[2];
       if (!hadFault) {
         return { ok: false, detail: 'Click "Simulate Card Poll Fail (XMI001)" in Inspect first to inject the fault.' };
       }
       if (!card?.enabled) {
-        return { ok: false, detail: 'Card 004 0 01 is still disabled. Run LD 32 -> ENLC 4 0 1.' };
+        return { ok: false, detail: 'Card 004 0 02 is still disabled. Run LD 32 -> ENLC 4 0 2.' };
       }
-      return { ok: true, detail: 'Card 004 0 01 recovered and enabled.' };
+      return { ok: true, detail: 'Card 004 0 02 recovered and enabled.' };
     },
   },
   {

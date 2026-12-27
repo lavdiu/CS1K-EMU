@@ -6,6 +6,7 @@ import { createPersistence } from '../../src/store/persist.js';
 import { createSession } from '../../src/engine/session.js';
 import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
 import { LABS } from '../../src/teach/labs/labs.js';
+import { XMI_FAULT_CARD, hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../../src/teach/simulate.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -99,7 +100,8 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
     expect(takeOut()).toContain('SCH1550');
 
     // Walk remaining IP prompts with ZONE 1 (NHTN/KEM skipped when blank) -> KEY 00 TRN rejected (SCH1968)
-    session.input('1\r\r\r\r1\r\r5\r\r\r\rUNR\r\r\r\r\r\r\r\r\r0 TRN\r');
+    // ZONE ERL ECL FDN TGAR LDN NCOS RNPG SSU SGRP CLS, then HUNT SCI PLEV DANI AST IAPG MLWU_LANG MLNG DNDR
+    session.input('1\r\r\r\r1\r\r5\r\r\r\rUNR\r\r\r\r\r\r\r\r\r\r0 TRN\r');
     expect(takeOut()).toContain('SCH1968');
 
     session.input('0 SCR 4310\r\r\r\r');
@@ -126,18 +128,81 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
     expect(store.getState().terminals['004 0 01 08'].des).toBe('CAROL');
   });
 
-  it('verifies all 12 guided labs have valid check functions', () => {
-    const seed = createSeedState();
+  it('no guided lab is already complete on a fresh database', () => {
+    const { store, persist } = makeEnv();
+    expect(LABS).toHaveLength(12);
     for (const lab of LABS) {
-      const res = lab.check(seed, true);
-      expect(typeof res.passed).toBe('boolean');
-      expect(typeof res.progress).toBe('string');
+      const res = lab.check(store.getState(), persist);
+      expect(typeof res.detail).toBe('string');
+      expect(res.ok, lab.id).toBe(false);
     }
+  });
 
-    // Complete Lab 8 (enable 004 0 02 02 and save via EDD)
-    const { store, persist, session } = makeEnv();
-    session.input('ld 32\renlu 4 0 2 2\r****\rld 43\redd\r****\r');
-    const lab8 = LABS.find((l) => l.id === 'p2-enable-disabled');
-    expect(lab8?.check(store.getState(), persist.hasUnsavedChanges(store.getState())).passed).toBe(true);
+  it('every station lab (1-8) can be completed by following its steps', () => {
+    const enters = (n) => '\r'.repeat(n);
+    /** @type {Record<string, string>} */
+    const scripts = {
+      // DES, CUST, Enter through the 22 prompts KBA..DNDR, key 0, then Enter at CPND and at KEY
+      'p2-add-set': `ld 11\rnew\r3904\r4 0 1 6\rNEWUSR\r0\r${enters(22)}0 scr 4220\r\r\r****\r`,
+      'p2-change-dn': 'ld 11\rchg\r2616\r4 0 1 5\ryes\rkey 0 scr 4225\r\r****\r',
+      'p2-add-key': 'ld 11\rchg\r2616\r4 0 1 4\ryes\rkey 2 prk\r\r****\r',
+      'p2-voicemail': 'ld 11\rchg\r3904\r4 0 1 3\ryes\rfdn 5555\rhunt 5555\rcls mwa fna hta\rkey 16 mwk 5555\r\r****\r',
+      'p2-rename-cpnd': 'ld 95\rchg\rname\r0\r\r4203\rCarol,White\r\r\r\r****\r',
+      'p2-move-set': 'ld 11\rmov\r3904\r4 0 2 0\r4 0 2 5\r****\r',
+      'p2-remove-set': 'ld 10\rout\r500\r4 0 3 2\r****\r',
+      'p2-enable-set': 'ld 32\renlu 4 0 2 2\r****\r',
+    };
+    for (const [id, script] of Object.entries(scripts)) {
+      const lab = LABS.find((l) => l.id === id);
+      expect(lab, id).toBeDefined();
+      const { store, persist, session } = makeEnv();
+      session.input(script);
+      // Done but not saved: the lab must still ask for the data dump.
+      expect(lab?.check(store.getState(), persist).ok, `${id} before EDD`).toBe(false);
+      session.input('ld 43\redd\r****\r');
+      expect(lab?.check(store.getState(), persist), `${id} after EDD`).toMatchObject({ ok: true });
+    }
+  });
+
+  it('the maintenance labs (9-12) follow the injected fault and can be completed', () => {
+    const lab = (id) => /** @type {NonNullable<ReturnType<typeof LABS.find>>} */ (LABS.find((l) => l.id === id));
+
+    // 9: PRI loop and D-channel
+    let env = makeEnv();
+    triggerFault(env, 'DTA021');
+    expect(env.takeOut()).toContain('DTA021 12');
+    expect(lab('p3-pri-restore').check(env.store.getState()).ok).toBe(false);
+    env.session.input('ld 60\renll 12\r****\rld 96\renl dch 5\rest dch 5\r****\r');
+    expect(lab('p3-pri-restore').check(env.store.getState()).ok).toBe(true);
+
+    // 10: the card named in the XMI001 line is the one the lab asks to recover
+    env = makeEnv();
+    triggerFault(env, 'XMI001');
+    const [l, s, c] = XMI_FAULT_CARD;
+    expect(env.takeOut()).toContain(`XMI001 ${l} ${s} ${c} XUT`);
+    expect(lab('p3-card-recover').check(env.store.getState()).ok).toBe(false);
+    env.session.input(`ld 32\renlc ${l} ${s} ${c}\r****\r`);
+    expect(lab('p3-card-recover').check(env.store.getState()).ok).toBe(true);
+
+    // 11: a simulated call shows in LD 80 and is not a database change
+    env = makeEnv();
+    expect(placeCall(env.store, '004 0 01 00', '004 0 01 01')).toEqual({ ok: true });
+    expect(placeCall(env.store, '004 0 01 00', '004 0 01 03').ok).toBe(false);
+    expect(env.persist.hasUnsavedChanges(env.store.getState())).toBe(false);
+    env.takeOut();
+    env.session.input('ld 80\rtrac 4 0 1 0\r');
+    expect(env.takeOut()).toContain('ACTIVE TN 004 0 01 00');
+    expect(lab('p3-call-trace').check(env.store.getState()).ok).toBe(true);
+    // Saving during a call must not leave the sets busy after a reload.
+    env.session.input('****\rld 43\redd\r****\r');
+    expect(env.persist.reloadFromSaved().terminals['004 0 01 00'].status).toBe('IDLE');
+    expect(hangupCall(env.store, env.store.getState().activeCalls[0].id)).toBe(true);
+    expect(env.store.getState().terminals['004 0 01 01'].status).toBe('IDLE');
+
+    // 12: IP phone registration
+    env = makeEnv();
+    expect(toggleIpRegistration(env.store, '096 0 00 03')).toBe(true);
+    expect(toggleIpRegistration(env.store, '004 0 01 00')).toBe(false);
+    expect(lab('p3-ip-verify').check(env.store.getState()).ok).toBe(true);
   });
 });

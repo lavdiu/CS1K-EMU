@@ -259,7 +259,7 @@ function* runPrtTnb(ctx, type) {
     if (i > 0) ctx.print('');
     ctx.printLines(formatTnb(tn, term, cpndNames));
     const fid = getTnbFidelity(term);
-    if (fid === 'approx') ctx.setError('', 'approx');
+    if (fid === 'approx') ctx.approx();
   }
 }
 

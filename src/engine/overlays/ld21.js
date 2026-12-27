@@ -130,7 +130,7 @@ export const ld21 = {
         const customer = ctx.state.customers[cust];
         ctx.print('');
         ctx.printLines(formatCustomerGates(customer, type));
-        ctx.setError('', 'approx');
+        ctx.approx();
         continue;
       }
 

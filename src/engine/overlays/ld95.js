@@ -419,6 +419,8 @@ export const ld95 = {
   id: 95,
   name: 'Calling Party Name Display Administration',
   banner: 'CPND000',
+  // Reference §3: no source found for this overlay's banner.
+  bannerFidelity: 'approx',
   mode: 'prompt',
   showMemHeader: true,
   fidelity: 'approx',

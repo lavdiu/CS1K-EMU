@@ -1,6 +1,6 @@
 // @ts-check
 import { defaultAnalogCls, defaultDigitalCls, defaultIpCls } from './seed.js';
-import { isIpSetType } from './rules.js';
+import { getDnIndex, isIpSetType } from './rules.js';
 import { formatTn } from '../engine/tn.js';
 import { parseClsTokens } from '../engine/overlays/station-helpers.js';
 
@@ -24,6 +24,30 @@ function normalizePrintedType(rawType) {
 }
 
 /**
+ * Turn one printed key line (`00 SCR 4201 0     MARP`, `19 CFW 16  3301`, `17 TRN`) into a key entry.
+ * @param {string[]} parts
+ * @returns {any | null}
+ */
+function parseKeyParts(parts) {
+  if (parts.length < 2) return null;
+  const feat = parts[1].toUpperCase();
+  if (['SCR', 'SCN', 'MCR', 'MCN', 'ACD'].includes(feat) && parts[2]) {
+    return {
+      feat,
+      dn: parts[2],
+      clid: parts[3] && /^\d+$/.test(parts[3]) ? Number(parts[3]) : 0,
+      marp: parts.includes('MARP'),
+    };
+  }
+  if (feat === 'MWK' && parts[2]) return { feat: 'MWK', dn: parts[2] };
+  if (feat === 'CFW' || feat === 'ADL') {
+    return { feat, maxLen: parts[2] && /^\d+$/.test(parts[2]) ? Number(parts[2]) : 16, target: parts[3] || '' };
+  }
+  if (feat === 'SCU' || feat === 'SCC') return { feat, arg: parts[2] || '0000' };
+  return { feat };
+}
+
+/**
  * Parse pasted `LD 20 -> PRT TNB` output and merge/load stations into a cloned state.
  * @param {string} text
  * @param {PbxState} baseState
@@ -37,20 +61,36 @@ export function importTnbPrintouts(text, baseState, opts = {}) {
   }
 
   const lines = text.replace(/\r\n/g, '\n').split('\n');
+
+  // A pasted session also contains the request that produced each block (`REQ: prt`, `TYPE: tnb`,
+  // `TN   4 0 1 1`, the `DATE`/`PAGE`/`DES` prompts). Only the printed TN line is followed by a
+  // `TYPE` line without a colon, so that pair marks the start of a block; the block ends at its
+  // closing `DATE dd MMM yyyy` line, the next request or the next block.
+  const isPrintedTn = (/** @type {number} */ i) => {
+    if (!/^TN\s+\d{1,3}\s+\d\s+\d{1,2}\s+\d{1,2}(\s+VIRTUAL)?\s*$/i.test(lines[i].trim())) return false;
+    let j = i + 1;
+    while (j < lines.length && lines[j].trim() === '') j += 1;
+    return j < lines.length && /^TYPE\s+\S/i.test(lines[j]) && !/^TYPE:/i.test(lines[j]);
+  };
+
   /** @type {string[][]} */
   const blocks = [];
-  /** @type {string[]} */
-  let current = [];
-
-  for (const line of lines) {
-    if (/^DES\b/i.test(line.trim()) && current.length > 0) {
-      blocks.push(current);
-      current = [line];
-    } else if (line.trim() !== '' || current.length > 0) {
-      current.push(line);
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!isPrintedTn(i)) continue;
+    /** @type {string[]} */
+    const block = [];
+    if (i > 0 && /^DES\b/i.test(lines[i - 1].trim())) block.push(lines[i - 1]);
+    let j = i;
+    for (; j < lines.length; j += 1) {
+      const t = lines[j].trim();
+      if (j > i && (/^REQ\b/i.test(t) || isPrintedTn(j))) break;
+      if (j > i && /^DES\b/i.test(t) && j + 1 < lines.length && isPrintedTn(j + 1)) break;
+      block.push(lines[j]);
+      if (/^DATE\s+\d/i.test(t)) break;
     }
+    blocks.push(block);
+    i = Math.max(i, j - 1);
   }
-  if (current.length > 0) blocks.push(current);
 
   let importedCount = 0;
   /** @type {string[]} */
@@ -98,29 +138,8 @@ export function importTnbPrintouts(text, baseState, opts = {}) {
           const parts = trimmed.split(/\s+/);
           const kNum = Number(parts[0]);
           lastKeyNum = kNum;
-          if (parts.length > 1) {
-            const feat = parts[1].toUpperCase();
-            if (['SCR', 'SCN', 'MCR', 'MCN', 'ACD'].includes(feat) && parts[2]) {
-              keys[kNum] = {
-                feat,
-                dn: parts[2],
-                clid: parts[3] && /^\d+$/.test(parts[3]) ? Number(parts[3]) : 0,
-                marp: parts.includes('MARP'),
-              };
-            } else if (feat === 'MWK' && parts[2]) {
-              keys[kNum] = { feat: 'MWK', dn: parts[2] };
-            } else if (feat === 'CFW' || feat === 'ADL') {
-              keys[kNum] = {
-                feat,
-                maxLen: parts[2] && /^\d+$/.test(parts[2]) ? Number(parts[2]) : 16,
-                target: parts[3] || '',
-              };
-            } else if (feat === 'SCU' || feat === 'SCC') {
-              keys[kNum] = { feat, arg: parts[2] || '0000' };
-            } else {
-              keys[kNum] = { feat };
-            }
-          }
+          const parsed = parseKeyParts(parts);
+          if (parsed) keys[kNum] = parsed;
           continue;
         } else if (trimmed.startsWith('NAME ') && lastKeyNum >= 0 && keys[lastKeyNum]?.dn) {
           const nameVal = trimmed.slice(5).trim();
@@ -164,19 +183,8 @@ export function importTnbPrintouts(text, baseState, opts = {}) {
           const parts = val.split(/\s+/);
           const kNum = Number(parts[0]);
           lastKeyNum = kNum;
-          if (parts.length > 1) {
-            const feat = parts[1].toUpperCase();
-            if (['SCR', 'SCN', 'MCR', 'MCN', 'ACD'].includes(feat) && parts[2]) {
-              keys[kNum] = {
-                feat,
-                dn: parts[2],
-                clid: parts[3] && /^\d+$/.test(parts[3]) ? Number(parts[3]) : 0,
-                marp: parts.includes('MARP'),
-              };
-            } else {
-              keys[kNum] = { feat };
-            }
-          }
+          const parsed = parseKeyParts(parts);
+          if (parsed) keys[kNum] = parsed;
         }
       }
     }
@@ -266,6 +274,19 @@ export function importTnbPrintouts(text, baseState, opts = {}) {
 
     nextState.terminals[canonical] = entry;
     importedCount += 1;
+  }
+
+  // Imported sets may share DNs with sets already in the database (or with each other, when the
+  // printout was cut short). Keep the one-MARP-per-DN rule: the first appearance that claims it
+  // wins, and a DN nobody claims gets it on its first appearance.
+  for (const apps of Object.values(getDnIndex(nextState))) {
+    const holder = apps.find((a) => a.marp) ?? apps[0];
+    for (const app of apps) {
+      const term = nextState.terminals[app.tn];
+      const want = app === holder;
+      if (term.type === '500') term.marp = want;
+      else if (term.keys?.[app.key]) term.keys[app.key].marp = want;
+    }
   }
 
   return { importedCount, errors, nextState };

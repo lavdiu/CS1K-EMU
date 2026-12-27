@@ -146,7 +146,7 @@ export const ld22 = {
         ctx.print(`VERSION ${meta.version}`);
         ctx.print(`RELEASE ${meta.releaseNum}`);
         ctx.print(`ISSUE ${meta.issue}`);
-        ctx.setError('', 'approx');
+        ctx.approx();
         continue;
       }
 
@@ -187,7 +187,7 @@ export const ld22 = {
       if (req === 'TID') {
         // fidelity: approx
         ctx.print('TID: 178829037');
-        ctx.setError('', 'approx');
+        ctx.approx();
         continue;
       }
 
@@ -200,7 +200,7 @@ export const ld22 = {
         }
         if (type === 'ADAN DCH') {
           ctx.printLines(formatAdanDch(ctx.state));
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
         if (type === 'ADAN') {
@@ -211,7 +211,7 @@ export const ld22 = {
           if (!adanTarget || adanTarget === 'DCH' || adanTarget.startsWith('DCH ')) {
             const dchId = adanTarget.startsWith('DCH ') ? Number(adanTarget.split(' ')[1]) : null;
             ctx.printLines(formatAdanDch(ctx.state, dchId));
-            ctx.setError('', 'approx');
+            ctx.approx();
           }
           continue;
         }
@@ -222,7 +222,7 @@ export const ld22 = {
             '1:BASIC  3:OPTF  7:ANI  10:CUST  18:DASS  26:DNXP',
             '44:CPND  144:ISDN  145:PRA  299:IP_LINE',
           ]);
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
 
@@ -235,14 +235,14 @@ export const ld22 = {
             `  RELEASE ${meta.release}`,
             ...formatCequ(ctx.state).map((l) => `  ${l}`),
           ]);
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
 
         if (type === 'CEQU') {
           // fidelity: approx
           ctx.printLines(formatCequ(ctx.state));
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
 
@@ -253,7 +253,7 @@ export const ld22 = {
             '  BKGD 044',
             '  MULTI_USER YES',
           ]);
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
 
@@ -265,7 +265,7 @@ export const ld22 = {
             `  SYSTEM ${meta.systemName}`,
             `  RELEASE ${meta.release}`,
           ]);
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
 
@@ -279,7 +279,7 @@ export const ld22 = {
             '  LNAME_OPTION YES',
             ...ctx.state.accounts.map((a) => `  USER ${a.name} LEVEL ${a.level}`),
           ]);
-          ctx.setError('', 'approx');
+          ctx.approx();
           continue;
         }
       }

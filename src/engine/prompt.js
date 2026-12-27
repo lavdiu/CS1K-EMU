@@ -27,7 +27,10 @@ export function formatPromptLabel(spec) {
   if (spec.colon) {
     return `${spec.name}: `;
   }
-  return spec.name.padEnd(5, ' ');
+  // Short mnemonics pad to five columns; longer ones (MLWU_LANG, DISPLAY_FMT) still need a
+  // separator so the typed value does not run into the label.
+  if (spec.name.endsWith(' ')) return spec.name;
+  return spec.name.length >= 5 ? `${spec.name} ` : spec.name.padEnd(5, ' ');
 }
 
 /**
