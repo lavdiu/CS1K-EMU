@@ -10,7 +10,7 @@ import { getDnIndex } from '../../store/rules.js';
  *
  * @typedef {Object} LabDefinition
  * @property {string} id
- * @property {2 | 3} phase
+ * @property {2 | 3 | 4 | 5} phase
  * @property {string} title
  * @property {string} goal
  * @property {string[]} steps
@@ -306,6 +306,114 @@ export const LABS = [
         return { ok: false, detail: '096 0 00 03 is registered, but DN 4303 is missing.' };
       }
       return { ok: true, detail: `096 0 00 03 is REG (${ipSet.ip || 'IP assigned'}) in Zone ${ipSet.zone ?? 1}.` };
+    },
+  },
+
+  // ── Phase 4: Dial Plan, ESN & IP Infrastructure (4 tasks) ──
+  {
+    id: 'p4-new-zone',
+    phase: 4,
+    title: '13. Add an IP Bandwidth Zone (LD 117)',
+    goal: 'Create Zone 3 in LD 117 for a new remote branch office, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 117 (=> prompt).',
+      'Run PRT ZONE ALL to inspect existing Zones 1 and 2.',
+      'Run NEW ZONE 3 4096 BQ 1024 BQ BMG, then exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const z = state.zones?.[3];
+      if (!z) return { ok: false, detail: 'Zone 3 does not exist yet. Run LD 117 -> NEW ZONE 3 ...' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Zone 3 created; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: `Zone 3 configured (${z.intraBw}/${z.interBw} kbps, ${z.intent}) and saved.` };
+    },
+  },
+  {
+    id: 'p4-virtual-supl',
+    phase: 4,
+    title: '14. Build a Virtual Superloop (LD 97)',
+    goal: 'Add virtual superloop 100 in LD 97 (`SUPL V100`) for future IP sets, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 97 -> REQ CHG, TYPE SUPL.',
+      'At SUPL, enter V100 to create virtual superloop 100.',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const loop = state.hardware.superloops?.[100];
+      if (!loop || loop.kind !== 'VIRTUAL') {
+        return { ok: false, detail: 'Virtual superloop 100 not created yet (LD 97 -> CHG -> SUPL -> V100).' };
+      }
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Virtual superloop 100 created; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'Virtual superloop 100 (VIRTUAL) created and saved.' };
+    },
+  },
+  {
+    id: 'p4-esn-spn',
+    phase: 4,
+    title: '15. Add an ESN Special Number Route (LD 90)',
+    goal: 'Map special number 411 (`SPN 411`, `FLEN 3`) to Route List Index 1 (`RLI 1`) in LD 90, then test 9411 in Inspect -> Route Tracer.',
+    steps: [
+      'Load LD 90 -> REQ NEW, CUST 0, FEAT NET, TRAN AC1, TYPE SPN.',
+      'Enter SPN 411, FLEN 3, INPL YES, RLI 1.',
+      'Exit with **** and verify 9411 routes via Route 0 in Inspect -> Route Tracer.',
+    ],
+    check(state) {
+      const spn = state.esn?.[0]?.net?.spn?.['411'];
+      if (!spn) return { ok: false, detail: 'SPN 411 is not configured in LD 90 yet.' };
+      if (spn.rli !== 1) return { ok: false, detail: `SPN 411 points to RLI ${spn.rli}; expected RLI 1.` };
+      return { ok: true, detail: `SPN 411 (FLEN ${spn.flen}) mapped to RLI 1.` };
+    },
+  },
+  {
+    id: 'p4-nctl-frl',
+    phase: 4,
+    title: '16. Raise NCOS 1 FRL for Long-Distance Access (LD 87)',
+    goal: 'Lobby (004 0 03 00, NCOS 1) is currently blocked from 9-212-555-1234 (RLI 2 needs FRL 3). Raise NCOS 1 to FRL 3 in LD 87.',
+    steps: [
+      'Optional: test 92125551234 from 004 0 03 00 in Inspect -> Route Tracer to see the FRL block.',
+      'Load LD 87 -> REQ CHG, CUST 0, FEAT NCTL.',
+      'Enter NCOS 1 and FRL 3, then exit with **** and re-test 92125551234 in Route Tracer.',
+    ],
+    check(state) {
+      const frl = state.esn?.[0]?.nctl?.[1];
+      if (frl === undefined || frl < 3) {
+        return { ok: false, detail: `NCOS 1 currently maps to FRL ${frl ?? '?'}; raise it to at least 3 in LD 87.` };
+      }
+      return { ok: true, detail: `NCOS 1 now maps to FRL ${frl}; Lobby can reach RLI 2.` };
+    },
+  },
+
+  // ── Phase 5: Speed Call & Feature Overlays (2 tasks) ──
+  {
+    id: 'p5-speed-call',
+    phase: 5,
+    title: '17. Add a System Speed Call Entry (LD 18)',
+    goal: 'Add entry 0003 -> 98005550199 to System Speed Call list 0000 in LD 18.',
+    steps: [
+      'Load LD 18 -> REQ CHG, TYPE SSC, LSNO 0000.',
+      'Accept NCOS and DNSZ defaults with Enter.',
+      'At ENTR, type 0003 98005550199, press Enter to finish, and exit with ****.',
+    ],
+    check(state) {
+      const val = state.speedCalls?.['0000']?.entries?.['0003'];
+      if (!val) return { ok: false, detail: 'Entry 0003 is not in speed call list 0000 yet.' };
+      return { ok: true, detail: `Speed call 0000 entry 0003 set to ${val}.` };
+    },
+  },
+  {
+    id: 'p5-acd-ffc',
+    phase: 5,
+    title: '18. Configure an ACD Queue & Feature Code (LD 23 & LD 57)',
+    goal: 'Create ACD pilot queue 5001 (MAXP 12) in LD 23 and map PRK to *75 in LD 57.',
+    steps: [
+      'Load LD 23 -> REQ: NEW, TYPE: ACD, CUST 0, ACDN 5001, MAXP 12, Enter at NCFW, then ****.',
+      'Load LD 57 -> REQ NEW, TYPE FFC, CUST 0, FEAT PRK, CODE *75, then ****.',
+    ],
+    check(state) {
+      const q = state.acdQueues?.['5001'];
+      if (!q) return { ok: false, detail: 'ACD queue 5001 is not configured in LD 23 yet.' };
+      const ffc = (state.ffcs || []).find((f) => f.feat === 'PRK' && f.code === '*75');
+      if (!ffc) return { ok: false, detail: 'ACD 5001 created; still need FFC PRK -> *75 in LD 57.' };
+      return { ok: true, detail: `ACD 5001 (MAXP ${q.maxp}) and FFC PRK (*75) configured.` };
     },
   },
 ];

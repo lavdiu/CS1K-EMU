@@ -11,7 +11,7 @@ import { LABS } from '../teach/labs/labs.js';
  */
 export function Labs({ pbxState, unsavedChanges = false }) {
   const [selectedId, setSelectedId] = useState(LABS[0].id);
-  const [phaseFilter, setPhaseFilter] = useState(/** @type {'all' | 2 | 3} */ ('all'));
+  const [phaseFilter, setPhaseFilter] = useState(/** @type {'all' | 2 | 3 | 4 | 5} */ ('all'));
 
   const persistProxy = {
     hasUnsavedChanges: () => Boolean(unsavedChanges),
@@ -56,7 +56,21 @@ export function Labs({ pbxState, unsavedChanges = false }) {
             className={`subtab ${phaseFilter === 3 ? 'active' : ''}`}
             onClick={() => setPhaseFilter(3)}
           >
-            Phase 3: Faults
+            Faults
+          </button>
+          <button
+            type="button"
+            className={`subtab ${phaseFilter === 4 ? 'active' : ''}`}
+            onClick={() => setPhaseFilter(4)}
+          >
+            Dial Plan
+          </button>
+          <button
+            type="button"
+            className={`subtab ${phaseFilter === 5 ? 'active' : ''}`}
+            onClick={() => setPhaseFilter(5)}
+          >
+            Features
           </button>
         </div>
 

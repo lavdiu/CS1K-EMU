@@ -169,6 +169,11 @@ export function App({ store, persistence, session, initialRecovered }) {
     });
   }
 
+  function handleSendToTerminal(text) {
+    session.input(text.replace(/\n/g, '\r'));
+    termViewRef.current?.focus();
+  }
+
   const sess = sessionStateSig.value || session.getState();
 
   return (
@@ -224,6 +229,7 @@ export function App({ store, persistence, session, initialRecovered }) {
             onHangupCall={handleHangupCall}
             onToggleIpReg={handleToggleIpReg}
             onClearEvents={handleClearEvents}
+            onSendToTerminal={handleSendToTerminal}
           />
         )}
       </main>

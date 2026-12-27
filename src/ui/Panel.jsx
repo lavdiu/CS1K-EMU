@@ -1,11 +1,12 @@
 // @ts-check
 import { useState } from 'preact/hooks';
 import { Explain } from './Explain.jsx';
+import { Guide } from './Guide.jsx';
 import { Inspect } from './Inspect.jsx';
 import { Labs } from './Labs.jsx';
 
 /**
- * Side panel shell hosting Explain, Inspect, and Labs tabs.
+ * Side panel shell hosting Explain, Guide, Inspect, and Labs tabs.
  * @param {{
  *   sessionState: any,
  *   pbxState: import('../store/schema.js').PbxState,
@@ -16,6 +17,7 @@ import { Labs } from './Labs.jsx';
  *   onHangupCall?: (callId: string) => void,
  *   onToggleIpReg?: (tn: string) => void,
  *   onClearEvents?: () => void,
+ *   onSendToTerminal?: (text: string) => void,
  * }} props
  */
 export function Panel({
@@ -28,8 +30,9 @@ export function Panel({
   onHangupCall,
   onToggleIpReg,
   onClearEvents,
+  onSendToTerminal,
 }) {
-  const [tab, setTab] = useState(/** @type {'explain' | 'inspect' | 'labs'} */ ('explain'));
+  const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ ('explain'));
   const isDirty = Boolean(unsavedChanges ?? hasUnsaved);
 
   return (
@@ -41,6 +44,13 @@ export function Panel({
           onClick={() => setTab('explain')}
         >
           Explain
+        </button>
+        <button
+          type="button"
+          className={`panel-tab ${tab === 'guide' ? 'active' : ''}`}
+          onClick={() => setTab('guide')}
+        >
+          Guide
         </button>
         <button
           type="button"
@@ -65,6 +75,10 @@ export function Panel({
             pbxState={pbxState}
             onClearEvents={onClearEvents}
           />
+        )}
+
+        {tab === 'guide' && (
+          <Guide onSendToTerminal={onSendToTerminal} />
         )}
 
         {tab === 'inspect' && (
