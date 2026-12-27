@@ -136,11 +136,12 @@ export function createPersistence(options = {}) {
     },
 
     /**
-     * Reset both working and saved copies back to seed.
+     * Reset both working and saved copies back to seed (optionally specifying system profile).
+     * @param {'CS1000E' | 'OPT11C'} [profile]
      * @returns {{ work: PbxState, saved: PbxState }}
      */
-    resetToSeed() {
-      const seed = seedFn();
+    resetToSeed(profile) {
+      const seed = /** @type {any} */ (seedFn)(profile);
       const saved = structuredClone(seed);
       const work = structuredClone(seed);
       writeKey(SAVED_KEY, saved);

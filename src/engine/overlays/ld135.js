@@ -33,7 +33,7 @@ export const ld135 = {
       ctx.print(`MEM AVAIL: ${mem.availU}  USED U/P: ${mem.usedU} / ${mem.usedP}  TOT: ${mem.total}`);
       return { fidelity: 'approx' };
     }
-    ctx.print('CCED001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

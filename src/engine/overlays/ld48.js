@@ -20,7 +20,7 @@ export const ld48 = {
       ctx.print('APPL_IP_ID: 10 .0 .74 .5 LYR7: ACTIVE EMPTY APPL ACTIVE');
       return;
     }
-    ctx.print('LNK001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

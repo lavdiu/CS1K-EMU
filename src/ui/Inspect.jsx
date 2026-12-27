@@ -177,10 +177,13 @@ export function Inspect({
           {Object.entries(pbxState.hardware.superloops || {}).map(([loopStr, loop]) => {
             const l = Number(loopStr);
             const isVirtual = loop.kind === 'VIRTUAL';
+            const isOpt11cCabinet = pbxState.meta.profile === 'OPT11C' && l === 0;
             return (
               <div key={`sl-${l}`} className="hw-node">
                 <div className="hw-row">
-                  <span className="code-inline">Loop {String(l).padStart(3, '0')}</span>
+                  <span className="code-inline">
+                    {isOpt11cCabinet ? 'Option 11C Cabinet' : `Loop ${String(l).padStart(3, '0')}`}
+                  </span>
                   <span className="hw-kind">{loop.kind}</span>
                   <span className={statusClass(loop.enabled ? 'ENBL' : 'DSBL')}>
                     {loop.enabled ? 'ENBL' : 'DSBL'}
@@ -231,7 +234,7 @@ export function Inspect({
                         const maxUnits = card.kind === 'DLC' ? 32 : card.kind === 'ALC' ? 16 : 4;
                         const units = [];
                         for (let u = 0; u < maxUnits; u += 1) {
-                          const tn = formatTn({ l, s, c, u });
+                          const tn = formatTn({ l, s, c, u, isShort: isOpt11cCabinet });
                           const term = pbxState.terminals?.[tn];
                           const trunk = pbxState.trunks?.[tn];
                           if (!showAllUnits && !term && !trunk) continue;

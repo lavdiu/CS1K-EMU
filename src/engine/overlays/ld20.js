@@ -30,9 +30,16 @@ const LINKED_REQS = ['NEW', 'CHG', 'OUT', 'MOV', 'CPY', 'CHGTYP'];
 function parseTnScope(raw, ctx) {
   const parts = raw.trim().split(/\s+/);
   const virtualLoops = getVirtualLoops(ctx.state);
+  const profile = ctx.state.meta.profile || 'CS1000E';
+
+  if (profile === 'OPT11C' && parts.length === 2) {
+    const res = parseTn(raw, { virtualLoops, profile });
+    if (!res.ok) return { ok: false, code: res.code };
+    return { ok: true, value: { kind: /** @type {'unit'} */ ('unit'), l: res.l, s: res.s, c: res.c, u: res.u, canonical: res.canonical } };
+  }
 
   if (parts.length === 4) {
-    const res = parseTn(raw, { virtualLoops });
+    const res = parseTn(raw, { virtualLoops, profile });
     if (!res.ok) return { ok: false, code: res.code };
     return { ok: true, value: { kind: /** @type {'unit'} */ ('unit'), l: res.l, s: res.s, c: res.c, u: res.u, canonical: res.canonical } };
   }
@@ -40,6 +47,12 @@ function parseTnScope(raw, ctx) {
   const nums = parts.map((p) => (/^\d+$/.test(p) ? Number(p) : NaN));
   if (nums.some((n) => Number.isNaN(n))) {
     return { ok: false, code: 'SCH0600' };
+  }
+
+  if (profile === 'OPT11C' && parts.length === 1) {
+    const [c] = nums;
+    if (c < 1 || c > 10) return { ok: false, code: 'SCH0124' };
+    return { ok: true, value: { kind: /** @type {'card'} */ ('card'), l: 0, s: 0, c } };
   }
 
   if (parts.length === 3) {
@@ -92,7 +105,15 @@ function parseCust(raw, ctx) {
 function tnMatchesScope(tn, scope) {
   if (!scope) return true;
   if (scope.kind === 'unit') return tn === scope.canonical;
-  const [l, s, c] = tn.split(' ').map(Number);
+  const nums = tn.split(' ').map(Number);
+  if (nums.length === 2) {
+    const [c] = nums;
+    if (scope.kind === 'card') return scope.l === 0 && scope.s === 0 && c === scope.c;
+    if (scope.kind === 'shelf') return scope.l === 0 && scope.s === 0;
+    if (scope.kind === 'loop') return scope.l === 0;
+    return true;
+  }
+  const [l, s, c] = nums;
   if (scope.kind === 'card') return l === scope.l && s === scope.s && c === scope.c;
   if (scope.kind === 'shelf') return l === scope.l && s === scope.s;
   if (scope.kind === 'loop') return l === scope.l;
@@ -357,9 +378,10 @@ function collectUnusedUnits(ctx, type, tnScope, opts = {}) {
       for (const cStr of Object.keys(cards).map(Number).sort((a, b) => a - b).map(String)) {
         const c = Number(cStr);
         const card = cards[c];
+        const isShort = state.meta.profile === 'OPT11C' && l === 0;
         if (isTrunk && card.kind === 'XTRK') {
           for (let u = 0; u < 8; u += 1) {
-            const tn = formatTn({ l, s, c, u });
+            const tn = formatTn({ l, s, c, u, isShort });
             if (!tnMatchesScope(tn, tnScope)) continue;
             if (!state.trunks[tn]) {
               results.push({ type, tn, cden: '4D', suffix: 'TRK' });
@@ -367,7 +389,7 @@ function collectUnusedUnits(ctx, type, tnScope, opts = {}) {
           }
         } else if (isAnalog && card.kind === 'ALC') {
           for (let u = 0; u < 16; u += 1) {
-            const tn = formatTn({ l, s, c, u });
+            const tn = formatTn({ l, s, c, u, isShort });
             if (!tnMatchesScope(tn, tnScope)) continue;
             if (!state.terminals[tn]) {
               results.push({ type, tn, cden: '4D', suffix: 'VCE' });
@@ -376,7 +398,7 @@ function collectUnusedUnits(ctx, type, tnScope, opts = {}) {
         } else if (!isTrunk && !isAnalog && card.kind === 'DLC') {
           const maxU = opts.includeData ? 32 : 16;
           for (let u = 0; u < maxU; u += 1) {
-            const tn = formatTn({ l, s, c, u });
+            const tn = formatTn({ l, s, c, u, isShort });
             if (!tnMatchesScope(tn, tnScope)) continue;
             if (!state.terminals[tn]) {
               results.push({ type, tn, cden: '8D', suffix: u < 16 ? 'VCE' : 'DTA' });

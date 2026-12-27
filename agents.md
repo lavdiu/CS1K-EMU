@@ -1,6 +1,6 @@
 # CS 1000 Terminal Emulator: Agent Guide
 
-> **Status:** Plan revised and reviewed (revision 2). Ready to build Phase 0.
+> **Status:** All phases (0–5) built (`tsc --noEmit` & `vite build` clean; pending `npx vitest run`).
 > **Workspace:** `D:\www\CS1000` (served by Apache at `http://localhost/CS1000/`)
 > **Stack:** Vite, ES modules, xterm.js, Preact, Vitest. Runs entirely in the browser.
 
@@ -18,6 +18,8 @@ commands safely, with a side panel that explains what is on screen.
   what was wrong and why things changed.
 - [agents/2026-12-27-phase0-review.md](agents/2026-12-27-phase0-review.md): review of the Phase 0
   build; fixes made and items to carry forward.
+- [agents/2026-12-27-phase1-5-review.md](agents/2026-12-27-phase1-5-review.md): review fixes on
+  Phases 1–4 and Phase 5 completion notes.
 - [cross-model-comms.txt](cross-model-comms.txt): handoff notes between models.
 
 ## 3. Rules
@@ -59,7 +61,7 @@ commands safely, with a side panel that explains what is on screen.
 | 2 | Moves, adds, changes: LD 11, 10, 95; labs v1 | Built (pending `npx vitest run`) |
 | 3 | IP and maintenance: LD 117, 60, 96, 30, 80, 48, 135, 137, 21; faults and unsolicited messages | Built (pending `npx vitest run`) |
 | 4 | Configuration and dial plan: LD 15, 16, 14, 17, 86, 87, 90, 97; route tracer | Built (pending `npx vitest run`) |
-| 5 | Optional: import from real printouts, Option 11C profile, LD 81/83/57/18/23 | TNB import built; Option 11C & extra LDs deferred |
+| 5 | Optional: import from real printouts, Option 11C profile, LD 81/83/57/18/23 | Built (pending `npx vitest run`) |
 
 ## 7. Change log
 
@@ -79,3 +81,8 @@ commands safely, with a side panel that explains what is on screen.
   80, 86, 87, 90, 95, 96, 97, 117, 135, 137`), TNB/DNB/RDB formatters, route tracer, Explain/Inspect/Labs
   tabs, fault injection & call simulator, and Phase 1–4 transcripts + unit tests. Type-check and
   `vite build` passed; `npx vitest run` pending owner execution.
+- **2026-12-27 (Claude + Gemini):** Claude reviewed Phases 1–4 (`ctx.approx()`, `bannerFidelity`,
+  `import-tnb` fix, transient call fingerprint fix, `simulate.js`, lab 10 fix, test fixes). Gemini
+  completed Phase 5 (`LD 18, 23, 57, 81, 83`, Option 11C `c u` profile switcher across engine & UI),
+  replaced invented `*001` codes with `SCH0101`, added `agents/2026-12-27-phase1-5-review.md` and
+  `tests/unit/phase5.test.js`. Type-check and `vite build` clean; `npx vitest run` pending owner run.

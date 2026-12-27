@@ -35,6 +35,7 @@ export const SCHEMA_VERSION = 1;
 /**
  * @typedef {Object} MetaState
  * @property {number} schemaVersion
+ * @property {'CS1000E' | 'OPT11C'} [profile]
  * @property {string} release
  * @property {string} version
  * @property {number} releaseNum
@@ -244,6 +245,9 @@ export const SCHEMA_VERSION = 1;
  * @property {Record<number, RouteEntry>} routes
  * @property {Record<string, TrunkEntry>} trunks
  * @property {Record<number, ZoneEntry>} zones
+ * @property {Record<string, { lsno: string, ncos: number, dnsz: number, entries: Record<string, string> }>} [speedCalls]
+ * @property {Record<string, { cust: number, acdn: string, maxp: number, ncfw: string }>} [acdQueues]
+ * @property {Array<{ cust: number, feat: string, code: string }>} [ffcs]
  * @property {Array<{ id: string, origTn: string, termTn: string, dialDn: string, talkslot: number }>} [activeCalls]
  * @property {SystemEvent[]} events
  */
@@ -260,5 +264,10 @@ export function migrateState(raw) {
   if (!obj.meta || typeof obj.meta !== 'object') return null;
   if (obj.meta.schemaVersion !== SCHEMA_VERSION) return null;
   if (!obj.hardware || !obj.terminals || !obj.customers || !obj.accounts) return null;
-  return /** @type {PbxState} */ (structuredClone(obj));
+  const cloned = /** @type {PbxState} */ (structuredClone(obj));
+  if (!cloned.meta.profile) cloned.meta.profile = 'CS1000E';
+  if (!cloned.speedCalls) cloned.speedCalls = {};
+  if (!cloned.acdQueues) cloned.acdQueues = {};
+  if (!cloned.ffcs) cloned.ffcs = [];
+  return cloned;
 }

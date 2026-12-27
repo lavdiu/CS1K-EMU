@@ -26,8 +26,8 @@ export const ld96 = {
     const state = ctx.state;
 
     if (obj !== 'DCH') {
-      ctx.print('DCH001');
-      return { fidelity: 'approx' };
+      ctx.print('SCH0101');
+      return { error: 'SCH0101', fidelity: 'approx' };
     }
 
     if (cmd === 'STAT') {
@@ -49,8 +49,8 @@ export const ld96 = {
     }
 
     if (!arg || !/^\d+$/.test(arg)) {
-      ctx.print('DCH001');
-      return { fidelity: 'approx' };
+      ctx.print('SCH0101');
+      return { error: 'SCH0101', fidelity: 'approx' };
     }
     const id = Number(arg);
     const existing = state.hardware.dchannels[id];
@@ -94,7 +94,7 @@ export const ld96 = {
       return;
     }
 
-    ctx.print('DCH001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

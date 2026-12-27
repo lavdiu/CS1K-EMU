@@ -82,12 +82,27 @@ export function App({ store, persistence, session, initialRecovered }) {
     if (!window.confirm('Reset both working memory and saved EDD backup to the default Acme lab?')) {
       return;
     }
-    const { work } = persistence.resetToSeed();
+    const currentProfile = store.getState().meta.profile || 'CS1000E';
+    const { work } = persistence.resetToSeed(currentProfile);
     store.replaceState(work);
     session.dropToIdle();
     termViewRef.current?.clear();
     termViewRef.current?.focus();
     noticeSig.value = 'Lab database reset to default seed.';
+  }
+
+  function handleProfileChange(nextProfile) {
+    const currentProfile = store.getState().meta.profile || 'CS1000E';
+    if (nextProfile === currentProfile) return;
+    if (!window.confirm(`Switch lab database to ${nextProfile === 'OPT11C' ? 'Option 11C (c u)' : 'CS 1000E (l s c u)'}? This resets working and saved lab copies to that profile's seed.`)) {
+      return;
+    }
+    const { work } = persistence.resetToSeed(nextProfile);
+    store.replaceState(work);
+    session.dropToIdle();
+    termViewRef.current?.clear();
+    termViewRef.current?.focus();
+    noticeSig.value = `Switched profile to ${nextProfile === 'OPT11C' ? 'Meridian 1 Option 11C (c u)' : 'CS 1000E (l s c u)'}.`;
   }
 
   function handleExport() {
@@ -159,10 +174,12 @@ export function App({ store, persistence, session, initialRecovered }) {
   return (
     <div className="workbench">
       <Toolbar
+        profile={pbxStateSig.value.meta.profile || 'CS1000E'}
         unsavedChanges={unsavedSig.value}
         pacing={pacingSig.value}
         examMode={examModeSig.value}
         isLocked={sess.phase === 'LOCKED'}
+        onProfileChange={handleProfileChange}
         onPacingChange={handlePacingChange}
         onToggleExam={() => {
           examModeSig.value = !examModeSig.value;

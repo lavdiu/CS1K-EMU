@@ -92,8 +92,18 @@ export const ld80 = {
     if (cmd === 'TRAC') {
       if (args.length === 2) {
         if (!/^\d+$/.test(args[0]) || !/^\d+$/.test(args[1])) {
-          ctx.print('TRA001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
+        }
+        if (state.meta.profile === 'OPT11C') {
+          const parsedShort = parseTn(args.join(' '), {
+            virtualLoops: getVirtualLoops(state),
+            profile: 'OPT11C',
+          });
+          if (parsedShort.ok && state.terminals[parsedShort.canonical]) {
+            printTraceForTn(state, parsedShort.canonical, ctx);
+            return;
+          }
         }
         const cust = Number(args[0]);
         const dn = args[1];
@@ -113,7 +123,10 @@ export const ld80 = {
       }
 
       if (args.length === 4) {
-        const parsed = parseTn(args.join(' '), { virtualLoops: getVirtualLoops(state) });
+        const parsed = parseTn(args.join(' '), {
+          virtualLoops: getVirtualLoops(state),
+          profile: state.meta.profile,
+        });
         if (!parsed.ok) {
           ctx.print(parsed.code);
           return { error: parsed.code, fidelity: 'ntp' };
@@ -122,8 +135,8 @@ export const ld80 = {
         return;
       }
 
-      ctx.print('TRA001');
-      return { fidelity: 'approx' };
+      ctx.print('SCH0101');
+      return { error: 'SCH0101', fidelity: 'approx' };
     }
 
     if (cmd === 'TRAD') {
@@ -155,7 +168,7 @@ export const ld80 = {
       return;
     }
 
-    ctx.print('TRA001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

@@ -6,15 +6,20 @@ import { ld14 } from './ld14.js';
 import { ld15 } from './ld15.js';
 import { ld16 } from './ld16.js';
 import { ld17 } from './ld17.js';
+import { ld18 } from './ld18.js';
 import { ld20 } from './ld20.js';
 import { ld21 } from './ld21.js';
 import { ld22 } from './ld22.js';
+import { ld23 } from './ld23.js';
 import { ld30 } from './ld30.js';
 import { ld32 } from './ld32.js';
 import { ld43 } from './ld43.js';
 import { ld48 } from './ld48.js';
+import { ld57 } from './ld57.js';
 import { ld60 } from './ld60.js';
 import { ld80 } from './ld80.js';
+import { ld81 } from './ld81.js';
+import { ld83 } from './ld83.js';
 import { ld86 } from './ld86.js';
 import { ld87 } from './ld87.js';
 import { ld90 } from './ld90.js';
@@ -37,15 +42,20 @@ export const OVERLAYS = {
   15: ld15,
   16: ld16,
   17: ld17,
+  18: ld18,
   20: ld20,
   21: ld21,
   22: ld22,
+  23: ld23,
   30: ld30,
   32: ld32,
   43: ld43,
   48: ld48,
+  57: ld57,
   60: ld60,
   80: ld80,
+  81: ld81,
+  83: ld83,
   86: ld86,
   87: ld87,
   90: ld90,

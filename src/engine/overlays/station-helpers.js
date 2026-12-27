@@ -698,7 +698,10 @@ export function formatTnbDate(date) {
  * @returns {{ ok: true, value: { l: number, s: number, c: number, u: number, canonical: string } } | { ok: false, code: string }}
  */
 export function parseTnWithCtx(raw, ctx) {
-  const res = parseTn(raw, { virtualLoops: getVirtualLoops(ctx.state) });
+  const res = parseTn(raw, {
+    virtualLoops: getVirtualLoops(ctx.state),
+    profile: ctx.state.meta.profile,
+  });
   if (res.ok === false) return res;
   return { ok: true, value: res };
 }

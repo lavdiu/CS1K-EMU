@@ -30,7 +30,7 @@ export const ld137 = {
       ctx.print(`HOST ${state.meta.systemName}: CONNECTED  10.10.20.2`);
       return { fidelity: 'approx' };
     }
-    ctx.print('CIOD001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

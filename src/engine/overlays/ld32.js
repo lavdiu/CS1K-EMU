@@ -101,7 +101,7 @@ function resolveHw(state, l, s, c, u, opts = {}) {
     if (u < 0 || u > 31) {
       return { ok: false, word: 'UNIT UNEQ', fidelity: 'ntp' };
     }
-    const tn = formatTn({ l, s, c, u });
+    const tn = formatTn({ l, s, c, u, isShort: state.meta.profile === 'OPT11C' && l === 0 });
     const term = state.terminals[tn];
     if (!term) {
       return { ok: false, word: 'UNIT UNEQ', fidelity: 'ntp' };
@@ -120,7 +120,7 @@ function resolveHw(state, l, s, c, u, opts = {}) {
   if (u < 0 || u >= maxUnits) {
     return { ok: false, word: 'UNIT UNEQ', fidelity: 'ntp' };
   }
-  const tn = formatTn({ l, s, c, u });
+  const tn = formatTn({ l, s, c, u, isShort: state.meta.profile === 'OPT11C' && l === 0 });
   const term = state.terminals[tn] || null;
   const trunk = state.trunks[tn] || null;
   if (!term && !trunk) {
@@ -141,7 +141,7 @@ function getUnitInfo(state, l, s, c, u) {
   const loop = state.hardware.superloops[l];
   const shelf = loop?.shelves[s];
   const card = shelf?.cards[c];
-  const tn = formatTn({ l, s, c, u });
+  const tn = formatTn({ l, s, c, u, isShort: state.meta.profile === 'OPT11C' && l === 0 });
   const term = state.terminals[tn];
   const trunk = state.trunks[tn];
   if (!term && !trunk) return null;
@@ -182,26 +182,31 @@ export const ld32 = {
         const superNums = Object.keys(state.hardware.superloops).map(Number).sort((a, b) => a - b);
         for (const l of superNums) {
           const loop = state.hardware.superloops[l];
+          const isShortLoop = state.meta.profile === 'OPT11C' && l === 0;
           let dsbl = 0;
           let busy = 0;
-          const prefix = `${pad(l, 3)} `;
+          const matchesTn = (/** @type {string} */ tn) => (isShortLoop ? tn.length === 5 : tn.startsWith(`${pad(l, 3)} `));
           for (const [tn, term] of Object.entries(state.terminals)) {
-            if (!tn.startsWith(prefix)) continue;
-            const [, sStr, cStr] = tn.split(' ');
-            const card = loop.shelves[Number(sStr)]?.cards[Number(cStr)];
+            if (!matchesTn(tn)) continue;
+            const partsTn = tn.split(' ').map(Number);
+            const sNum = isShortLoop ? 0 : partsTn[1];
+            const cNum = isShortLoop ? partsTn[0] : partsTn[2];
+            const card = loop.shelves[sNum]?.cards[cNum];
             const eff = !loop.enabled || (loop.kind !== 'VIRTUAL' && !card?.enabled) ? 'DSBL' : term.status;
             if (eff === 'DSBL') dsbl += 1;
             else if (eff === 'BUSY') busy += 1;
           }
           for (const [tn, trk] of Object.entries(state.trunks)) {
-            if (!tn.startsWith(prefix)) continue;
-            const [, sStr, cStr] = tn.split(' ');
-            const card = loop.shelves[Number(sStr)]?.cards[Number(cStr)];
+            if (!matchesTn(tn)) continue;
+            const partsTn = tn.split(' ').map(Number);
+            const sNum = isShortLoop ? 0 : partsTn[1];
+            const cNum = isShortLoop ? partsTn[0] : partsTn[2];
+            const card = loop.shelves[sNum]?.cards[cNum];
             const eff = !loop.enabled || !card?.enabled ? 'DSBL' : trk.status;
             if (eff === 'DSBL') dsbl += 1;
             else if (eff === 'BUSY') busy += 1;
           }
-          ctx.print(`${pad(l, 3)} = SUPER LOOP`);
+          ctx.print(`${pad(l, 3)} = ${isShortLoop ? 'CABINET' : 'SUPER LOOP'}`);
           ctx.print(`${pad(dsbl, 3)} DSBL     ${pad(busy, 3)} BUSY`);
         }
         const dloopNums = Object.keys(state.hardware.dloops).map(Number).sort((a, b) => a - b);
@@ -224,6 +229,18 @@ export const ld32 = {
       if (args.length === 1) {
         const p = parseNums(args, 1);
         if (!p.ok) return failCode(p.code);
+        if (state.meta.profile === 'OPT11C' && p.nums[0] >= 1 && p.nums[0] <= 10) {
+          const c = p.nums[0];
+          const res = resolveHw(state, 0, 0, c);
+          if (!res.ok || !res.card) return failRes(res);
+          const total = cardUnitCount(res.card.code);
+          for (let u = 0; u < total; u += 1) {
+            const info = getUnitInfo(state, 0, 0, c, u);
+            if (!info) ctx.print(`${pad(u, 2)} = UNIT ${pad(u, 2)} = UNEQ`);
+            else ctx.print(`${pad(u, 2)} = UNIT ${pad(u, 2)} = ${info.status}  (${info.label})`);
+          }
+          return { fidelity: 'approx' };
+        }
         const res = resolveHw(state, p.nums[0]);
         if (!res.ok) return failRes(res);
         const l = p.nums[0];
@@ -245,6 +262,18 @@ export const ld32 = {
       if (args.length === 2) {
         const p = parseNums(args, 2);
         if (!p.ok) return failCode(p.code);
+        if (state.meta.profile === 'OPT11C') {
+          const [c, u] = p.nums;
+          const res = resolveHw(state, 0, 0, c, u);
+          if (!res.ok) return failRes(res);
+          const info = getUnitInfo(state, 0, 0, c, u);
+          if (!info) {
+            ctx.print('UNIT UNEQ');
+            return;
+          }
+          ctx.print(`${pad(u, 2)} = UNIT ${pad(u, 2)} = ${info.status}  (${info.label})`);
+          return { fidelity: 'approx' };
+        }
         const [l, s] = p.nums;
         const res = resolveHw(state, l, s);
         if (!res.ok || !res.shelf) return failRes(res);
@@ -297,9 +326,24 @@ export const ld32 = {
       return failCode('NPR002');
     }
 
+    const parseUnitTuple = () => {
+      if (state.meta.profile === 'OPT11C' && args.length === 2) {
+        const p = parseNums(args, 2);
+        return p.ok ? { ok: true, nums: [0, 0, p.nums[0], p.nums[1]] } : p;
+      }
+      return parseNums(args, 4);
+    };
+    const parseCardTuple = () => {
+      if (state.meta.profile === 'OPT11C' && args.length === 1) {
+        const p = parseNums(args, 1);
+        return p.ok ? { ok: true, nums: [0, 0, p.nums[0]] } : p;
+      }
+      return parseNums(args, 3);
+    };
+
     if (cmd === 'DISU') {
-      const p = parseNums(args, 4);
-      if (!p.ok) return failCode(p.code);
+      const p = parseUnitTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c, u] = p.nums;
       const res = resolveHw(state, l, s, c, u, { allowVirtual: true });
       if (!res.ok || !res.tn) return failRes(res);
@@ -311,8 +355,8 @@ export const ld32 = {
     }
 
     if (cmd === 'ENLU') {
-      const p = parseNums(args, 4);
-      if (!p.ok) return failCode(p.code);
+      const p = parseUnitTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c, u] = p.nums;
       const res = resolveHw(state, l, s, c, u, { allowVirtual: true });
       if (!res.ok || !res.tn) return failRes(res);
@@ -332,8 +376,8 @@ export const ld32 = {
     }
 
     if (cmd === 'DISC') {
-      const p = parseNums(args, 3);
-      if (!p.ok) return failCode(p.code);
+      const p = parseCardTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c] = p.nums;
       const res = resolveHw(state, l, s, c);
       if (!res.ok) return failRes(res);
@@ -344,8 +388,8 @@ export const ld32 = {
     }
 
     if (cmd === 'ENLC') {
-      const p = parseNums(args, 3);
-      if (!p.ok) return failCode(p.code);
+      const p = parseCardTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c] = p.nums;
       const res = resolveHw(state, l, s, c);
       if (!res.ok) return failRes(res);
@@ -360,8 +404,8 @@ export const ld32 = {
     }
 
     if (cmd === 'DISI') {
-      const p = parseNums(args, 3);
-      if (!p.ok) return failCode(p.code);
+      const p = parseCardTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c] = p.nums;
       const res = resolveHw(state, l, s, c);
       if (!res.ok || !res.card) return failRes(res);
@@ -423,8 +467,8 @@ export const ld32 = {
     }
 
     if (cmd === 'IDC') {
-      const p = parseNums(args, 3);
-      if (!p.ok) return failCode(p.code);
+      const p = parseCardTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c] = p.nums;
       const res = resolveHw(state, l, s, c);
       if (!res.ok || !res.card) return failRes(res);
@@ -434,8 +478,8 @@ export const ld32 = {
     }
 
     if (cmd === 'IDU') {
-      const p = parseNums(args, 4);
-      if (!p.ok) return failCode(p.code);
+      const p = parseUnitTuple();
+      if (!p.ok) return failCode(/** @type {any} */ (p).code);
       const [l, s, c, u] = p.nums;
       const res = resolveHw(state, l, s, c, u, { allowVirtual: true });
       if (!res.ok) return failRes(res);

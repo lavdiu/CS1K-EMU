@@ -91,22 +91,22 @@ export function createLd30() {
           ctx.print(`${busy} BUSY, ${dsbl} DSBL`);
           return;
         }
-        ctx.print('NWS001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
 
       if (cmd === 'LOOP') {
         if (args.length !== 1) {
-          ctx.print('NWS001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
         }
         if (args[0].toUpperCase() === 'ALL') {
           ctx.print('OK');
           return;
         }
         if (!/^\d+$/.test(args[0])) {
-          ctx.print('NWS001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
         }
         const l = Number(args[0]);
         if (!state.hardware.superloops[l]) {
@@ -119,8 +119,8 @@ export function createLd30() {
 
       if (cmd === 'SHLF') {
         if (args.length !== 2 || !/^\d+$/.test(args[0]) || !/^\d+$/.test(args[1])) {
-          ctx.print('NWS001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
         }
         const l = Number(args[0]);
         const s = Number(args[1]);
@@ -134,8 +134,8 @@ export function createLd30() {
 
       if (cmd === 'DISL' || cmd === 'ENLL') {
         if (args.length !== 1 || !/^\d+$/.test(args[0])) {
-          ctx.print('NWS001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
         }
         const l = Number(args[0]);
         if (!state.hardware.superloops[l]) {
@@ -160,8 +160,8 @@ export function createLd30() {
 
       if (cmd === 'UNTT') {
         if (args.length < 3 || args.length > 4 || args.some((a) => !/^\d+$/.test(a))) {
-          ctx.print('NWS001');
-          return { fidelity: 'approx' };
+          ctx.print('SCH0101');
+          return { error: 'SCH0101', fidelity: 'approx' };
         }
         const [l, s, c] = args.map(Number);
         const loop = state.hardware.superloops[l];
@@ -174,8 +174,8 @@ export function createLd30() {
         return;
       }
 
-      ctx.print('NWS001');
-      return { fidelity: 'approx' };
+      ctx.print('SCH0101');
+      return { error: 'SCH0101', fidelity: 'approx' };
     },
   };
 }

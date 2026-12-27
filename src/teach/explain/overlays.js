@@ -77,6 +77,14 @@ export const OVERLAY_DOCS = {
       { cmd: 'REQ CHG / TYPE PWD', desc: 'Review or change lockout threshold (FLTH) and login options.' },
     ],
   },
+  18: {
+    title: 'System Speed Call Lists (SSC000, approx)',
+    summary: 'Creates, edits, or prints shared System Speed Call (`SSC`) lists (`LSNO`, `NCOS`, `DNSZ`, `ENTR`).',
+    commonCommands: [
+      { cmd: 'REQ PRT / TYPE SSC', desc: 'Print entries in a speed-call list (e.g. LSNO 0000).' },
+      { cmd: 'REQ NEW / TYPE SSC', desc: 'Create a new system speed-call list.' },
+    ],
+  },
   20: {
     title: 'Print Stations & Directory Numbers (PT0000)',
     summary: 'Read-only inspection of station terminal blocks (`TNB`), directory number appearances (`DNB`), unused DNs (`LUDN`), and free ports (`LUVU`/`LUU`).',
@@ -104,6 +112,37 @@ export const OVERLAY_DOCS = {
       { cmd: 'ISS', desc: 'Print software version, release, and patch indicator.' },
       { cmd: 'SLT', desc: 'Print licence totals, used counts, and remaining capacity.' },
       { cmd: 'PRT / TYPE ADAN', desc: 'Print TTY or DCH port configuration.' },
+    ],
+  },
+  23: {
+    title: 'ACD Queue Administration (ACD000)',
+    summary: 'Configures Automatic Call Distribution (`ACD`) pilot queues (`ACDN`), max agent positions (`MAXP`), and night forward (`NCFW`).',
+    commonCommands: [
+      { cmd: 'REQ: PRT / TYPE: ACD', desc: 'Print an ACD queue (e.g. ACDN 5000).' },
+      { cmd: 'REQ: NEW / TYPE: ACD', desc: 'Create a new ACD queue.' },
+    ],
+  },
+  57: {
+    title: 'Flexible Feature Codes (FFC000)',
+    summary: 'Maps short dial codes (e.g. `*72`, `*73`) to system features such as Call Forward (`CFW`) or Group Hunt (`GHD`).',
+    commonCommands: [
+      { cmd: 'REQ PRT / TYPE FFC', desc: 'Print configured flexible feature codes.' },
+      { cmd: 'REQ NEW / TYPE FFC', desc: 'Bind a feature mnemonic to a dial code.' },
+    ],
+  },
+  81: {
+    title: 'Feature & Station Listing (approx)',
+    summary: 'Lists or counts configured stations matching a set type, CLS token, or key feature.',
+    commonCommands: [
+      { cmd: 'REQ LST / FEAT HFA', desc: 'List all sets with Handsfree Allowed (HFA).' },
+      { cmd: 'REQ CNT / FEAT 3904', desc: 'Count all M3904 stations.' },
+    ],
+  },
+  83: {
+    title: 'Directory Number Listing (approx)',
+    summary: 'Lists configured directory numbers across the customer with their TNs, key positions, MARP flags, and CPND names.',
+    commonCommands: [
+      { cmd: 'REQ LST / TYPE ALL', desc: 'List all configured DNs for Customer 0.' },
     ],
   },
   30: {

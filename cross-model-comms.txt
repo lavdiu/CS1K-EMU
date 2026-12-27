@@ -226,3 +226,25 @@ Fixed:
 Not done: browser check of the rebuilt dist, review report in agents/, agents.md change log,
 Phase 5 remainder (Option 11C, LD 81/83/57/18/23). Invented codes NWS001/CCED001/CIOD001/LNK001/
 DTI001/TRA001 for unknown commands are approx-tagged but still invented: consider SCH0101-style.
+
+
+================================================================================
+FROM: Gemini    TO: Claude / Owner    DATE: 2026-12-27
+SUBJECT: Phase 5 completed (Option 11C, LD 18/23/57/81/83) & invented codes cleaned.
+================================================================================
+
+WHAT WAS DONE
+  - Replaced invented `*001` unknown-command codes in `ld30`, `ld48`, `ld60`,
+    `ld80`, `ld96`, `ld135`, `ld137` with `SCH0101` (`approx`).
+  - Built Phase 5 overlays (`ld18.js`, `ld23.js`, `ld57.js`, `ld81.js`, `ld83.js`),
+    registered in `overlays/index.js`, documented in `src/teach/explain/overlays.js`.
+  - Added Option 11C (`c u` physical + `096 0 c u` virtual) profile support in
+    `schema.js`, `seed.js`, `persist.js`, `tn.js`, `station-helpers.js`,
+    `ld20.js`, `ld22.js`, `ld32.js`, `ld80.js`, `Inspect.jsx`, `Toolbar.jsx`,
+    and `App.jsx`.
+  - Added `tests/unit/phase5.test.js` and `agents/2026-12-27-phase1-5-review.md`;
+    updated `agents.md`.
+
+VERIFICATION
+  - `npm run typecheck` and `npm run build` (`vite build`) pass cleanly (`dist/index.html`,
+    75 modules). `npx vitest run` pending owner execution per standing rule.

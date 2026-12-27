@@ -53,8 +53,8 @@ export const ld60 = {
       }
 
       if (!/^\d+$/.test(args[0])) {
-        ctx.print('DTI001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const l = Number(args[0]);
       const dloop = state.hardware.dloops[l];
@@ -93,14 +93,14 @@ export const ld60 = {
         return { fidelity: 'approx' };
       }
 
-      ctx.print('DTI001');
-      return { fidelity: 'approx' };
+      ctx.print('SCH0101');
+      return { error: 'SCH0101', fidelity: 'approx' };
     }
 
     if (cmd === 'LCNT' || cmd === 'RCNT') {
       if (args.length !== 1 || !/^\d+$/.test(args[0])) {
-        ctx.print('DTI001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const l = Number(args[0]);
       if (!state.hardware.dloops[l]) {
@@ -113,8 +113,8 @@ export const ld60 = {
 
     if (cmd === 'DISL' || cmd === 'ENLL') {
       if (args.length !== 1 || !/^\d+$/.test(args[0])) {
-        ctx.print('DTI001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const l = Number(args[0]);
       const dloop = state.hardware.dloops[l];
@@ -141,8 +141,8 @@ export const ld60 = {
 
     if (cmd === 'DSCH' || cmd === 'ENCH') {
       if (args.length !== 2 || !/^\d+$/.test(args[0]) || !/^\d+$/.test(args[1])) {
-        ctx.print('DTI001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const l = Number(args[0]);
       const ch = Number(args[1]);
@@ -168,8 +168,8 @@ export const ld60 = {
 
     if (cmd === 'SLFT' || cmd === 'RLBK' || cmd === 'DLBK') {
       if (args.length !== 1 || !/^\d+$/.test(args[0])) {
-        ctx.print('DTI001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const l = Number(args[0]);
       if (!state.hardware.dloops[l]) {
@@ -180,7 +180,7 @@ export const ld60 = {
       return { fidelity: 'approx' };
     }
 
-    ctx.print('DTI001');
-    return { fidelity: 'approx' };
+    ctx.print('SCH0101');
+    return { error: 'SCH0101', fidelity: 'approx' };
   },
 };

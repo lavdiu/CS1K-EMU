@@ -182,10 +182,12 @@ function makeAnalog(opts) {
 }
 
 /**
- * Build the default "Acme" CS 1000E lab database (plan §8).
+ * Build the default "Acme" CS 1000 lab database (plan §8).
+ * Supports `'CS1000E'` (default `l s c u`) and `'OPT11C'` (`c u` physical + `096 0 c u` IP).
+ * @param {'CS1000E' | 'OPT11C'} [profile='CS1000E']
  * @returns {PbxState}
  */
-export function createSeedState() {
+export function createSeedState(profile = 'CS1000E') {
   const priChannels = /** @type {Record<number, any>} */ ({});
   for (let ch = 1; ch <= 23; ch += 1) {
     priChannels[ch] = { kind: 'BEARER', status: 'IDLE', route: 0 };
@@ -221,14 +223,16 @@ export function createSeedState() {
     };
   }
 
-  return {
+  /** @type {PbxState} */
+  const seed = {
     meta: {
       schemaVersion: SCHEMA_VERSION,
-      release: 'CS 1000E Rls 7.5',
+      profile,
+      release: profile === 'OPT11C' ? 'Meridian 1 Option 11C Rls 7.5' : 'CS 1000E Rls 7.5',
       version: '4121',
       releaseNum: 7,
       issue: '50 Q +',
-      systemName: 'ACME',
+      systemName: profile === 'OPT11C' ? 'ACME-11C' : 'ACME',
       dbSeq: 5742,
       dumps: [
         { slot: 'Main', releaseTag: '750Q', dateStr: '27/12/2026', timeStr: '01:00:14', sizeBytes: 345088, seqNo: 5742 },
@@ -601,7 +605,54 @@ export function createSeedState() {
       1: { id: 1, des: 'MAIN_OFFICE', intraBw: 10000, intraStrategy: 'BQ', interBw: 2048, interStrategy: 'BQ', intent: 'MO' },
       2: { id: 2, des: 'BRANCH_OFFICE', intraBw: 5000, intraStrategy: 'BQ', interBw: 1024, interStrategy: 'BB', intent: 'BMG' },
     },
+    speedCalls: {
+      '0000': {
+        lsno: '0000',
+        ncos: 5,
+        dnsz: 16,
+        entries: {
+          '0001': '95551234',
+          '0002': '98005551234',
+        },
+      },
+    },
+    acdQueues: {
+      '5000': {
+        cust: 0,
+        acdn: '5000',
+        maxp: 16,
+        ncfw: '5555',
+      },
+    },
+    ffcs: [
+      { cust: 0, feat: 'CFW', code: '*72' },
+      { cust: 0, feat: 'GHD', code: '*73' },
+    ],
     activeCalls: [],
     events: [],
   };
+
+  if (profile === 'OPT11C') {
+    const loop4 = seed.hardware.superloops[4];
+    delete seed.hardware.superloops[4];
+    seed.hardware.superloops[0] = loop4;
+
+    /** @type {Record<string, any>} */
+    const remappedTerms = {};
+    for (const [tn, term] of Object.entries(seed.terminals)) {
+      const nextTn = tn.startsWith('004 0 ') ? tn.slice(6) : tn;
+      remappedTerms[nextTn] = term;
+    }
+    seed.terminals = remappedTerms;
+
+    /** @type {Record<string, any>} */
+    const remappedTrunks = {};
+    for (const [tn, trk] of Object.entries(seed.trunks)) {
+      const nextTn = tn.startsWith('004 0 ') ? tn.slice(6) : tn;
+      remappedTrunks[nextTn] = trk;
+    }
+    seed.trunks = remappedTrunks;
+  }
+
+  return seed;
 }

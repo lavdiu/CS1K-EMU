@@ -158,11 +158,16 @@ export const ld22 = {
         ctx.print(formatIsspStamp(ctx.now()));
         ctx.print('TID: 178829037');
         ctx.print(`VERSION ${meta.version}`);
-        ctx.print('System type is - Communication Server 1000E/CP PM');
-        ctx.print('CP PM - Pentium M 1.4 GHz');
-        ctx.print(`IPMGs Registered: ${reg}`);
-        ctx.print(`IPMGs Unregistered: ${unreg}`);
-        ctx.print(`IPMGs Configured/unregistered: ${unreg}`);
+        if (meta.profile === 'OPT11C') {
+          ctx.print('System type is - Meridian 1 Option 11C / SSC');
+          ctx.approx();
+        } else {
+          ctx.print('System type is - Communication Server 1000E/CP PM');
+          ctx.print('CP PM - Pentium M 1.4 GHz');
+          ctx.print(`IPMGs Registered: ${reg}`);
+          ctx.print(`IPMGs Unregistered: ${unreg}`);
+          ctx.print(`IPMGs Configured/unregistered: ${unreg}`);
+        }
         ctx.print(`RELEASE ${meta.releaseNum}`);
         ctx.print(`ISSUE ${meta.issue}`);
         ctx.print(`IDLE_SET_DISPLAY ${meta.systemName || 'NORTEL'}`);

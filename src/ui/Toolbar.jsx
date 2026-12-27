@@ -4,10 +4,12 @@ import { useRef } from 'preact/hooks';
 /**
  * Top workbench toolbar.
  * @param {{
+ *   profile: 'CS1000E' | 'OPT11C',
  *   unsavedChanges: boolean,
  *   pacing: 'instant' | '9600',
  *   examMode: boolean,
  *   isLocked: boolean,
+ *   onProfileChange: (profile: 'CS1000E' | 'OPT11C') => void,
  *   onPacingChange: (mode: 'instant' | '9600') => void,
  *   onToggleExam: () => void,
  *   onReloadSystem: () => void,
@@ -25,7 +27,18 @@ export function Toolbar(props) {
   return (
     <header className="toolbar">
       <div className="toolbar-group">
-        <span className="brand">CS 1000E Rls 7.5 · TTY 00</span>
+        <span className="brand">
+          {props.profile === 'OPT11C' ? 'Option 11C Rls 7.5' : 'CS 1000E Rls 7.5'} · TTY 00
+        </span>
+        <select
+          aria-label="System profile"
+          className="select"
+          value={props.profile}
+          onChange={(e) => props.onProfileChange(/** @type {'CS1000E' | 'OPT11C'} */ (e.currentTarget.value))}
+        >
+          <option value="CS1000E">Profile: CS 1000E (l s c u)</option>
+          <option value="OPT11C">Profile: Option 11C (c u)</option>
+        </select>
         <span className={`pill ${props.unsavedChanges ? 'warn' : 'ok'}`}>
           {props.unsavedChanges ? 'Working memory dirty (run LD 43 EDD)' : 'Saved DB in sync'}
         </span>
