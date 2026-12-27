@@ -55,11 +55,11 @@ commands safely, with a side panel that explains what is on screen.
 | Research | First plan and reference (Gemini) | Done |
 | Review | Independent research, reference rewritten, plan revised (Claude) | Done |
 | 0 | Project skeleton, terminal, store and persistence, login and `>` loader, runner, test harness | Built (pending `npx vitest run`) |
-| 1 | Read-only everyday overlays: LD 20, 22, 32, 43, 2; Explain and Inspect tabs | Pending |
-| 2 | Moves, adds, changes: LD 11, 10, 95; labs v1 | Pending |
-| 3 | IP and maintenance: LD 117, 60, 96, 30, 80, 48, 135, 137, 21; faults and unsolicited messages | Pending |
-| 4 | Configuration and dial plan: LD 15, 16, 14, 17, 86, 87, 90, 97; route tracer | Pending |
-| 5 | Optional: import from real printouts, Option 11C profile, LD 81/83/57/18/23 | Pending |
+| 1 | Read-only everyday overlays: LD 20, 22, 32, 43, 2; Explain and Inspect tabs | Built (pending `npx vitest run`) |
+| 2 | Moves, adds, changes: LD 11, 10, 95; labs v1 | Built (pending `npx vitest run`) |
+| 3 | IP and maintenance: LD 117, 60, 96, 30, 80, 48, 135, 137, 21; faults and unsolicited messages | Built (pending `npx vitest run`) |
+| 4 | Configuration and dial plan: LD 15, 16, 14, 17, 86, 87, 90, 97; route tracer | Built (pending `npx vitest run`) |
+| 5 | Optional: import from real printouts, Option 11C profile, LD 81/83/57/18/23 | TNB import built; Option 11C & extra LDs deferred |
 
 ## 7. Change log
 
@@ -74,3 +74,8 @@ commands safely, with a side panel that explains what is on screen.
 - **2026-12-27 (Claude):** Reviewed Phase 0; 12 small fixes (header time format, logout name, ERR
   output, draft auto-commit, one-shot banner suppression, terminal reset, storage errors, invented
   seed values). Details in `agents/2026-12-27-phase0-review.md`. Vitest suite still not run.
+- **2026-12-27 (Gemini):** Built Phases 1–4 + TNB printout import via 4 parallel subagents and
+  coordinator wiring: 25 overlays (`LD 2, 10, 11, 14, 15, 16, 17, 20, 21, 22, 30, 32, 43, 48, 60,
+  80, 86, 87, 90, 95, 96, 97, 117, 135, 137`), TNB/DNB/RDB formatters, route tracer, Explain/Inspect/Labs
+  tabs, fault injection & call simulator, and Phase 1–4 transcripts + unit tests. Type-check and
+  `vite build` passed; `npx vitest run` pending owner execution.

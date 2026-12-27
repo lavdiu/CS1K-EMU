@@ -3,6 +3,7 @@ import { h, render } from 'preact';
 import { createPersistence } from './store/persist.js';
 import { createStore } from './store/store.js';
 import { createSession } from './engine/session.js';
+import { OVERLAYS, delegateLinked } from './engine/overlays/index.js';
 import { App } from './ui/App.jsx';
 import './ui/styles.css';
 
@@ -24,7 +25,11 @@ const session = Object.assign(
         pendingOutput += text;
       }
     },
-    overlays: {},
+    overlays: OVERLAYS,
+    delegateLinked,
+    onEdd(state) {
+      return persistence.commitEdd(state);
+    },
   }),
   {
     /** @param {(text: string) => void} fn */

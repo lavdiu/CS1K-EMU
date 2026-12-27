@@ -14,11 +14,13 @@ import { useRef } from 'preact/hooks';
  *   onResetLab: () => void,
  *   onExport: () => void,
  *   onImportFile: (file: File) => void,
+ *   onImportTnbFile: (file: File) => void,
  *   onClearLock: () => void,
  * }} props
  */
 export function Toolbar(props) {
   const fileInputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const tnbInputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   return (
     <header className="toolbar">
@@ -61,6 +63,14 @@ export function Toolbar(props) {
         >
           Import JSON
         </button>
+        <button
+          type="button"
+          className="btn"
+          title="Import pasted/saved LD 20 PRT TNB text into working memory"
+          onClick={() => tnbInputRef.current?.click()}
+        >
+          Import TNB
+        </button>
         <input
           ref={fileInputRef}
           type="file"
@@ -69,6 +79,17 @@ export function Toolbar(props) {
           onChange={(e) => {
             const file = e.currentTarget.files?.[0];
             if (file) props.onImportFile(file);
+            e.currentTarget.value = '';
+          }}
+        />
+        <input
+          ref={tnbInputRef}
+          type="file"
+          accept="text/plain,.txt,.log"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            if (file) props.onImportTnbFile(file);
             e.currentTarget.value = '';
           }}
         />

@@ -1,0 +1,311 @@
+// @ts-check
+import { getDnIndex } from '../../store/rules.js';
+
+/**
+ * @typedef {import('../../store/schema.js').PbxState} PbxState
+ *
+ * @typedef {Object} LabCheckResult
+ * @property {boolean} ok
+ * @property {string} detail
+ *
+ * @typedef {Object} LabDefinition
+ * @property {string} id
+ * @property {2 | 3} phase
+ * @property {string} title
+ * @property {string} goal
+ * @property {string[]} steps
+ * @property {(state: PbxState, persist?: { hasUnsavedChanges: (s: PbxState) => boolean }) => LabCheckResult} check
+ */
+
+/**
+ * Helper to check whether working memory has been saved via LD 43 EDD.
+ * @param {PbxState} state
+ * @param {{ hasUnsavedChanges: (s: PbxState) => boolean } | undefined} persist
+ * @returns {boolean}
+ */
+function isSaved(state, persist) {
+  if (!persist || typeof persist.hasUnsavedChanges !== 'function') return true;
+  return !persist.hasUnsavedChanges(state);
+}
+
+/**
+ * Helper to check whether a terminal has a specific CLS mnemonic active.
+ * @param {import('../../store/schema.js').TerminalEntry | undefined} term
+ * @param {string} code
+ * @returns {boolean}
+ */
+function hasCls(term, code) {
+  if (!term || !term.cls) return false;
+  const target = code.toUpperCase();
+  return Object.values(term.cls).some((v) => String(v).toUpperCase() === target);
+}
+
+/** @type {LabDefinition[]} */
+export const LABS = [
+  // ── Phase 2: Station Moves, Adds, Changes (8 tasks, each ending with LD 43 EDD) ──
+  {
+    id: 'p2-add-set',
+    phase: 2,
+    title: '1. Add a Digital Set (LD 11 NEW)',
+    goal: 'Provision a new M3904 digital phone on free port 004 0 01 06 with DN 4220, then save with LD 43 EDD.',
+    steps: [
+      'Optional: run LD 20 -> LUVU (TYPE: 3904) and PRT TYPE: LUDN to verify 004 0 01 06 and DN 4220 are free.',
+      'Load LD 11 -> REQ: NEW, TYPE: 3904, TN 4 0 1 6.',
+      'Enter DES NEWUSR, CUST 0, accept defaults until KEY, then enter KEY 0 SCR 4220 and press Enter twice to finish.',
+      'Abort back to > with ****, load LD 43, and run EDD to commit to saved storage.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 01 06'];
+      if (!term) return { ok: false, detail: 'Port 004 0 01 06 has no station configured yet.' };
+      if (term.type === '500') return { ok: false, detail: 'Port 004 0 01 06 must be a digital set (e.g. 3904).' };
+      const hasDn4220 = Object.values(term.keys || {}).some((k) => k?.dn === '4220');
+      if (!hasDn4220) return { ok: false, detail: 'Set on 004 0 01 06 needs DN 4220 on a key.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Station created, but you still need to save with LD 43 -> EDD.' };
+      return { ok: true, detail: `M${term.type} (${term.des}) on 004 0 01 06 with DN 4220 saved.` };
+    },
+  },
+  {
+    id: 'p2-change-dn',
+    phase: 2,
+    title: '2. Change a Directory Number (LD 11 ECHG)',
+    goal: "Change Eve's phone (004 0 01 05, M2616) from DN 4205 to unused DN 4225, then save with LD 43 EDD.",
+    steps: [
+      'Load LD 11 -> REQ: CHG, TYPE: 2616, TN 4 0 1 5.',
+      'At ECHG, type YES.',
+      'At ITEM, enter KEY 0 SCR 4225, then press Enter at the next ITEM prompt.',
+      'Exit with ****, load LD 43, and run EDD.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 01 05'];
+      if (!term) return { ok: false, detail: 'Terminal 004 0 01 05 is missing.' };
+      const k0 = term.keys?.[0];
+      if (!k0 || k0.dn !== '4225') {
+        return { ok: false, detail: `Key 00 on 004 0 01 05 is currently DN ${k0?.dn || '(none)'}; expected 4225.` };
+      }
+      if (!isSaved(state, persist)) return { ok: false, detail: 'DN changed to 4225; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: '004 0 01 05 updated to DN 4225 and saved.' };
+    },
+  },
+  {
+    id: 'p2-add-key',
+    phase: 2,
+    title: '3. Add a Feature Key (LD 11 ECHG)',
+    goal: "Add a Call Park (PRK) feature key on Dave's M2616 (004 0 01 04), then save with LD 43 EDD.",
+    steps: [
+      'Load LD 11 -> REQ: CHG, TYPE: 2616, TN 4 0 1 4.',
+      'Enter ECHG YES.',
+      'Enter ITEM KEY 2 PRK, then press Enter to commit the edit.',
+      'Exit with **** and run LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 01 04'];
+      if (!term) return { ok: false, detail: 'Terminal 004 0 01 04 is missing.' };
+      const hasPrk = Object.values(term.keys || {}).some((k) => k?.feat === 'PRK');
+      if (!hasPrk) return { ok: false, detail: '004 0 01 04 does not have a PRK key yet.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'PRK key added; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'PRK feature key configured on 004 0 01 04 and saved.' };
+    },
+  },
+  {
+    id: 'p2-voicemail',
+    phase: 2,
+    title: '4. Configure Voicemail Forwarding (FDN/HUNT/MWA/MWK)',
+    goal: "Configure Carol's M3904 (004 0 01 03) for voicemail pilot 5555: FDN 5555, HUNT 5555, CLS MWA FNA HTA, and KEY 16 MWK 5555, then save with LD 43 EDD.",
+    steps: [
+      'Load LD 11 -> REQ: CHG, TYPE: 3904, TN 4 0 1 3, ECHG YES.',
+      'Enter ITEM FDN 5555, ITEM HUNT 5555, ITEM CLS MWA FNA HTA, and ITEM KEY 16 MWK 5555.',
+      'Press Enter at ITEM to commit, **** to exit, then LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 01 03'];
+      if (!term) return { ok: false, detail: 'Terminal 004 0 01 03 is missing.' };
+      const missing = [];
+      if (term.fdn !== '5555') missing.push('FDN 5555');
+      if (term.hunt !== '5555') missing.push('HUNT 5555');
+      if (!hasCls(term, 'MWA')) missing.push('CLS MWA');
+      if (!hasCls(term, 'FNA')) missing.push('CLS FNA');
+      if (!hasCls(term, 'HTA')) missing.push('CLS HTA');
+      const hasMwk = Object.values(term.keys || {}).some((k) => k?.feat === 'MWK' && k?.dn === '5555');
+      if (!hasMwk) missing.push('KEY 16 MWK 5555');
+      if (missing.length > 0) return { ok: false, detail: `Missing: ${missing.join(', ')}.` };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Voicemail settings applied; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'Voicemail forwarding and MWK 5555 saved on 004 0 01 03.' };
+    },
+  },
+  {
+    id: 'p2-rename-cpnd',
+    phase: 2,
+    title: '5. Rename a Caller ID (LD 95)',
+    goal: 'Update the CPND name for DN 4203 (currently Carol,Lee) to Carol,White in LD 95, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 95 -> REQ CHG, TYPE NAME, CUST 0.',
+      'Press Enter at DIG, enter DN 4203.',
+      'At NAME, enter Carol,White, press Enter at XPLN, DISPLAY_FMT, and DN.',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const entry = state.customers?.[0]?.cpnd?.names?.['4203'];
+      if (!entry) return { ok: false, detail: 'CPND entry for DN 4203 is missing.' };
+      if (entry.name.toLowerCase() !== 'carol,white') {
+        return { ok: false, detail: `DN 4203 CPND name is "${entry.name}"; expected "Carol,White".` };
+      }
+      if (!isSaved(state, persist)) return { ok: false, detail: 'CPND name updated; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: `DN 4203 CPND updated to "${entry.name}" and saved.` };
+    },
+  },
+  {
+    id: 'p2-move-set',
+    phase: 2,
+    title: '6. Move a Digital Phone (LD 11 MOV)',
+    goal: 'Move Conference Room A (004 0 02 00, M3904, DN 4210) to port 004 0 02 05, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 11 -> REQ: MOV, TYPE: 3904.',
+      'Enter TN 4 0 2 0 and TOTN 4 0 2 5.',
+      'Notice the informational SCH5524 MARP message.',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      if (state.terminals['004 0 02 00']) {
+        return { ok: false, detail: '004 0 02 00 is still present; move it to 004 0 02 05.' };
+      }
+      const moved = state.terminals['004 0 02 05'];
+      if (!moved) return { ok: false, detail: 'Nothing configured on destination TN 004 0 02 05 yet.' };
+      const has4210 = Object.values(moved.keys || {}).some((k) => k?.dn === '4210');
+      if (!has4210) return { ok: false, detail: '004 0 02 05 does not carry DN 4210.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Phone moved; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: 'DN 4210 moved to 004 0 02 05 and saved.' };
+    },
+  },
+  {
+    id: 'p2-remove-set',
+    phase: 2,
+    title: '7. Remove an Analog Set (LD 10 OUT)',
+    goal: 'Decommission the unused warehouse analog phone at 004 0 03 02 (TYPE 500), then save with LD 43 EDD.',
+    steps: [
+      'Load LD 10 -> REQ: OUT, TYPE: 500.',
+      'Enter TN 4 0 3 2.',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      if (state.terminals['004 0 03 02']) {
+        return { ok: false, detail: 'Analog set 004 0 03 02 is still configured.' };
+      }
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Set removed; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: '004 0 03 02 removed and database saved.' };
+    },
+  },
+  {
+    id: 'p2-enable-set',
+    phase: 2,
+    title: '8. Find & Enable the Disabled Digital Set (LD 32)',
+    goal: 'Locate the disabled digital phone on superloop 4 shelf 0, enable it with ENLU, and save with LD 43 EDD.',
+    steps: [
+      'Load LD 32 and run LDIS 4 0 (or STAT 4 0 2) to spot disabled unit 004 0 02 02 (LAB1).',
+      'Run ENLU 4 0 2 2 to restore it to IDLE.',
+      'Verify with STAT 4 0 2 2, exit with ****, and run LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 02 02'];
+      if (!term) return { ok: false, detail: 'Terminal 004 0 02 02 is missing.' };
+      if (term.status === 'DSBL') return { ok: false, detail: '004 0 02 02 is still DSBL. Run LD 32 -> ENLU 4 0 2 2.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Set enabled; run LD 43 -> EDD to save.' };
+      return { ok: true, detail: '004 0 02 02 is IDLE and saved.' };
+    },
+  },
+
+  // ── Phase 3: Troubleshooting & Maintenance (4 tasks) ──
+  {
+    id: 'p3-pri-restore',
+    phase: 3,
+    title: '9. Diagnose & Restore a PRI Loop / D-Channel (LD 60 & LD 96)',
+    goal: 'Trigger "Drop PRI Loop 12 (DTA021)" in the Inspect tab, then restore Loop 12 in LD 60 and D-channel 5 in LD 96.',
+    steps: [
+      'In Inspect -> Fault Injection, click "Drop PRI Loop 12 (DTA021)" and watch the DTA021/DCH alarm.',
+      'Load LD 60 -> STAT 12, then ENLL 12 to re-enable the PRI digital loop; exit with ****.',
+      'Load LD 96 -> STAT DCH, then ENL DCH 5 and EST DCH 5 to restore signaling.',
+    ],
+    check(state) {
+      const hadAlarm = state.events.some((e) => e.text.includes('DTA021'));
+      const dloop = state.hardware.dloops?.[12];
+      const dch = state.hardware.dchannels?.[5];
+      if (!hadAlarm) {
+        return { ok: false, detail: 'Click "Drop PRI Loop 12 (DTA021)" in Inspect first to start this scenario.' };
+      }
+      if (!dloop?.enabled) {
+        return { ok: false, detail: 'PRI Loop 12 is still disabled. Run LD 60 -> ENLL 12.' };
+      }
+      if (!dch || dch.app !== 'OPER' || dch.link !== 'EST ACTV') {
+        return { ok: false, detail: `DCH 5 is ${dch?.app || '?'} / ${dch?.link || '?'}; run LD 96 -> ENL DCH 5 and EST DCH 5.` };
+      }
+      return { ok: true, detail: 'PRI Loop 12 enabled and D-channel 5 is OPER / EST ACTV.' };
+    },
+  },
+  {
+    id: 'p3-card-recover',
+    phase: 3,
+    title: '10. Recover a Failed Line Card (LD 32)',
+    goal: 'Trigger "Simulate Card Poll Fail (XMI001)" in Inspect, inspect Card 004 0 01 in LD 32, and restore it with ENLC.',
+    steps: [
+      'In Inspect -> Fault Injection, click "Simulate Card Poll Fail (XMI001)".',
+      'Load LD 32 and run STAT 4 0 1 to inspect the disabled card.',
+      'Run ENLC 4 0 1 to bring the NT8D02 card and its units back into service.',
+    ],
+    check(state) {
+      const hadFault = state.events.some((e) => e.text.includes('XMI001'));
+      const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[1];
+      if (!hadFault) {
+        return { ok: false, detail: 'Click "Simulate Card Poll Fail (XMI001)" in Inspect first to inject the fault.' };
+      }
+      if (!card?.enabled) {
+        return { ok: false, detail: 'Card 004 0 01 is still disabled. Run LD 32 -> ENLC 4 0 1.' };
+      }
+      return { ok: true, detail: 'Card 004 0 01 recovered and enabled.' };
+    },
+  },
+  {
+    id: 'p3-call-trace',
+    phase: 3,
+    title: '11. Trace an Active Call (LD 80)',
+    goal: 'Place a simulated call between two sets in Inspect, then inspect the call in LD 80 (TRAC).',
+    steps: [
+      'In Inspect -> Simulated Call, choose two sets (e.g. 004 0 01 00 and 004 0 01 01) and click Place Call.',
+      'Verify both sets show BUSY in the hardware tree.',
+      'Load LD 80 and run TRAC 4 0 1 0 (or TRAC 0 4200) to inspect ORIG, TERM, and TALKSLOT.',
+    ],
+    check(state) {
+      const calls = state.activeCalls || [];
+      if (calls.length === 0) {
+        return { ok: false, detail: 'No active call in progress. Use Inspect -> Simulated Call -> Place Call.' };
+      }
+      const c = calls[0];
+      return {
+        ok: true,
+        detail: `Active call ${c.origTn} -> ${c.termTn} (DN ${c.dialDn}, talkslot ${c.talkslot}) ready for LD 80 TRAC.`,
+      };
+    },
+  },
+  {
+    id: 'p3-ip-verify',
+    phase: 3,
+    title: '12. Bring Up & Verify an IP Phone (LD 117)',
+    goal: 'Register spare IP phone 096 0 00 03 (DN 4303) in Inspect, then verify it with STIP TN and PRT ZONE ALL in LD 117.',
+    steps: [
+      'In Inspect -> IP Phone Registration, select 096 0 00 03 (SPAREIP) and click Toggle Registration.',
+      'Load LD 117 (=> prompt) and run STIP TN 96 0 0 3 and PRT DNIP 4303 0.',
+      'Run PRT ZONE ALL to confirm Zone 1 bandwidth settings, then exit with ****.',
+    ],
+    check(state) {
+      const ipSet = state.terminals['096 0 00 03'];
+      if (!ipSet) return { ok: false, detail: 'IP set 096 0 00 03 is missing.' };
+      if (!ipSet.registered) {
+        return { ok: false, detail: '096 0 00 03 is still UNREG. Toggle its registration in Inspect.' };
+      }
+      const idx = getDnIndex(state);
+      const has4303 = Boolean(idx['4303']?.some((a) => a.tn === '096 0 00 03'));
+      if (!has4303) {
+        return { ok: false, detail: '096 0 00 03 is registered, but DN 4303 is missing.' };
+      }
+      return { ok: true, detail: `096 0 00 03 is REG (${ipSet.ip || 'IP assigned'}) in Zone ${ipSet.zone ?? 1}.` };
+    },
+  },
+];

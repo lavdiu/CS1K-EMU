@@ -161,6 +161,7 @@ export const SCHEMA_VERSION = 1;
  * @property {Record<number, KeyEntry>} keys
  * @property {Array<{ feat: string, arg: string }>} [ftr]
  * @property {string} [dn]
+ * @property {boolean} [marp]
  * @property {'IDLE' | 'BUSY' | 'DSBL'} status
  * @property {boolean} [registered]
  * @property {string} [ip]
@@ -243,6 +244,7 @@ export const SCHEMA_VERSION = 1;
  * @property {Record<number, RouteEntry>} routes
  * @property {Record<string, TrunkEntry>} trunks
  * @property {Record<number, ZoneEntry>} zones
+ * @property {Array<{ id: string, origTn: string, termTn: string, dialDn: string, talkslot: number }>} [activeCalls]
  * @property {SystemEvent[]} events
  */
 

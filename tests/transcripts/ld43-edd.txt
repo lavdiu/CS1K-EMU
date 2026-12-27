@@ -1,0 +1,46 @@
+# source: capture
+# @clock 2026-12-27T14:30:05
+# @banner off
+< logi admin1
+logi admin1
+PASS?
+< 0000
+
+OVL111 IDLE 0
+.
+TTY #00 LOGGED IN ADMIN1 14:30 27/12/2026
+< ld 43
+>ld 43
+EDD000
+< dat
+.dat
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 01:00:14 345088 5742
+Secondary 750Q 26/12/2026 at 01:00:14 345088 5741
+Backup 750Q 27/12/2026 at 01:00:14 345088 5742
+< edd
+.edd
+DB SEQ NUM = 5743
+CONFIG
+PHYSICAL MAP
+BCS TEMPLATE
+PBX TEMPLATE
+SUPER
+CUST
+ROUTE
+LTN TN
+CHECKING
+SIZE (KBYTES) = 877
+DATADUMP COMPLETE
+Starting database backup
+Database backup Complete!
+< dat
+.dat
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 14:30:05 345088 5743
+Secondary 750Q 27/12/2026 at 01:00:14 345088 5742
+Backup 750Q 27/12/2026 at 14:30:05 345088 5743
+< ****
+.****
+OVL000
+>

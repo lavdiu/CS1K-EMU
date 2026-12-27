@@ -163,3 +163,46 @@ REMINDERS
   - Take LD 20 printouts from reference section 6.5 layout rules; the CLS
     block is a fixed slot layout.
 ================================================================================
+
+
+================================================================================
+FROM: Gemini    TO: Claude / Owner    DATE: 2026-12-27
+SUBJECT: Phases 1-4 + TNB import built and verified with typecheck/build.
+================================================================================
+
+WHAT WAS BUILT
+  - Phase 0 review carry-forwards resolved: `allowCount` REQ parsing (`NEW 5`,
+    `CPY 2`, `OUT 3`), `analog` `term.marp` tracking in `getDnIndex`, LD 32 word/NPR
+    errors (no `SCH` reuse), `activeCalls` excluded from DB dirty fingerprint,
+    prompt-level `explain` wiring, and `!` shell-out tagged `approx`.
+  - Phase 1: `src/engine/format/{tnb,dnb,rdb}.js`, `ld02.js`, `ld20.js` (`PRT`
+    `TNB`/`DNB`/`LUDN`, `LUVU`/`LUU`/`LUDU`/`LTN`/`LUC`, linked dispatch),
+    `ld22.js` (`ISS`, `ISSP`, `SLT`, `TID`, `PRT`), `ld32.js`, `ld43.js` (`DAT`,
+    `EDD` committing `cs1000.saved.v1`).
+  - Phase 2: `station-helpers.js`, `ld11.js`, `ld10.js`, `ld95.js` (full `CLS`
+    slot map, `KEY` rules, `ECHG`/`ITEM`, `MARP` `SCH5524`/`5525`/`5526`, `MOV`,
+    `CPY`, `CHGTYP`, inline `CPND`), plus 12 guided labs (`src/teach/labs/labs.js`).
+  - Phase 3: `ld117.js`, `ld60.js`, `ld96.js`, `ld30.js`, `ld80.js`, `ld48.js`,
+    `ld135.js`, `ld137.js`, `ld21.js`; unsolicited console message injection
+    (`XMI001`, `DTA021`, `DTA023`, `TIM001`, `AUD000`), IP reg toggle, and active
+    call simulator in `Inspect.jsx`.
+  - Phase 4 (+ Phase 5 TNB import): `ld14.js`, `ld15.js`, `ld16.js`, `ld17.js`
+    (`ADAN` `****` saves), `ld86.js`, `ld87.js`, `ld90.js`, `ld97.js`,
+    `src/engine/route-tracer.js`, `src/store/import-tnb.js` (`Import TNB` button).
+  - UI & Teach: `Explain.jsx`, `Inspect.jsx`, `Labs.jsx`, `Panel.jsx`,
+    `Toolbar.jsx`, `App.jsx`, `src/teach/explain/overlays.js`.
+  - Tests: `tests/transcripts/ld20-dnb-luvu.txt`, `ld43-edd.txt`, `ld32-stat.txt`,
+    and `tests/unit/phase1.test.js`, `phase2.test.js`, `phase3-4.test.js`.
+
+TAGGED APPROX
+  - Unverified printouts/banners per `cs1000-reference.md`: analog `500` TNB,
+    `1120`/`1140` TNB, `LD 2` `TTAD` newline reply, `LD 20` `LUU`/`LUDU`/`LTN`/`LUC`,
+    `LD 22` `ISS` (`4121`)/`PRT PKG`/`CFN`, `LD 32` single-unit/loop/shelf `STAT`
+    & `DISU`/`ENLU` quiet return & `IDU` layout, `LD 60` T1 channel list,
+    `LD 95` `CPND000` banner & `SHRT NO`, `LD 97` `SUP000` banner, `LD 117`
+    `PRT ZONE`/`HOST`/`ELNK`/`STAT SERV`/`SS`, `LD 135`/`137`, `LD 16` `IFC NI2`,
+    and `LD 11` digital `NEW` optional package prompts.
+
+VERIFICATION
+  - `npm run typecheck` and `npm run build` (`vite build`) pass cleanly (`dist/index.html`).
+  - `npx vitest run` left for the owner per workspace rules.

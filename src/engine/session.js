@@ -22,6 +22,8 @@ import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from
  *   clock?: { now: () => number },
  *   write: (text: string) => void,
  *   overlays?: Record<number, OverlayDefinition>,
+ *   onEdd?: (state: any) => any,
+ *   delegateLinked?: (req: string, ctx: any) => Generator<any, void, any> | void,
  *   lockDurationMs?: number,
  * }} opts
  */
@@ -30,6 +32,8 @@ export function createSession(opts) {
     store,
     write,
     overlays = {},
+    onEdd,
+    delegateLinked,
     clock = { now: () => Date.now() },
     lockDurationMs = 60_000,
   } = opts;
@@ -218,6 +222,9 @@ export function createSession(opts) {
       activeRunner = createOverlayRunner({
         overlay: ovlDef,
         store,
+        clock,
+        onEdd,
+        delegateLinked,
         writeLine,
         writeRaw: write,
         onShellCommand: (shellCmd) => {
@@ -462,6 +469,29 @@ export function createSession(opts) {
       phase = 'IDLE';
       idleBannerShown = false;
       emitState({ overlay: null, prompt: null, tx: null, lastError: null, fidelity: 'capture' });
+    },
+    /**
+     * Inject unsolicited console messages (TIM001, DTA021, XMI001, etc.) into the TTY stream.
+     * @param {string[]} lines
+     */
+    emitUnsolicited(lines) {
+      const state = store.getState();
+      const canReceive = state.ttyPort.userClasses.some((c) => c === 'MTC' || c === 'BUG');
+      const now = currentDate();
+      const stamp = `${formatTimeHHMM(now)} ${formatDateDMY(now)}`;
+      store.transact((draft) => {
+        for (const l of lines) {
+          draft.events.unshift({ timestamp: stamp, text: l });
+        }
+        if (draft.events.length > 50) draft.events.length = 50;
+      });
+      if (canReceive) {
+        write('\r\n');
+        for (const l of lines) writeLine(l);
+        if (phase === 'LOADER' || (phase === 'IDLE' && idleBannerShown)) {
+          write('>');
+        }
+      }
     },
     /**
      * @param {(s: any) => void} fn

@@ -38,6 +38,9 @@ export const RESTART_TX = Symbol('RESTART_TX');
  * @param {{
  *   overlay: OverlayDefinition,
  *   store: any,
+ *   clock: { now: () => number },
+ *   onEdd?: (state: any) => any,
+ *   delegateLinked?: (req: string, ctx: any) => Generator<any, void, any> | void,
  *   writeLine: (line: string) => void,
  *   writeRaw: (text: string) => void,
  *   onShellCommand: (cmd: string) => void,
@@ -47,7 +50,7 @@ export const RESTART_TX = Symbol('RESTART_TX');
  * }} opts
  */
 export function createOverlayRunner(opts) {
-  const { overlay, store, writeLine, writeRaw, onShellCommand, onError, onStateChange, onExit } = opts;
+  const { overlay, store, clock, onEdd, delegateLinked, writeLine, writeRaw, onShellCommand, onError, onStateChange, onExit } = opts;
 
   let activeDraft = null;
   let shellOutActive = false;
@@ -75,13 +78,14 @@ export function createOverlayRunner(opts) {
     }
   }
 
-  function emitPromptLabel() {
+  /** @param {FidelityLevel | null} [fidelityOverride=null] */
+  function emitPromptLabel(fidelityOverride = null) {
     if (overlay.mode === 'dot') {
       writeRaw('.');
       onStateChange({
         overlay: { id: overlay.id, name: overlay.name, mode: overlay.mode },
         prompt: { name: '.', explain: `ld${String(overlay.id).padStart(2, '0')}.dot` },
-        fidelity: overlay.fidelity ?? 'ntp',
+        fidelity: fidelityOverride ?? overlay.fidelity ?? 'ntp',
       });
       return;
     }
@@ -90,7 +94,7 @@ export function createOverlayRunner(opts) {
       onStateChange({
         overlay: { id: overlay.id, name: overlay.name, mode: overlay.mode },
         prompt: { name: '=>', explain: 'ld117.prompt' },
-        fidelity: overlay.fidelity ?? 'ntp',
+        fidelity: fidelityOverride ?? overlay.fidelity ?? 'ntp',
       });
       return;
     }
@@ -105,7 +109,7 @@ export function createOverlayRunner(opts) {
           explain: currentPrompt.explain,
         },
         tx: activeDraft ? { active: true } : null,
-        fidelity: currentPrompt.fidelity ?? overlay.fidelity ?? 'ntp',
+        fidelity: fidelityOverride ?? currentPrompt.fidelity ?? overlay.fidelity ?? 'ntp',
       });
     }
   }
@@ -116,9 +120,23 @@ export function createOverlayRunner(opts) {
       get state() {
         return activeDraft ?? store.getState();
       },
+      now: () => new Date(clock.now() + (store.getState().meta.clockOffsetMs || 0)),
+      setClockOffset(offsetMs) {
+        const d = ensureDraft();
+        d.meta.clockOffsetMs = offsetMs;
+        commitDraft();
+      },
+      commitEdd() {
+        const current = activeDraft ?? store.getState();
+        if (onEdd) onEdd(current);
+      },
+      delegateLinked,
       draft: ensureDraft,
       commit: commitDraft,
       discard: discardDraft,
+      setError(code, fidelity) {
+        onError(code, fidelity);
+      },
       banner(code) {
         if (!isTxRestart) writeLine(code);
       },
@@ -203,13 +221,19 @@ export function createOverlayRunner(opts) {
       if (trimmed) {
         onShellCommand(trimmed);
       }
-      emitPromptLabel();
+      // Single-command shell-out without waiting for a second Enter is approx (reference §2).
+      emitPromptLabel('approx');
       return;
     }
 
     // Universal **** abort from ANY prompt -> exit overlay back to >
+    // Exception: LD 17 ADAN prompt saves changes on **** (reference §2).
     if (trimmed === '****') {
-      discardDraft();
+      if (currentPrompt && currentPrompt.onAbortSave) {
+        commitDraft();
+      } else {
+        discardDraft();
+      }
       ended = true;
       onExit('abort');
       return;
@@ -286,7 +310,9 @@ export function createOverlayRunner(opts) {
 
     // Colon prompt choice resolution & abbreviations
     if (currentPrompt.colon && currentPrompt.choices) {
-      const resolved = resolveColonChoice(trimmed, currentPrompt.choices);
+      const resolved = resolveColonChoice(trimmed, currentPrompt.choices, {
+        allowCount: Boolean(currentPrompt.allowCount),
+      });
       if (resolved.ok === false) {
         writeLine(resolved.line);
         onError(resolved.code, currentPrompt.fidelity ?? 'ntp');

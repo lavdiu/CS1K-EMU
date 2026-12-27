@@ -173,6 +173,7 @@ function makeAnalog(opts) {
     mlwuLang: 0,
     dndr: 0,
     dn: opts.dn,
+    marp: opts.marp ?? true,
     ftr: opts.ftr || [],
     keys: {},
     status: opts.status || 'IDLE',
@@ -600,6 +601,7 @@ export function createSeedState() {
       1: { id: 1, des: 'MAIN_OFFICE', intraBw: 10000, intraStrategy: 'BQ', interBw: 2048, interStrategy: 'BQ', intent: 'MO' },
       2: { id: 2, des: 'BRANCH_OFFICE', intraBw: 5000, intraStrategy: 'BQ', interBw: 1024, interStrategy: 'BB', intent: 'BMG' },
     },
+    activeCalls: [],
     events: [],
   };
 }

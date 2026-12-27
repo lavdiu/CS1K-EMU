@@ -1,0 +1,44 @@
+# source: capture
+# @clock 2026-12-27T11:15:00
+# @banner off
+< logi admin1
+logi admin1
+PASS?
+< 0000
+
+OVL111 IDLE 0
+.
+TTY #00 LOGGED IN ADMIN1 11:15 27/12/2026
+< ld 20
+>ld 20
+PT0000
+< prt
+REQ: prt
+< dnb
+TYPE: dnb
+< 0
+CUST 0
+< 4200
+DN   4200
+< 
+DATE 
+< 
+PAGE 
+< 
+DES  
+DN   4200
+     CPND
+       NAME Reception,Desk
+       XPLN 14
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 00    KEY 00 H MARP  DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 00    KEY 01 H       DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 01    KEY 01 H       DES ALICE     27 DEC 2026
+     (3904  )
+< ****
+REQ: ****
+OVL000
+>

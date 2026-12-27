@@ -5,6 +5,8 @@
  * @property {string} name
  * @property {boolean} [colon]
  * @property {boolean} [isReq]
+ * @property {boolean} [allowCount]
+ * @property {boolean} [onAbortSave]
  * @property {boolean} [optional]
  * @property {string} [defaultValue]
  * @property {string[]} [choices]
@@ -30,14 +32,16 @@ export function formatPromptLabel(spec) {
 
 /**
  * Resolve a user response against a list of valid choices on a colon prompt.
- * Supports case-insensitive exact match and unambiguous prefix abbreviations.
+ * Supports case-insensitive exact match, unambiguous prefix abbreviations,
+ * and optional `<MNEMONIC> <count>` (e.g. `NEW 5`, `CPY 2`, `OUT 3`) when `allowCount` is true.
  * Ambiguous prefixes return up to 3 matches in `SCH0099`.
  * @param {string} rawInput
  * @param {string[]} choices
+ * @param {{ allowCount?: boolean }} [opts]
  * @returns {{ ok: true, value: string } | { ok: false, code: 'SCH0099', line: string }}
  */
-export function resolveColonChoice(rawInput, choices) {
-  const upper = rawInput.trim().toUpperCase();
+export function resolveColonChoice(rawInput, choices, opts = {}) {
+  const upper = rawInput.trim().toUpperCase().replace(/\s+/g, ' ');
   if (!upper) {
     return { ok: false, code: 'SCH0099', line: `SCH0099 ${rawInput}?` };
   }
@@ -47,7 +51,23 @@ export function resolveColonChoice(rawInput, choices) {
     return { ok: true, value: exact.toUpperCase() };
   }
 
-  // Handle multi-word choices like "CPY 1-32" or "MOV PAIR" cleanly when matching first token/prefix
+  // Handle "<VERB> <COUNT>" when allowCount is enabled (e.g. NEW 5, CPY 1, OUT 3)
+  if (opts.allowCount) {
+    const parts = upper.split(' ');
+    if (parts.length === 2 && /^\d+$/.test(parts[1])) {
+      const baseChoices = choices.map((c) => c.split(' ')[0].toUpperCase());
+      const exactBase = baseChoices.find((c) => c === parts[0]);
+      if (exactBase && ['NEW', 'CPY', 'OUT'].includes(exactBase)) {
+        return { ok: true, value: `${exactBase} ${Number(parts[1])}` };
+      }
+      const prefixMatches = [...new Set(baseChoices.filter((c) => c.startsWith(parts[0])))];
+      if (prefixMatches.length === 1 && ['NEW', 'CPY', 'OUT'].includes(prefixMatches[0])) {
+        return { ok: true, value: `${prefixMatches[0]} ${Number(parts[1])}` };
+      }
+    }
+  }
+
+  // Handle multi-word choices like "MOV PAIR" cleanly
   const matches = choices.filter((c) => c.toUpperCase().startsWith(upper));
   if (matches.length === 1) {
     return { ok: true, value: matches[0].toUpperCase() };

@@ -21,7 +21,7 @@ export function getDnIndex(state) {
         tn,
         key: 0,
         feat: 'DN',
-        marp: true,
+        marp: term.marp ?? true,
         type: term.type,
       });
       continue;
@@ -144,6 +144,19 @@ export function isIpSetType(type) {
     '2001P2', '2002P1', '2002P2', '2004P1', '2004P2',
     '2007', '2033', '2050PC', '2050MC',
   ].includes(type);
+}
+
+/**
+ * Return the set of virtual superloop numbers in hardware.
+ * @param {PbxState} state
+ * @returns {Set<number>}
+ */
+export function getVirtualLoops(state) {
+  const set = new Set();
+  for (const [k, loop] of Object.entries(state.hardware.superloops || {})) {
+    if (loop.kind === 'VIRTUAL') set.add(Number(k));
+  }
+  return set;
 }
 
 /**

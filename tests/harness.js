@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createSeedState } from '../src/store/seed.js';
 import { createStore } from '../src/store/store.js';
 import { createSession } from '../src/engine/session.js';
+import { OVERLAYS, delegateLinked } from '../src/engine/overlays/index.js';
 
 /**
  * Parse a local-time ISO-like string `YYYY-MM-DDTHH:MM:SS` into epoch ms
@@ -19,7 +20,7 @@ function parseLocalTime(isoLocal) {
 
 /**
  * Replay a golden transcript `.txt` file through `createSession` and return
- * `{ actual, expected }` normalized to `\n` line endings for character-exact comparison.
+ * `{ actual, expected, store }` normalized to `\n` line endings for character-exact comparison.
  *
  * Directive lines:
  * - `# @clock YYYY-MM-DDTHH:MM:SS` sets emulated local clock
@@ -30,13 +31,12 @@ function parseLocalTime(isoLocal) {
  * - All other non-directive lines form the exact expected terminal stream.
  *
  * @param {string} filePath
- * @param {{ overlays?: Record<number, any> }} [opts]
- * @returns {{ actual: string, expected: string }}
+ * @param {{ overlays?: Record<number, any>, delegateLinked?: any, onEdd?: (s: any) => void }} [opts]
+ * @returns {{ actual: string, expected: string, store: any }}
  */
 export function runTranscriptFile(filePath, opts = {}) {
   const raw = readFileSync(filePath, 'utf8');
   const lines = raw.replace(/\r\n/g, '\n').split('\n');
-  // Trim single trailing newline from file if present
   if (lines.length && lines[lines.length - 1] === '') lines.pop();
 
   let clockMs = parseLocalTime('2026-12-27T09:21:00');
@@ -50,7 +50,9 @@ export function runTranscriptFile(filePath, opts = {}) {
     write: (text) => {
       output += text;
     },
-    overlays: opts.overlays ?? {},
+    overlays: opts.overlays ?? OVERLAYS,
+    delegateLinked: opts.delegateLinked ?? delegateLinked,
+    onEdd: opts.onEdd,
   });
 
   /** @type {string[]} */
@@ -86,5 +88,6 @@ export function runTranscriptFile(filePath, opts = {}) {
   return {
     actual: output.replace(/\r\n/g, '\n'),
     expected: expectedParts.join('\n'),
+    store,
   };
 }

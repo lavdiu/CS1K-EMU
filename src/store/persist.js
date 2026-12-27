@@ -16,7 +16,7 @@ export const SAVED_KEY = 'cs1000.saved.v1';
  * @returns {string}
  */
 export function canonicalDbFingerprint(state) {
-  const { events: _events, meta, ...rest } = state;
+  const { events: _events, activeCalls: _calls, meta, ...rest } = state;
   const { clockOffsetMs: _offset, ...stableMeta } = meta;
   return JSON.stringify({ meta: stableMeta, ...rest });
 }
