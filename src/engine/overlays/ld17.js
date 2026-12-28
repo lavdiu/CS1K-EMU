@@ -5,6 +5,13 @@
  * @typedef {import('../prompt.js').PromptSpec} PromptSpec
  */
 
+const CARD_KIND_MAP = {
+  NT8D02: 'DLC',
+  NT8D09: 'ALC',
+  NT8D14: 'XTRK',
+  NT8D15: 'XTRK',
+};
+
 const P = /** @type {Record<string, PromptSpec>} */ ({
   REQ: {
     name: 'REQ',
@@ -100,6 +107,7 @@ const P = /** @type {Record<string, PromptSpec>} */ ({
     name: 'DLOP',
     optional: true,
     fidelity: 'ntp',
+    explain: 'ld17.dlop',
     parse(val, ctx) {
       const parts = val.trim().toUpperCase().split(/\s+/);
       if (parts.length < 2 || !/^\d+$/.test(parts[0])) return { ok: false, code: 'SCH0100' };
@@ -111,7 +119,47 @@ const P = /** @type {Record<string, PromptSpec>} */ ({
       return { ok: true, value: { loop, kind, frame } };
     },
   },
-  MG_CARD: { name: 'MG_CARD', optional: true, fidelity: 'ntp' },
+  MG_CARD: {
+    name: 'MG_CARD',
+    optional: true,
+    fidelity: 'approx',
+    explain: 'ld17.mg_card',
+    parse(val, ctx) {
+      const parts = val.trim().toUpperCase().split(/\s+/).filter(Boolean);
+      const isOpt11c = ctx.state.meta.profile === 'OPT11C';
+      let l = 0;
+      let s = 0;
+      let c = 0;
+      let code = 'NT8D02';
+
+      if (isOpt11c && (parts.length === 1 || (parts.length === 2 && !/^\d+$/.test(parts[1])))) {
+        if (!/^\d+$/.test(parts[0])) return { ok: false, code: 'SCH0600' };
+        c = Number(parts[0]);
+        if (parts[1]) code = parts[1];
+      } else if (parts.length === 3 || parts.length === 4) {
+        if (!parts.slice(0, 3).every((p) => /^\d+$/.test(p))) return { ok: false, code: 'SCH0600' };
+        [l, s, c] = parts.slice(0, 3).map(Number);
+        if (parts[3]) code = parts[3];
+      } else {
+        return { ok: false, code: 'SCH0100' };
+      }
+
+      if (l < 0 || l > 252) return { ok: false, code: 'SCH0122' };
+      if (l % 4 !== 0 || ctx.state.hardware.dloops?.[l]) return { ok: false, code: 'SCH0121' };
+      if (ctx.state.hardware.superloops?.[l]?.kind === 'VIRTUAL') return { ok: false, code: 'SCH0121' };
+      if (s < 0 || s > 1) return { ok: false, code: 'SCH0123' };
+      if (c < 1 || c > 10) return { ok: false, code: 'SCH0124' };
+
+      const kind = CARD_KIND_MAP[code];
+      if (!kind) return { ok: false, code: 'SCH0101' };
+
+      if (ctx.state.hardware.superloops?.[l]?.shelves?.[s]?.cards?.[c]) {
+        return { ok: false, code: 'SCH0127' };
+      }
+
+      return { ok: true, value: { l, s, c, code, kind } };
+    },
+  },
   BKGD: { name: 'BKGD', optional: true, fidelity: 'ntp' },
   TODR: { name: 'TODR', optional: true, fidelity: 'ntp' },
   DROL: { name: 'DROL', optional: true, fidelity: 'ntp' },
@@ -209,7 +257,7 @@ export const ld17 = {
       if (type === 'CEQU') {
         const draft = ctx.draft();
         const dlop = yield ctx.ask(P.DLOP);
-        yield ctx.ask(P.MG_CARD);
+        const mgCard = yield ctx.ask(P.MG_CARD);
         if (dlop) {
           const channels = /** @type {Record<number, any>} */ ({});
           for (let ch = 1; ch <= 23; ch += 1) {
@@ -223,6 +271,28 @@ export const ld17 = {
             dch: 5,
             channels,
           };
+        }
+        if (mgCard) {
+          if (!draft.hardware.superloops[mgCard.l]) {
+            draft.hardware.superloops[mgCard.l] = {
+              kind: 'IPMG',
+              enabled: true,
+              shelves: { [mgCard.s]: { cards: {} } },
+            };
+          }
+          const loopObj = draft.hardware.superloops[mgCard.l];
+          if (!loopObj.shelves[mgCard.s]) {
+            loopObj.shelves[mgCard.s] = { cards: {} };
+          }
+          const lPad = String(mgCard.l).padStart(2, '0');
+          const cPad = String(mgCard.c).padStart(2, '0');
+          loopObj.shelves[mgCard.s].cards[mgCard.c] = {
+            code: mgCard.code,
+            kind: mgCard.kind,
+            enabled: true,
+            serial: `NNTM60G3${lPad}${cPad}`,
+          };
+          ctx.approx();
         }
         ctx.commit();
         ctx.memHeader();

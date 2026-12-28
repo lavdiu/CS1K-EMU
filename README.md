@@ -15,7 +15,7 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 
 * **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, and trunk/route translations safely.
 * **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **22 structured lessons**, **24 quiz drills**, **12 runnable command scripts**, and **23 self-verifying hands-on labs**.
+* **Students & Self-Learners:** Follow **22 structured lessons**, **36 quiz drills**, **12 runnable command scripts**, and **28 self-verifying hands-on labs**.
 
 ---
 
@@ -45,7 +45,7 @@ Hideable at any time with **Exam mode** for unassisted CLI recall:
   * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
   * **Lessons (22-lesson course across 6 tracks):** Covers TTY mechanics, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), loading/adding/disabling/restoring/troubleshooting cards (`LD 20 LUC`, `LD 97`, `LD 17`, `LD 32`, `LD 30`), pre-provisioning audits (`LD 22 SLT`, `LUVU`, `LUDN`), adding & cloning digital/IP/analog lines (`LD 10`, `LD 11`), renaming lines & Caller ID (`DES`, `LD 95 CPND`), `KEY`/`CLS`/`MARP`/voicemail, PRI & D-channel recovery (`LD 60`/`LD 96`), ESN "Dial 9" routing (`LD 86`/`87`/`90`), IP OAM (`LD 117`), `LD 80` call trace, and `Option 11C` mode—with track filtering, search, and saved read progress.
-  * **Quiz (24 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, plus a `Missed` review filter) with answer explanations and score tracking.
+  * **Quiz (36 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, plus a `Missed` review filter) with answer explanations and score tracking.
   * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **30 overlays** and error codes.
   * **Walkthroughs (12 annotated scripts):** Step-by-step terminal workflows (including card disable/restore, analog add, CPND rename, PRI shutdown/recovery, cloning, and core health sweeps) with one-click **Copy** and **Run in Terminal**.
 * **Inspect:**
@@ -55,8 +55,8 @@ Hideable at any time with **Exam mode** for unassisted CLI recall:
   * **Fault Injection & Call Simulator:** Trigger `XMI001`, `DTA021`, `DTA023`, `TIM001`, and `AUD000` faults, toggle IP phone registration, and generate active calls for `LD 80` tracing.
   * **Dial-Plan Route Tracer:** Visualizes end-to-end digit translation (`AC1` → `LD 90` `SPN`/`NPA`/`NXX` → `LD 86` `RLI` → `LD 87` `NCTL`/`FRL` → `DMI`).
 * **Labs:**
-  * **23 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), automatically verified against live working memory and saved `EDD` state.
-  * **5 Break-Fix Helpdesk Tickets:** Realistic trouble tickets where you diagnose symptoms in CLI printouts, repair hardware/routing/station config, and persist the fix.
+  * **28 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), covering card equipping (`LD 17 CEQU MG_CARD`), card cycling (`DISI`/`ENLC`), line renaming (`LD 95` + `DES`), analog provisioning (`LD 10`), cloning (`CPY`), and ESN routing—automatically verified against live working memory and saved `EDD` state.
+  * **6 Break-Fix Helpdesk Tickets:** Realistic trouble tickets where you diagnose symptoms in CLI printouts, repair hardware/routing/station/Caller-ID faults, and persist the fix.
 
 ---
 

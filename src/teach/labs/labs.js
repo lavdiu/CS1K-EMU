@@ -526,4 +526,124 @@ export const LABS = [
       return { ok: true, detail: 'Option 11C 3904 on 01 06 (DN 4260) created and saved.' };
     },
   },
+
+  // ── Expanded Card & Line Practice Labs (5 tasks) ──
+  {
+    id: 'p2-equip-card',
+    phase: 2,
+    title: '21. Equip a New Line Card & Verify ID (LD 17 & LD 32)',
+    goal: 'Check empty shelf slots in LD 20 (LUC), equip an NT8D02 digital line card in slot 004 0 05 via LD 17 CEQU MG_CARD, verify with LD 32 IDC, and save.',
+    steps: [
+      'Run LD 20 -> REQ: LUC -> TN 4 0 to confirm slot 004 0 05 is UNEQ, then ****.',
+      'Load LD 17 -> REQ: CHG -> TYPE: CEQU -> Enter to skip DLOP -> at MG_CARD enter 4 0 5 NT8D02 -> ****.',
+      'Verify in LD 32 with STAT 4 0 and IDC 4 0 5, then save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[5];
+      if (!card) {
+        return { ok: false, detail: 'Card 004 0 05 is not equipped yet (use LD 17 -> CHG -> CEQU -> MG_CARD 4 0 5 NT8D02).' };
+      }
+      if (card.code !== 'NT8D02') {
+        return { ok: false, detail: `Card 004 0 05 is ${card.code}; expected NT8D02.` };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Card 004 0 05 equipped; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Card 004 0 05 (NT8D02) equipped, enabled, and saved.' };
+    },
+  },
+  {
+    id: 'p2-card-disable-enable',
+    phase: 2,
+    title: '22. Disable & Bring Back a Card (LD 32 DISI / ENLC)',
+    goal: 'Audit Card 2 in LD 32, safely take it offline with DISI 4 0 2, bring it back with ENLC 4 0 2, and keep all its units IDLE.',
+    steps: [
+      'Load LD 32 and run IDC 4 0 2 to inspect Card 2.',
+      'Run DISI 4 0 2 -> STAT 4 0 (confirms DSBL), then ENLC 4 0 2 -> STAT 4 0 2 -> ****.',
+    ],
+    check(state, _persist, study) {
+      const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[2];
+      if (!card?.enabled) {
+        return { ok: false, detail: 'Card 004 0 02 is still disabled. Bring it back with ENLC 4 0 2.' };
+      }
+      const cmds = study?.commands || [];
+      const ranDisable = cmds.some((c) => c === '32:DISI 4 0 2' || c === '32:DISC 4 0 2');
+      const ranEnable = cmds.some((c) => c === '32:ENLC 4 0 2');
+      if (!ranDisable) {
+        return { ok: false, detail: 'Disable Card 2 first in LD 32 using DISI 4 0 2 (or DISC 4 0 2).' };
+      }
+      if (!ranEnable) {
+        return { ok: false, detail: 'Re-enable Card 2 in LD 32 using ENLC 4 0 2.' };
+      }
+      return { ok: true, detail: 'Card 004 0 02 cleanly cycled offline and restored via ENLC 4 0 2.' };
+    },
+  },
+  {
+    id: 'p2-rename-cpnd-des',
+    phase: 2,
+    title: '23. Rename a Phone Line & Caller ID (LD 95 & LD 11)',
+    goal: 'Rename DN 4201 Caller ID to "Alice,Johnson" in LD 95 and update her short DES tag on 004 0 01 01 to ALICJ in LD 11.',
+    steps: [
+      'Load LD 95 -> REQ: CHG -> TYPE: NAME -> CUST 0 -> Enter at DIG -> DN 4201 -> NAME Alice,Johnson -> Enter through XPLN/DISPLAY_FMT -> Enter at DN -> ****.',
+      'Load LD 11 -> REQ: CHG -> TYPE: 3904 -> TN 4 0 1 1 -> ECHG yes -> ITEM des ALICJ -> Enter -> ****.',
+      'Save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const cpnd = state.customers?.[0]?.cpnd?.names?.['4201'];
+      const alice = state.terminals['004 0 01 01'];
+      if (!cpnd || cpnd.name !== 'Alice,Johnson') {
+        return { ok: false, detail: `DN 4201 CPND name is "${cpnd?.name || 'missing'}"; set to "Alice,Johnson" in LD 95.` };
+      }
+      if (!alice || alice.des !== 'ALICJ') {
+        return { ok: false, detail: `004 0 01 01 DES is "${alice?.des || '?'}"; update to ALICJ in LD 11 ECHG.` };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Renamed in RAM; run LD 43 -> EDD to persist.' };
+      }
+      return { ok: true, detail: 'DN 4201 renamed to Alice,Johnson (DES ALICJ) and saved.' };
+    },
+  },
+  {
+    id: 'p2-analog-add',
+    phase: 2,
+    title: '24. Add a New Analog Line (LD 10 TYPE 500)',
+    goal: 'Provision a new analog 500 line on free NT8D09 port 004 0 03 03 with DES BREAK, DN 4105, and touch-tone CLS DTN.',
+    steps: [
+      'Verify port 004 0 03 03 and DN 4105 are free using LD 20 LUVU (500) and PRT LUDN.',
+      'Load LD 10 -> REQ: NEW -> TYPE: 500 -> TN 4 0 3 3 -> CDEN 4D -> DES BREAK -> DN 4105.',
+      'Set CLS UNR DTN, finish with blank Enters through FTR, exit with ****, and save via LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const term = state.terminals['004 0 03 03'];
+      if (!term) return { ok: false, detail: 'Port 004 0 03 03 has no analog set yet (LD 10 -> NEW 500).' };
+      if (term.type !== '500' || term.dn !== '4105') {
+        return { ok: false, detail: `Port 004 0 03 03 has type ${term.type} DN ${term.dn || '?'}; expected 500 DN 4105.` };
+      }
+      if (!hasCls(term, 'DTN')) {
+        return { ok: false, detail: 'Ensure 004 0 03 03 has CLS DTN.' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Analog line 4105 created; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Analog 500 line 004 0 03 03 (DN 4105, DTN) created and saved.' };
+    },
+  },
+  {
+    id: 'p2-clone-set',
+    phase: 2,
+    title: '25. Clone a Digital Station With CPY (LD 11)',
+    goal: 'Clone existing 3904 set 004 0 02 00 onto free port 004 0 02 03 with new DN 4213 using REQ: CPY 1.',
+    steps: [
+      'Load LD 11 -> REQ: CPY 1 -> TYPE: 3904 -> CFTN 4 0 2 0.',
+      'Enter optional DES CONFB (or Enter), destination TN 4 0 2 3, and new DN 4213.',
+      'Exit with **** and verify the new station in LD 20 PRT TNB 4 0 2 3.',
+    ],
+    check(state) {
+      const term = state.terminals['004 0 02 03'];
+      if (!term) return { ok: false, detail: 'Destination port 004 0 02 03 has no cloned station yet.' };
+      const hasDn = Object.values(term.keys || {}).some((k) => k?.dn === '4213');
+      if (!hasDn) return { ok: false, detail: 'Port 004 0 02 03 does not carry DN 4213 yet.' };
+      return { ok: true, detail: 'Station 004 0 02 03 (DN 4213) cloned from 004 0 02 00.' };
+    },
+  },
 ];

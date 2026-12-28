@@ -177,9 +177,9 @@ export const TUTORIAL_LESSONS = [
         code: '>ld 97\nSUP000\nREQ prt\nTYPE supl\nSUPL 004  IPMG\nSUPL V096  VIRTUAL\nREQ chg\nTYPE supl\nSUPL V100\nREQ ****',
       },
       {
-        heading: 'Step 3: Equip a New PRI Digital Loop & D-Channel in LD 17 (CEQU / ADAN)',
-        body: 'PRI spans are built in LD 17 (CFN000). Under REQ CHG -> TYPE CEQU, enter DLOP <loop> PRI <frame> (e.g. DLOP 16 PRI ESF, never colliding with superloop numbers) and tie it to MG_CARD if mapping to a gateway slot. Then under TYPE ADAN, run ADAN NEW DCH <num> (pointing LOOP to 16) so LD 96 and LD 60 can bring the span online.',
-        code: '>ld 17\nCFN000\nREQ chg\nTYPE cequ\nDLOP 16 PRI ESF\nMG_CARD\nTYPE adan\nADAN new dch 6\nCTYP dch\nDES PRI_BAK\nLOOP 16\nADAN ****',
+        heading: 'Step 3: Equip a New Line Card (MG_CARD) or PRI Digital Loop (DLOP) in LD 17',
+        body: 'Hardware equipment blocks are built in LD 17 (CFN000) under REQ CHG -> TYPE CEQU. Skip DLOP with Enter if you only want to equip a line/trunk card, then enter <loop> <shelf> <card> [NT8D02|NT8D09|NT8D14|NT8D15] at MG_CARD (for example, 4 0 5 NT8D02). To add a PRI span, enter DLOP <loop> PRI <frame> (e.g. 16 PRI ESF, never colliding with superloop numbers) and define its D-channel under TYPE ADAN -> ADAN NEW DCH <num>.',
+        code: '>ld 17\nCFN000\nREQ chg\nTYPE cequ\nDLOP        <-- Enter to skip if adding a line card\nMG_CARD 4 0 5 NT8D02\nTYPE ****',
       },
       {
         heading: 'Step 4: Load-Check an Installed Card in LD 32 (STAT & IDC)',
@@ -187,7 +187,7 @@ export const TUTORIAL_LESSONS = [
         code: '>ld 32\nNPR000\n.stat 4 0\nCARD 01 = NT8D02 ENBL\nCARD 02 = NT8D02 ENBL\nCARD 03 = NT8D09 ENBL\nCARD 04 = NT8D14 ENBL\n.idc 4 0 2\n=> NT8D02GA 06 NNTM60G3AC02 0000',
       },
     ],
-    tryIt: 'Run LD 20 -> LUC (4 0), then build Virtual Superloop V100 in LD 97 and verify it with LD 97 PRT.',
+    tryIt: 'Run LD 20 -> LUC (4 0), equip card 4 0 5 NT8D02 in LD 17 CEQU, verify with LD 32 IDC 4 0 5, then add Virtual Superloop V100 in LD 97.',
   },
   {
     id: 'card-disable-enable',

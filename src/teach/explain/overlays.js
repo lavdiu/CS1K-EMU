@@ -75,6 +75,7 @@ export const OVERLAY_DOCS = {
     commonCommands: [
       { cmd: 'REQ CHG / TYPE ADAN', desc: 'Configure TTY port classes and banners (**** saves at ADAN).' },
       { cmd: 'REQ CHG / TYPE PWD', desc: 'Review or change lockout threshold (FLTH) and login options.' },
+      { cmd: 'REQ CHG / TYPE CEQU', desc: 'Add a PRI digital loop (DLOP) or equip a physical line/trunk card via MG_CARD.' },
     ],
   },
   18: {
@@ -502,6 +503,18 @@ export const PROMPT_DOCS = {
     description: 'Selects which configuration record to print under PRT.',
     validInputs: 'ADAN, PKG, CFN, CEQU, OVLY, PARM, PWD, VAS, AHST',
     example: 'adan tty',
+  },
+  'ld17.dlop': {
+    title: 'Digital Loop (DLOP)',
+    description: 'Defines a PRI digital loop (e.g. `16 PRI ESF`) without colliding with existing superloops.',
+    validInputs: '<loop> PRI [ESF|SF] or Enter to skip',
+    example: '16 PRI ESF',
+  },
+  'ld17.mg_card': {
+    title: 'Media Gateway Card (MG_CARD, approx)',
+    description: 'Equips a physical card in an empty shelf slot (1–10) or ties hardware to a PRI loop. Card code defaults to NT8D02.',
+    validInputs: '<loop> <shelf> <card> [NT8D02|NT8D09|NT8D14|NT8D15] (or <card> [code] in Option 11C)',
+    example: '4 0 5 NT8D02',
   },
   'ld95.req': {
     title: 'LD 95 Request (REQ)',

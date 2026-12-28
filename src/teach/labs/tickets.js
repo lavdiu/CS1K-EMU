@@ -195,6 +195,45 @@ export const HELPDESK_TICKETS = [
       return { ok: true, detail: 'Card 004 0 02 and unit 02 are online and saved via EDD.' };
     },
   },
+  {
+    id: 'tkt-106',
+    ticketNumber: 'Ticket #106',
+    title: 'Analog Card Offline & Missing Caller ID Name',
+    symptom:
+      'Lobby (4100), Fax (4101), and Warehouse (4102) on analog Card 3 are all dead, and Dave Miller (DN 4204) reports his internal Caller ID name vanished from displays.',
+    hints: [
+      'Check LD 32 STAT 4 0 and LDIS 4 0: Card 3 (004 0 03) is DSBL and unit 004 0 03 02 is DSBL. Run ENLC 4 0 3 and ENLU 4 0 3 2.',
+      'Check LD 95 -> PRT -> NAME on DN 4204 (prints SCH2115). Restore with REQ: NEW -> TYPE: NAME -> CUST 0 -> DN 4204 -> NAME Dave,Miller.',
+      'Persist all repairs via LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      const card3 = draft.hardware.superloops[4]?.shelves?.[0]?.cards?.[3];
+      if (card3) card3.enabled = false;
+      const wh = draft.terminals['004 0 03 02'];
+      if (wh) wh.status = 'DSBL';
+      if (draft.customers?.[0]?.cpnd?.names) {
+        delete draft.customers[0].cpnd.names['4204'];
+      }
+    },
+    check(state, persist) {
+      const card3 = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[3];
+      const wh = state.terminals['004 0 03 02'];
+      const daveName = state.customers?.[0]?.cpnd?.names?.['4204']?.name;
+      if (!card3?.enabled) {
+        return { ok: false, detail: 'Analog Card 004 0 03 is still disabled (LD 32 -> ENLC 4 0 3).' };
+      }
+      if (!wh || wh.status === 'DSBL') {
+        return { ok: false, detail: 'Warehouse unit 004 0 03 02 is still DSBL (LD 32 -> ENLU 4 0 3 2).' };
+      }
+      if (!daveName || daveName.toLowerCase() !== 'dave,miller') {
+        return { ok: false, detail: 'DN 4204 CPND name is missing or wrong (restore "Dave,Miller" in LD 95).' };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'Card 3 and Dave,Miller restored, but still need LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Analog Card 3, unit 02, and DN 4204 Caller ID (Dave,Miller) restored and saved.' };
+    },
+  },
 ];
 
 // Keep reference to LABS so callers can check counts if needed

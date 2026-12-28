@@ -39,7 +39,7 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
     expect(TUTORIAL_LESSONS.length).toBe(22);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
-    expect(QUIZ_QUESTIONS.length).toBe(24);
+    expect(QUIZ_QUESTIONS.length).toBe(36);
     for (const q of QUIZ_QUESTIONS) {
       expect(q.options[q.answerIndex]).toBeDefined();
     }
@@ -90,9 +90,9 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
   });
 });
 
-describe('Expanded 23 Guided Labs & 5 Break-Fix Tickets', () => {
-  it('validates Phase 1 warm-up, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(23);
+describe('Expanded 28 Guided Labs & 6 Break-Fix Tickets', () => {
+  it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
+    expect(LABS.length).toBe(28);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {
@@ -100,13 +100,16 @@ describe('Expanded 23 Guided Labs & 5 Break-Fix Tickets', () => {
       expect(res.ok, lab.id).toBe(false);
     }
 
+    const persist = createPersistence({ storage: createMemoryStorage() });
     const store = createStore(seed);
+    let out = '';
     const session = createSession({
       store,
       clock: { now: () => new Date(2026, 11, 27, 12, 0, 0).getTime() },
-      write: () => {},
+      write: (t) => { out += t; },
       overlays: OVERLAYS,
       delegateLinked,
+      onEdd: (s) => persist.commitEdd(s),
       onCommand(ev) {
         study = recordStudyCommand(study, { ...ev, timeStr: '12:00' });
       },
@@ -115,32 +118,47 @@ describe('Expanded 23 Guided Labs & 5 Break-Fix Tickets', () => {
 
     // Phase 1 warm-up labs
     session.input('ld 20\rprt\rdnb\r0\r4201\r\r\r\rluvu\r3904\r\r****\r');
-    expect(LABS.find((l) => l.id === 'p1-lookup-dn')?.check(store.getState(), undefined, study).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p1-lookup-dn')?.check(store.getState(), persist, study).ok).toBe(true);
 
     session.input('ld 22\rissp\rslt\r****\r');
-    expect(LABS.find((l) => l.id === 'p1-check-licences')?.check(store.getState(), undefined, study).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p1-check-licences')?.check(store.getState(), persist, study).ok).toBe(true);
 
     session.input('ld 32\rstat\rldis 4 0\r****\r');
-    expect(LABS.find((l) => l.id === 'p1-audit-ldis')?.check(store.getState(), undefined, study).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p1-audit-ldis')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    // Phase 2 new card + disable/restore + rename + analog + clone labs
+    session.input('ld 17\rchg\rcequ\r\r4 0 5 NT8D02\r****\r');
+    session.input('ld 32\ridc 4 0 5\rdisi 4 0 2\renlc 4 0 2\r****\r');
+    expect(out).toContain('NT8D02GA');
+    expect(LABS.find((l) => l.id === 'p2-card-disable-enable')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 95\rchg\rname\r0\r\r4201\rAlice,Johnson\r\r\r\r****\r');
+    session.input('ld 11\rchg\r3904\r4 0 1 1\ryes\rdes ALICJ\r\r****\r');
+    session.input('ld 10\rnew\r500\r4 0 3 3\r4D\rBREAK\r0\r\r4105\r\r\r\r\r1\r\r3\r\r\r\r\r\rUNR DTN\r\r\r\r\r\r****\r');
+    session.input('ld 11\rcpy 1\r3904\r4 0 2 0\rCONFB\r4 0 2 3\r4213\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-clone-set')?.check(store.getState(), persist, study).ok).toBe(true);
 
     // Phase 4 & 5 labs
     session.input('ld 117\rnew zone 3 4096 BQ 1024 BQ BMG\r****\r');
-    expect(LABS.find((l) => l.id === 'p4-new-zone')?.check(store.getState()).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p4-new-zone')?.check(store.getState(), persist).ok).toBe(true);
 
     session.input('ld 97\rchg\rsupl\rV100\r****\r');
-    expect(LABS.find((l) => l.id === 'p4-virtual-supl')?.check(store.getState()).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p4-virtual-supl')?.check(store.getState(), persist).ok).toBe(true);
 
     session.input('ld 90\rnew\r0\rnet\rac1\rspn\r411\r3\ryes\r1\r\r\r****\r');
-    expect(LABS.find((l) => l.id === 'p4-esn-spn')?.check(store.getState()).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p4-esn-spn')?.check(store.getState(), persist).ok).toBe(true);
 
     session.input('ld 87\rchg\r0\rnctl\r1\r3\r****\r');
-    expect(LABS.find((l) => l.id === 'p4-nctl-frl')?.check(store.getState()).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p4-nctl-frl')?.check(store.getState(), persist).ok).toBe(true);
 
     session.input('ld 18\rchg\rssc\r0000\r\r\r0003 98005550199\r\r****\r');
-    expect(LABS.find((l) => l.id === 'p5-speed-call')?.check(store.getState()).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p5-speed-call')?.check(store.getState(), persist).ok).toBe(true);
 
-    session.input('ld 23\rnew\racd\r0\r5001\r12\r\r****\rld 57\rnew\rffc\r0\rPRK\r*75\r****\r');
-    expect(LABS.find((l) => l.id === 'p5-acd-ffc')?.check(store.getState()).ok).toBe(true);
+    session.input('ld 23\rnew\racd\r0\r5001\r12\r\r****\rld 57\rnew\rffc\r0\rPRK\r*75\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-equip-card')?.check(store.getState(), persist).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p2-rename-cpnd-des')?.check(store.getState(), persist).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p2-analog-add')?.check(store.getState(), persist).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p5-acd-ffc')?.check(store.getState(), persist).ok).toBe(true);
   });
 
   it('validates Option 11C labs and Break-Fix Helpdesk Tickets', () => {
@@ -164,7 +182,7 @@ describe('Expanded 23 Guided Labs & 5 Break-Fix Tickets', () => {
     expect(LABS.find((l) => l.id === '11c-add-set')?.check(store.getState(), persist).ok).toBe(true);
 
     // Break-Fix Tickets: setup creates failing state, which fails check()
-    expect(HELPDESK_TICKETS.length).toBe(5);
+    expect(HELPDESK_TICKETS.length).toBe(6);
     for (const tkt of HELPDESK_TICKETS) {
       const broken = createSeedState();
       tkt.setup(broken);
