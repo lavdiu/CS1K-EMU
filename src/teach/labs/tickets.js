@@ -318,6 +318,75 @@ export const HELPDESK_TICKETS = [
       return { ok: true, detail: 'Route 0 ISDN YES, NCOS 5 FRL 5, and RLI 1 FRL 1 restored.' };
     },
   },
+  {
+    id: 'tkt-109',
+    ticketNumber: 'Ticket #109',
+    title: 'New Hire’s Phone Is Dead & Caller ID Shows Previous Employee',
+    symptom:
+      'Bob Jones (extension 4202) says his desk phone has no dial tone, and whenever people look up his extension it still displays "Old,Employee" from the person who left last week. Fix both issues and save to disk.',
+    hints: [
+      'Step 1: Find Bob’s port (TN) using LD 20 -> PRT -> DNB -> CUST 0 -> DN 4202 (shows TN 004 0 01 02).',
+      'Step 2: Check LD 32 -> STAT 4 0 1 2 (it is DSBL!). Bring it online with ENLU 4 0 1 2.',
+      'Step 3: Rename DN 4202 in LD 95 (REQ: CHG -> TYPE: NAME -> CUST 0 -> Enter -> DN 4202 -> NAME Bob,Jones -> Enter x3 -> ****), then save with LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      const bob = draft.terminals['004 0 01 02'];
+      if (bob) bob.status = 'DSBL';
+      if (draft.customers?.[0]?.cpnd?.names) {
+        draft.customers[0].cpnd.names['4202'] = { name: 'Old,Employee', xpln: 12, fmt: 'FIRST,LAST' };
+      }
+    },
+    check(state, persist) {
+      const bob = state.terminals['004 0 01 02'];
+      if (!bob || bob.status === 'DSBL') {
+        return { ok: false, detail: 'Bob’s port 004 0 01 02 is still disabled (LD 32 -> ENLU 4 0 1 2).' };
+      }
+      const name = state.customers?.[0]?.cpnd?.names?.['4202']?.name || '';
+      if (name.toLowerCase() !== 'bob,jones') {
+        return { ok: false, detail: `DN 4202 Caller ID is still "${name}"; change to "Bob,Jones" in LD 95.` };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'Phone enabled and Caller ID fixed — run LD 43 -> EDD to save permanently.' };
+      }
+      return { ok: true, detail: 'Bob’s port 004 0 01 02 is IDLE, Caller ID is "Bob,Jones", and EDD is saved.' };
+    },
+  },
+  {
+    id: 'tkt-110',
+    ticketNumber: 'Ticket #110',
+    title: 'Conference Room Speakerphone & Reception Speed-Dial Missing',
+    symptom:
+      'Staff in Conference Room A (extension 4210, port 004 0 02 00, M3904) say the Handsfree speakerphone button stopped working and their one-touch Autodial button for Reception (4200) disappeared. Restore both and save.',
+    hints: [
+      'Check 004 0 02 00 in LD 20 -> PRT -> TNB: notice CLS shows HFD (Handsfree Denied) instead of HFA.',
+      'Open LD 11 -> REQ: CHG -> TYPE: 3904 -> TN 4 0 2 0 -> ECHG YES.',
+      'Run ITEM CLS HFA and ITEM KEY 2 ADL 4 4200, press Enter to save ITEM, **** to exit, then LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      const conf = draft.terminals['004 0 02 00'];
+      if (conf) {
+        for (const [k, v] of Object.entries(conf.cls || {})) {
+          if (v === 'HFA') conf.cls[k] = 'HFD';
+        }
+        delete conf.keys[2];
+      }
+    },
+    check(state, persist) {
+      const conf = state.terminals['004 0 02 00'];
+      if (!conf) return { ok: false, detail: 'Conference Room A (004 0 02 00) is missing.' };
+      if (!hasCls(conf, 'HFA')) {
+        return { ok: false, detail: '004 0 02 00 still has HFD (Handsfree Denied); set CLS HFA in LD 11 ECHG.' };
+      }
+      const hasAdl = Object.values(conf.keys || {}).some((k) => k?.feat === 'ADL' && k?.target === '4200');
+      if (!hasAdl) {
+        return { ok: false, detail: '004 0 02 00 is missing an Autodial key to 4200 (e.g. ITEM KEY 2 ADL 4 4200).' };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'Handsfree and Autodial restored — run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Conference Room A has Handsfree (HFA) and Reception Autodial (ADL 4200) saved.' };
+    },
+  },
 ];
 
 // Keep reference to LABS so callers can check counts if needed

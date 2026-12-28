@@ -6,11 +6,12 @@ import {
   OVERLAY_DOCS,
   resolvePromptDoc,
 } from '../teach/explain/overlays.js';
+import { COMMAND_DECODER, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const SESSION_PHASE_HINTS = {
   IDLE: {
     title: 'Idle TTY Port',
-    description: 'Press Enter to print the TTY header and OVL111 status, then type LOGI ADMIN1 (default password 0000).',
+    description: 'Press Enter to wake the terminal (prints TTY header and OVL111 status), then type LOGI ADMIN1 and password 0000.',
     validInputs: 'Enter | LOGI <name>',
     example: 'logi admin1',
   },
@@ -22,7 +23,7 @@ const SESSION_PHASE_HINTS = {
   },
   PASSWORD: {
     title: 'Password Prompt (PASS?)',
-    description: 'Blind password entry (characters are not echoed). Default password is 0000. Three failures trigger OVL400 lockout.',
+    description: 'Blind password entry (characters stay hidden as you type). Default lab password is 0000. Three failures lock the port (OVL400).',
     validInputs: 'Account password',
     example: '0000',
   },
@@ -33,22 +34,22 @@ const SESSION_PHASE_HINTS = {
     example: '',
   },
   LOADER: {
-    title: 'Loader Prompt (>)',
-    description: 'Type LD <num> to enter an overlay, WHO for active ports, ERR <code> to look up a code, or LOGO to log out.',
+    title: 'Loader Prompt (>) — Home Screen',
+    description: 'Type LD <num> to open a numbered tool (e.g. LD 20 to look up phones, LD 11 to edit phones), WHO for active ports, ERR <code> to decode an error, or LOGO to log out.',
     validInputs: 'LD <num>, WHO, ERR <code>, LOGO',
     example: 'ld 20',
   },
   OVERLAY: {
     title: 'Inside Overlay',
-    description: 'Use **** to abort to >, ** to restart at REQ, * to repeat the prompt, ? at colon prompts, and ! for a loader shell-out.',
+    description: 'Safety keys: **** exits back to >, ** restarts at REQ, * repeats the prompt, ? lists choices at colon prompts, and ! shells out for ERR <code>.',
     validInputs: 'Overlay input, ?, *, **, ****, !',
     example: '?',
   },
 };
 
 /**
- * Explain tab: active overlay, prompt guide, fidelity badge, last error,
- * recent unsolicited events, searchable CLS/KEY glossaries, and Session Study Log.
+ * Explain tab: active overlay with plain-English summary, prompt guide, fidelity badge,
+ * last error, unsolicited events, searchable Lingo/CLS/KEY glossary, and Session Study Log.
  * @param {{
  *   sessionState: any,
  *   pbxState: any,
@@ -68,7 +69,7 @@ export function Explain({
 }) {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [glossaryFilter, setGlossaryFilter] = useState('');
-  const [glossaryTab, setGlossaryTab] = useState(/** @type {'all' | 'cls' | 'key'} */ ('all'));
+  const [glossaryTab, setGlossaryTab] = useState(/** @type {'all' | 'lingo' | 'cls' | 'key'} */ ('all'));
   const [studyOpen, setStudyOpen] = useState(false);
 
   const overlay = sessionState?.overlay;
@@ -84,6 +85,23 @@ export function Explain({
   const q = glossaryFilter.trim().toLowerCase();
   const isSearching = q.length > 0;
   const showGlossaryBody = glossaryOpen || isSearching;
+
+  const filteredLingo = PBX_LINGO.filter(
+    (item) =>
+      !q ||
+      item.term.toLowerCase().includes(q) ||
+      item.standsFor.toLowerCase().includes(q) ||
+      item.plainEnglish.toLowerCase().includes(q) ||
+      item.analogy.toLowerCase().includes(q),
+  );
+
+  const filteredCommands = COMMAND_DECODER.filter(
+    (item) =>
+      !q ||
+      item.cmd.toLowerCase().includes(q) ||
+      item.breaksDownAs.toLowerCase().includes(q) ||
+      item.plainEnglish.toLowerCase().includes(q),
+  );
 
   const filteredCls = CLS_GLOSSARY.filter(
     (item) =>
@@ -113,6 +131,11 @@ export function Explain({
             </span>
             {isApprox && <span className="pill approx">Approximated</span>}
           </div>
+          {overlayDoc?.plainEnglish && (
+            <div className="plain-english-box">
+              <strong>In plain English:</strong> {overlayDoc.plainEnglish}
+            </div>
+          )}
           <div className="explain-text">
             {overlayDoc ? overlayDoc.summary : `Active overlay ${overlay.name} (${overlay.mode} mode).`}
           </div>
@@ -243,7 +266,7 @@ export function Explain({
 
       <div className="card">
         <div className="card-header">
-          <span className="card-title">CLS &amp; KEY Glossary</span>
+          <span className="card-title">Lingo, CLS &amp; KEY Glossary</span>
           <button
             type="button"
             className="btn btn-xs"
@@ -256,7 +279,7 @@ export function Explain({
         <input
           type="search"
           className="input-search"
-          placeholder="Search CLS or KEY (e.g. MWA, DNDA, MWK, NUL)..."
+          placeholder="Search any lingo, command, CLS, or KEY (e.g. TN, MARP, LUVU, MWA, NUL)..."
           value={glossaryFilter}
           onInput={(e) => setGlossaryFilter(e.currentTarget.value)}
         />
@@ -269,7 +292,14 @@ export function Explain({
                 className={`subtab ${glossaryTab === 'all' ? 'active' : ''}`}
                 onClick={() => setGlossaryTab('all')}
               >
-                All ({filteredCls.length + filteredKeys.length})
+                All ({filteredLingo.length + filteredCommands.length + filteredCls.length + filteredKeys.length})
+              </button>
+              <button
+                type="button"
+                className={`subtab ${glossaryTab === 'lingo' ? 'active' : ''}`}
+                onClick={() => setGlossaryTab('lingo')}
+              >
+                Lingo ({filteredLingo.length + filteredCommands.length})
               </button>
               <button
                 type="button"
@@ -288,6 +318,30 @@ export function Explain({
             </div>
 
             <div className="glossary-list">
+              {(glossaryTab === 'all' || glossaryTab === 'lingo') &&
+                filteredLingo.map((item) => (
+                  <div key={`lng-${item.id}`} className="glossary-item">
+                    <div className="glossary-head">
+                      <span className="code-inline">{item.term}</span>
+                      <span className="glossary-title">{item.standsFor}</span>
+                    </div>
+                    <div className="glossary-desc">{item.plainEnglish}</div>
+                    <div className="glossary-syntax">Analogy: {item.analogy}</div>
+                  </div>
+                ))}
+
+              {(glossaryTab === 'all' || glossaryTab === 'lingo') &&
+                filteredCommands.map((item) => (
+                  <div key={`cmd-${item.id}`} className="glossary-item">
+                    <div className="glossary-head">
+                      <span className="code-inline">{item.cmd}</span>
+                      <span className="glossary-opp">{item.overlay}</span>
+                    </div>
+                    <div className="glossary-syntax">{item.breaksDownAs}</div>
+                    <div className="glossary-desc">{item.plainEnglish}</div>
+                  </div>
+                ))}
+
               {(glossaryTab === 'all' || glossaryTab === 'cls') &&
                 filteredCls.map((item) => (
                   <div key={`cls-${item.code}`} className="glossary-item">
@@ -312,8 +366,11 @@ export function Explain({
                   </div>
                 ))}
 
-              {filteredCls.length === 0 && filteredKeys.length === 0 && (
-                <div className="muted-text">No mnemonics match &ldquo;{glossaryFilter}&rdquo;.</div>
+              {filteredLingo.length === 0 &&
+                filteredCommands.length === 0 &&
+                filteredCls.length === 0 &&
+                filteredKeys.length === 0 && (
+                <div className="muted-text">No terms or mnemonics match &ldquo;{glossaryFilter}&rdquo;.</div>
               )}
             </div>
           </>

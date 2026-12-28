@@ -6,7 +6,7 @@
  *
  * @typedef {Object} QuizQuestion
  * @property {string} id
- * @property {'overlays' | 'errors' | 'cls-keys' | 'scenarios'} category
+ * @property {'lingo' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios'} category
  * @property {string} question
  * @property {string[]} options
  * @property {number} answerIndex
@@ -15,6 +15,164 @@
 
 /** @type {QuizQuestion[]} */
 export const QUIZ_QUESTIONS = [
+  // ── Plain-English Lingo & Concepts (Non-PBX Friendly) ──
+  {
+    id: 'lng-1',
+    category: 'lingo',
+    question: 'In plain English, what is the difference between a TN (Terminal Number) and a DN (Directory Number)?',
+    options: [
+      'TN is the phone’s hardware/virtual port address ("wall jack"); DN is the extension number people dial',
+      'TN is the user’s Caller ID name; DN is the phone brand',
+      'TN is only for outside calls; DN is only for voicemail',
+      'They are two names for the exact same number',
+    ],
+    answerIndex: 0,
+    explanation: 'Think of TN (e.g. 004 0 01 01) like an apartment address and DN (e.g. 4201) like the person’s phone number.',
+  },
+  {
+    id: 'lng-2',
+    category: 'lingo',
+    question: 'What is the everyday IT equivalent of running LD 43 -> EDD after editing phones?',
+    options: [
+      'Restarting the PBX',
+      'Pressing Ctrl+S to save changes from temporary RAM to permanent disk',
+      'Deleting old voicemail recordings',
+      'Clearing a login lockout',
+    ],
+    answerIndex: 1,
+    explanation: 'Phone edits work immediately in temporary RAM, but vanish on a reboot unless you save them to disk with LD 43 -> EDD ("Equipment Data Dump").',
+  },
+  {
+    id: 'lng-3',
+    category: 'lingo',
+    question: 'When two phones share the same extension (like Reception 4200), what does MARP mean in plain English?',
+    options: [
+      'Maximum Allowed Ringing Phones',
+      'The single "primary owner" phone whose voicemail and forwarding rules win when nobody answers',
+      'A backup power module in the cabinet',
+      'The phone company’s outside trunk number',
+    ],
+    answerIndex: 1,
+    explanation: 'MARP (Multiple Appearance Redirection Prime) designates the ONE primary desk for a shared extension so missed calls follow its FDN/HUNT rules.',
+  },
+  {
+    id: 'lng-4',
+    category: 'lingo',
+    question: 'On a phone-company PRI (T1) line, how do B-channels and the D-channel divide the work?',
+    options: [
+      'B-channels (01–23) carry voice calls; the D-channel (ch 24) is the "air-traffic controller" carrying call setup signaling',
+      'B-channels are for analog fax machines; the D-channel is for voicemail only',
+      'B-channels are backup lines; the D-channel carries all voice audio',
+      'B-channels are internal extensions; the D-channel is for IP phones',
+    ],
+    answerIndex: 0,
+    explanation: 'A T1 PRI has 23 Bearer (voice) channels and 1 Data/signaling D-channel. Without the D-channel up (LD 96), none of the 23 voice channels can place calls.',
+  },
+  {
+    id: 'lng-5',
+    category: 'lingo',
+    question: 'In LD 20, when should you print a DNB vs. a TNB?',
+    options: [
+      'Use DNB when you know an extension number (4201) and need its port; use TNB to see every setting and button on a specific port',
+      'DNB is for digital phones; TNB is for analog phones',
+      'DNB deletes a phone; TNB tests a phone',
+      'They both print the exact same report',
+    ],
+    answerIndex: 0,
+    explanation: 'DNB (Directory Number Block) maps extension -> port(s), while TNB (Terminal Number Block) prints the complete settings blueprint of one port.',
+  },
+  {
+    id: 'lng-6',
+    category: 'lingo',
+    question: 'Why do technicians answer YES at ECHG when editing an existing phone in LD 11?',
+    options: [
+      'It enables Ethernet on the phone',
+      'Easy Change skips 30+ prompts and jumps straight to an ITEM prompt so you edit just 1 or 2 settings',
+      'It automatically runs LD 43 EDD for you',
+      'It converts a digital phone into an IP phone',
+    ],
+    answerIndex: 1,
+    explanation: 'ECHG YES ("Easy Change") is like Find & Replace — edit just the field you want at ITEM (e.g. ITEM CLS HFA) and press Enter to save.',
+  },
+  {
+    id: 'lng-7',
+    category: 'lingo',
+    question: 'In plain English, what do NCOS and FRL control together?',
+    options: [
+      'Phone ringtone volume and screen brightness',
+      'Calling permissions — NCOS is the phone’s badge group and FRL (0–7) is its clearance level to reach expensive/long-distance routes',
+      'Which physical card slot a phone plugs into',
+      'How many characters fit in Caller ID',
+    ],
+    answerIndex: 1,
+    explanation: 'LD 87 maps each phone’s NCOS to a Facility Restriction Level (FRL 0–7); a phone can only use routes whose minimum FRL is at or below its own.',
+  },
+  {
+    id: 'lng-8',
+    category: 'lingo',
+    question: 'What does the cryptic command LUVU stand for in LD 20?',
+    options: [
+      'List Unused Voice Units — shows empty phone ports ready for a new desk phone',
+      'Load User Voicemail Unit',
+      'Lock Unregistered Virtual Users',
+      'Link Universal Voice Uplinks',
+    ],
+    answerIndex: 0,
+    explanation: 'LUVU = List Unused Voice Units. Run it before adding a new phone to find a free port of the right type.',
+  },
+  {
+    id: 'lng-9',
+    category: 'lingo',
+    question: 'A user says "my desk phone screen is frozen." What LD 32 pair power-cycles/reboots just their phone port?',
+    options: [
+      'DISC then ENLC',
+      'DISU <tn> (disable unit) followed by ENLU <tn> (enable unit)',
+      'OUT then NEW',
+      'EDD then DAT',
+    ],
+    answerIndex: 1,
+    explanation: 'DISU turns off that single phone port and ENLU brings it back online — the quickest way to bounce a frozen handset without affecting anyone else on the card.',
+  },
+  {
+    id: 'lng-10',
+    category: 'lingo',
+    question: 'When putting a manager’s extension on an assistant’s Key 01, why would you pick SCN instead of SCR?',
+    options: [
+      'SCN makes the button flash silently without ringing out loud on the assistant’s desk',
+      'SCN allows unlimited voicemail boxes',
+      'SCR only works on analog phones',
+      'SCN automatically moves MARP to the assistant',
+    ],
+    answerIndex: 0,
+    explanation: 'R = Ringing (SCR/MCR) and N = Non-ringing (SCN/MCN). Use SCN (and answer MARP NO) so the assistant can see and answer calls quietly without taking over the manager’s voicemail.',
+  },
+  {
+    id: 'lng-11',
+    category: 'lingo',
+    question: 'You want to swap two employees’ wired digital phones (Bob on 4 0 1 2 and Carol on 4 0 1 3) without touching any cables. Why does it take 3 MOV commands?',
+    options: [
+      'MOV refuses to overwrite an occupied port (SCH0127), so you park one phone on a free temp port first, move the second, then move the first from temp',
+      'Each MOV only moves one digit of the extension',
+      'You have to move the Caller ID separately with MOV',
+      'MOV always requires running twice to confirm',
+    ],
+    answerIndex: 0,
+    explanation: 'Just like swapping two variables in code using a temp variable: Carol -> Temp, Bob -> Carol’s old port, Carol (Temp) -> Bob’s old port.',
+  },
+  {
+    id: 'lng-12',
+    category: 'lingo',
+    question: 'The console prints TIM001 10:00 and later AUD000 on its own. Should you page the on-call engineer?',
+    options: [
+      'Yes — both indicate a critical CPU crash',
+      'No — TIM001 is just an hourly clock stamp and AUD000 is a clean routine self-check (unlike DTA021 or XMI001)',
+      'Yes — it means someone locked out TTY 00',
+      'Yes — all phones have been erased',
+    ],
+    answerIndex: 1,
+    explanation: 'TIM001 (hourly timestamp) and AUD000 (clean audit) are normal heartbeat logs. Real trouble alarms to act on include DTA021 (PRI line down) and XMI001 (card polling failure).',
+  },
+
   // ── Overlays ──
   {
     id: 'ovl-1',

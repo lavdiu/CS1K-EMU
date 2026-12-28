@@ -6,7 +6,7 @@
  */
 
 /**
- * @typedef {'basics' | 'cards' | 'lines' | 'maintenance' | 'trunks-esn' | 'features-ip'} LessonCategory
+ * @typedef {'start-here' | 'basics' | 'cards' | 'lines' | 'maintenance' | 'trunks-esn' | 'features-ip'} LessonCategory
  *
  * @typedef {Object} TutorialLesson
  * @property {string} id
@@ -31,6 +31,7 @@
 
 export const LESSON_TRACKS = [
   { id: 'all', label: 'All' },
+  { id: 'start-here', label: 'Start Here (101)' },
   { id: 'basics', label: 'Basics' },
   { id: 'cards', label: 'Cards & Loops' },
   { id: 'lines', label: 'Phone Lines & Names' },
@@ -81,6 +82,87 @@ export const SET_KEY_MATRIX = [
 
 /** @type {TutorialLesson[]} */
 export const TUTORIAL_LESSONS = [
+  // ── Track 0: Start Here (Plain-English 101 for Non-PBX Folk) ───────────────
+  {
+    id: 'pbx-101-non-tech',
+    category: 'start-here',
+    level: 'Start Here · 101',
+    title: 'PBX 101: Plain-English Crash Course for Non-PBX Folk',
+    summary: 'Never touched a phone switch before? Learn what a PBX does, why commands look so cryptic, and the 5 mental models that make the whole system click.',
+    sections: [
+      {
+        heading: '1. What Is a PBX? (No Telecom Degree Required)',
+        body: 'A PBX ("Private Branch Exchange") is simply your company’s private phone router. Instead of paying the phone company for 100 separate phone lines, the office plugs all desk phones into the PBX, and the PBX shares a bundle of outside phone lines ("trunks") with everyone. The CS 1000 is Nortel/Avaya’s classic enterprise PBX.',
+      },
+      {
+        heading: '2. Overlays (LD xx) Are Just Numbered Mini-Apps',
+        body: 'When you log in and see a bare > prompt, you are on the home screen. Instead of clicking icons, you open numbered mini-programs by typing LD ("Load") plus a number: LD 20 = Look up phones (read-only, super safe!), LD 11 = Edit desk phones, LD 95 = Change Caller ID names, LD 32 = Reboot/check broken phones, and LD 43 = Save to disk. Typing **** from anywhere acts like pressing the Home button and brings you back to >.',
+        code: '>ld 20      <-- Open the "Look Up Phones" app (read-only)\n>ld 11      <-- Open the "Edit Desk Phones" app\n>ld 95      <-- Open the "Change Caller ID Name" app\n>ld 32      <-- Open the "Hardware Status / Reset Phone" app\n>ld 43      <-- Open the "Save to Disk (EDD)" app\n****        <-- Exit ANY app back to > without saving half-finished edits',
+      },
+      {
+        heading: '3. The #1 Concept: Wall Port (TN) vs. Extension (DN)',
+        body: 'Newcomers almost always mix up TN and DN at first. Think of a TN (Terminal Number, like 004 0 01 01) as a physical apartment address ("Building 4, Floor 0, Hall 1, Desk 1") — it identifies the port the phone plugs into. Think of a DN (Directory Number, like 4201) as the phone number of the person living there. That is why every helpdesk call starts in LD 20: the caller tells you their extension (DN), and you look up their port address (TN)!',
+      },
+      {
+        heading: '4. Editing Is Temporary Until You Hit Save (LD 43 -> EDD)',
+        body: 'Every edit you make in LD 10, LD 11, or LD 95 starts working right away in temporary RAM, but it is NOT written to permanent disk until you load LD 43 and run EDD ("Equipment Data Dump"). Think of EDD as pressing Ctrl+S — if the switch reboots before EDD, unsaved edits disappear. Watch the amber badge in the top toolbar to see if you have unsaved edits.',
+      },
+      {
+        heading: '5. Your 5-Command Safe Survival Kit',
+        body: 'You cannot break anything with read-only lookups! Remember these five lifelines: (1) LOGI ADMIN1 + 0000 to sign in, (2) ? at any prompt ending in a colon (REQ:, TYPE:) to list valid choices, (3) ** to restart a question if you mistyped, (4) **** to bail out safely to >, and (5) ! followed by ERR <code> whenever a mysterious error code pops up.',
+      },
+    ],
+    tryIt: 'Open the Lingo tab to browse everyday analogies, or run Walkthrough #17 ("Beginner Tour") step-by-step with zero risk.',
+  },
+  {
+    id: 'reading-tnb-dnb',
+    category: 'start-here',
+    level: 'Start Here · 101',
+    title: 'Reading a Phone Printout (DNB & TNB) Line by Line',
+    summary: 'Turn that intimidating wall of abbreviations from LD 20 PRT DNB and PRT TNB into plain English so you know exactly what to look for.',
+    sections: [
+      {
+        heading: 'Step 1: Find the Port From an Extension (PRT -> DNB)',
+        body: 'Users call IT saying "My extension 4201 isn’t working," never "My Terminal Number is 004 0 01 01." In LD 20, run PRT -> DNB (Directory Number Block) for 4201. In plain English, DNB tells you: the Caller ID name (Alice,Smith), the exact port address (TN 004 0 01 01), which button holds it (KEY 00), whether this phone is the primary owner (MARP), and the phone model in parentheses (3904).',
+        code: 'DN   4201                             <-- Extension number\n     CPND\n       NAME Alice,Smith               <-- Caller ID name shown on screens\nTYPE SL1\nTN   004 0 01 01  KEY 00 H MARP  DES ALICE\n     (3904 )                          <-- Port address, button 00, primary owner, model',
+      },
+      {
+        heading: 'Step 2: Read the Full Phone Blueprint (PRT -> TNB)',
+        body: 'Once you know the TN (004 0 01 01), run LD 20 -> PRT -> TNB (Terminal Number Block). Even though it prints 40+ lines, you only need to look at 7 key things 95% of the time: DES (6-letter tech nickname), TYPE (phone model), FDN & HUNT (where unanswered or busy calls go — usually voicemail 5555), NCOS (calling permission level for outside/long-distance calls), CLS (the big grid of on/off feature switches like HFA = speakerphone and MWA = voicemail light), and KEY 00..31 (every programmed button on the phone).',
+        code: 'DES  ALICE             <-- Short 6-char technician label on the port\nTN   004 0 01 01       <-- Loop 4, Shelf 0, Card 1, Unit 1\nTYPE 3904              <-- Model M3904 digital desk phone\nFDN  5555              <-- Ring-no-answer forwards to voicemail 5555\nNCOS 7                 <-- High calling clearance (can dial long distance)\nCLS  UNR ... HFA ... MWA ...  <-- Unrestricted, Handsfree ON, Voicemail lamp ON\nHUNT 5555              <-- Busy calls forward to voicemail 5555\nKEY  00 SCR 4201 0     MARP   <-- Button 00: primary ringing line 4201\n     16 MWK 5555              <-- Soft-key 16: one-touch voicemail button',
+      },
+      {
+        heading: 'Don’t Be Scared of the Giant CLS Block!',
+        body: 'You will see 70–90 three- and four-letter codes under CLS (UNR, FBD, WTA, HFA, MWA, etc.). You NEVER have to memorize all 90! Every switch is just an Allowed/Denied pair sitting in a fixed slot. In day-to-day helpdesk work, you mainly check ~6 of them: UNR vs TLD (outside calling), HFA vs HFD (speakerphone), MWA vs MWD (voicemail lamp), FNA & HTA (voicemail forwarding), and PUA (call pickup). Use the Explain tab’s glossary to search any code you see.',
+      },
+    ],
+    tryIt: 'Load LD 20, run PRT -> DNB for 4201, then run PRT -> TNB for 4 0 1 1 and spot DES, FDN, HUNT, HFA, MWA, and KEY 00.',
+  },
+  {
+    id: 'error-alarm-decoder',
+    category: 'start-here',
+    level: 'Start Here · 101',
+    title: 'Don’t Panic: Error Codes & Console Alarms in Plain English',
+    summary: 'Learn what OVL, SCH, NPR, and PRI error prefixes mean, how to look up any code without leaving your screen, and which console alerts are harmless.',
+    sections: [
+      {
+        heading: 'The 4 Error Code Prefixes (Instant Translation)',
+        body: 'The CS 1000 rarely prints a friendly sentence when something goes wrong — it prints a short code like SCH0127 or PRI010. Just look at the first 3 letters: OVL = login or loader issue (wrong password, unknown LD number); SCH = typing or configuration rule mistake (port already taken, invalid button, missing field); NPR = physical port/card maintenance issue (unplugged phone, wrong command on a virtual IP phone); PRI = phone-company digital T1 trunk issue (trying to disable a PRI while its D-channel is still on).',
+        code: 'OVL428   -> Wrong username/password (3 strikes locks port with OVL400)\nSCH0127  -> That wall port (TN) already has a phone on it\nSCH0128  -> That wall port (TN) is empty (nothing programmed there)\nSCH0362  -> Typo on a KEY (did you type NULL instead of NUL?)\nNPR301   -> That loop is a PRI trunk — use LD 60 instead of LD 32\nPRI010   -> Turn off the D-channel in LD 96 before disabling the PRI in LD 60',
+      },
+      {
+        heading: 'Look Up Any Error Without Losing Your Place (! then ERR)',
+        body: 'Suppose you are halfway through building a phone in LD 11 and see SCH1550. Do NOT abort with ****! Just type a single exclamation mark ! and press Enter. The switch drops you to a temporary > prompt, where you type ERR SCH1550. It prints the explanation ("Zone not configured — configure it in LD 117") and returns you right back to your exact prompt!',
+        code: 'ZONE 9\nSCH1550\nZONE !\n>err sch1550\nSCH1550  ZONE NOT CONFIGURED (CONFIGURE IN LD 117)\nZONE 1',
+      },
+      {
+        heading: 'Live Console Messages: Harmless Heartbeats vs. Real Outages',
+        body: 'A real PBX terminal occasionally prints messages on its own ("unsolicited messages"). Do not panic when you see TIM001 (just the hourly clock stamp) or AUD000 (just a clean background self-check). The ones that DO mean trouble are DTA021 (the phone-company PRI line went down) and XMI001 (a physical line card stopped responding and needs checking in LD 32).',
+      },
+    ],
+    tryIt: 'Inside LD 20, type ! then press Enter, type err sch0127 to decode an error mid-session, then check the Last Message card in Explain.',
+  },
+
   // ── Track 1: Basics ────────────────────────────────────────────────────────
   {
     id: 'tty-basics',
@@ -754,6 +836,76 @@ export const TUTORIAL_LESSONS = [
     ],
     tryIt: 'Inspect Customer 0 gates in LD 21 PRT CDB, update FTR_DATA/TIM_DATA in LD 15, and review TGAR/TARG on Route 0 in LD 21 PRT RDB.',
   },
+  {
+    id: 'phone-reset-desk-swap',
+    category: 'lines',
+    level: 'Lesson 28 · Phone Lines & Names',
+    title: 'Helpdesk Classics: Resetting a Frozen Phone & The 3-Step Desk Swap',
+    summary: 'Handle the two most frequent real-world office phone tickets: power-cycling a frozen desk set (DISU/ENLU) and swapping two employees’ desks without touching patch cables.',
+    sections: [
+      {
+        heading: 'Ticket #1: "My Desk Phone Is Frozen / Has No Dial Tone"',
+        body: 'Just like restarting a frozen computer, bouncing a phone port in LD 32 clears stuck display states and resets the handset without walking to the wiring closet. First look up the caller’s extension (DN) in LD 20 -> PRT -> DNB to get their TN. Next load LD 32, check STAT <tn> (maybe it was already DSBL!), run DISU <tn> to turn the port off, wait a moment, then run ENLU <tn> to bring it back to IDLE.',
+        code: '>ld 20 -> prt -> dnb -> 0 -> 4204   (finds TN 004 0 01 04)\n>ld 32\n.stat 4 0 1 4\n.disu 4 0 1 4       <-- Turns off / resets the port\n.enlu 4 0 1 4       <-- Powers the port back on\n.stat 4 0 1 4       <-- Confirm IDLE',
+      },
+      {
+        heading: 'Ticket #2: Swapping Two Offices Without Rewiring (The 3-Step MOV)',
+        body: 'Suppose Bob (TN 004 0 01 02, DN 4202) and Carol (TN 004 0 01 03, DN 4203) trade offices. You CANNOT run MOV from Bob straight onto Carol’s port — the PBX blocks you with SCH0127 because Carol is sitting there! Instead, use any empty port on a digital card (like 004 0 01 07) as a temporary parking spot: (1) MOV Carol -> 4 0 1 7, (2) MOV Bob -> 4 0 1 3, (3) MOV Carol from 4 0 1 7 -> 4 0 1 2. Then save with LD 43 -> EDD!',
+        code: '>ld 11\nREQ: mov -> TYPE: 3904 -> TN 4 0 1 3 -> TOTN 4 0 1 7   (Carol -> temp)\nREQ: mov -> TYPE: 3904 -> TN 4 0 1 2 -> TOTN 4 0 1 3   (Bob -> Carol’s desk)\nREQ: mov -> TYPE: 3904 -> TN 4 0 1 7 -> TOTN 4 0 1 2   (Carol -> Bob’s desk)\nREQ: **** -> ld 43 -> edd',
+      },
+      {
+        heading: 'Remember: MOV Is Only for Physical Wired Sets',
+        body: 'Physical digital phones (2616/3904) and analog sets (500) are tied to wall jacks, which is why MOV shifts them between ports. IP phones (1120/1140/2004) follow their Ethernet/network registration instead and reject MOV with SCH1967 — just unplug an IP phone and plug it in at the new desk!',
+      },
+    ],
+    tryIt: 'Run Walkthrough #18 (bounce Dave’s phone) or Walkthrough #19 / Lab 34 to practice the 3-step Bob/Carol desk swap.',
+  },
+  {
+    id: 'new-hire-offboard-playbook',
+    category: 'lines',
+    level: 'Lesson 29 · Phone Lines & Names',
+    title: 'End-to-End Playbook: New Hire Onboarding & Employee Offboarding',
+    summary: 'Follow a plain-English checklist from start to finish whenever HR asks you to set up a new employee’s phone or cleanly remove a departing employee’s extension.',
+    sections: [
+      {
+        heading: 'New Hire Onboarding Checklist (5 Safe Steps)',
+        body: '(1) Check remaining licences in LD 22 -> SLT. (2) Find a free port in LD 20 -> LUVU (for their phone model) and a free extension in LD 20 -> PRT -> LUDN. (3) Build the phone in LD 11 -> REQ: NEW (or LD 10 for analog), giving it a 6-char DES, voicemail forwarding (FDN 5555, HUNT 5555, CLS MWA FNA HTA), KEY 00 SCR <dn> + inline CPND NEW ("First,Last"), and KEY 16 MWK 5555. (4) Verify the port is IDLE in LD 32 -> STAT. (5) Hit Save with LD 43 -> EDD!',
+      },
+      {
+        heading: 'Employee Offboarding Checklist (Leave Zero Orphans)',
+        body: 'When someone leaves the company, deleting only the phone leaves their old Caller ID name sitting in LD 95! Follow four tidy steps: (1) Print their current phone in LD 20 -> PRT -> DNB and PRT -> TNB so you have a record in case they return. (2) Delete the station port in LD 11 -> REQ: OUT (or LD 10 -> OUT for analog). (3) Remove their Caller ID name in LD 95 -> REQ: OUT -> TYPE: NAME -> DN <ext>. (4) Run LD 43 -> EDD so the reclaimed licence and DN stay freed after a reboot.',
+        code: '>ld 20 -> prt -> dnb -> 0 -> 4205     (confirm TN 004 0 01 05, TYPE 2616)\n>ld 11 -> out -> 2616 -> 4 0 1 5      (delete the desk phone)\n>ld 95 -> out -> name -> 0 -> [Enter] -> 4205  (remove old Caller ID)\n>ld 43 -> edd                         (save to disk)',
+      },
+      {
+        heading: 'Tip: Reassigning an Existing Desk to a New Hire',
+        body: 'If the new employee is sitting at the exact same desk and keeping the same extension, you do NOT need to delete and rebuild the phone! Just rename Caller ID in LD 95 (REQ: CHG -> TYPE: NAME) and update the 6-char DES tag in LD 11 (ECHG YES -> ITEM DES <NEW>), then run LD 43 -> EDD.',
+      },
+    ],
+    tryIt: 'Complete Lab 36 to practice a full employee offboarding (LD 11 OUT + LD 95 OUT NAME + LD 43 EDD).',
+  },
+  {
+    id: 'exec-assistant-shared-lines',
+    category: 'lines',
+    level: 'Lesson 30 · Phone Lines & Names',
+    title: 'Shared Lines, Executive-Assistant Coverage & One-Button Speed Dials',
+    summary: 'Learn how to put a manager’s extension on an assistant’s phone without breaking voicemail (MARP), make it flash silently (SCN), and add one-touch Autodial (ADL) buttons.',
+    sections: [
+      {
+        heading: 'Putting a Manager’s Line on an Assistant’s Phone (SCR vs. SCN)',
+        body: 'To let Bob answer calls for Alice (DN 4201) from his own desk, add Alice’s extension to an open button on Bob’s phone using LD 11 -> REQ: CHG -> ECHG YES. Use SCR ("Single-Call Ringing") if Bob’s phone should ring out loud whenever Alice gets a call, or SCN ("Single-Call Non-Ringing") if the button should just flash quietly so Bob can pick up when Alice is away.',
+        code: '>ld 11 -> chg -> 3904 -> 4 0 1 2 -> ECHG yes\nITEM key 1 scn 4201\nMARP on TN 004 0 01 01\nMARP no              <-- IMPORTANT: keep MARP on Alice’s desk!',
+      },
+      {
+        heading: 'Why You MUST Answer "MARP NO" on the Assistant’s Phone',
+        body: 'When the PBX sees that DN 4201 already exists on Alice’s desk, it asks MARP — meaning "Should THIS new button become the primary owner that controls voicemail and forwarding?" Always answer NO (or press Enter) on an assistant’s phone so missed calls keep following Alice’s voicemail rules. If someone accidentally answers YES, check LD 20 -> PRT -> DNB 4201 to see who holds MARP and move it back.',
+      },
+      {
+        heading: 'Adding One-Button Speed Dials (ADL) & Call Park (PRK)',
+        body: 'Assistants and receptionists love one-touch helper buttons: ITEM KEY 2 ADL 4 4200 creates an Autodial button (max 4 digits, dials Reception 4200 with one press — use 16 for full outside numbers like 95551212). Pair it with Transfer (TRN, soft-key 17) and Call Park (PRK, soft-key 21 on 3904/IP) for effortless call handling.',
+      },
+    ],
+    tryIt: 'Run Walkthrough #20 or complete Lab 35 to add Alice’s line (SCN 4201, MARP NO) and an ADL button to Bob’s phone.',
+  },
 ];
 
 /**
@@ -761,6 +913,9 @@ export const TUTORIAL_LESSONS = [
  * @type {Record<string, { labs?: string[], walkthrough?: string }>}
  */
 export const LESSON_LINKS = {
+  'pbx-101-non-tech': { labs: ['p1-lookup-dn'], walkthrough: 'wt-non-tech-first-tour' },
+  'reading-tnb-dnb': { labs: ['p1-lookup-dn'], walkthrough: 'wt-non-tech-first-tour' },
+  'error-alarm-decoder': { labs: ['p1-audit-ldis'], walkthrough: 'wt-non-tech-first-tour' },
   'tty-basics': { walkthrough: 'wt-login-inspect' },
   'ram-vs-edd': { labs: ['p2-add-set'], walkthrough: 'wt-echg-cls' },
   'hardware-tn': { labs: ['p1-lookup-dn', 'p1-audit-ldis'], walkthrough: 'wt-diag-32' },
@@ -772,11 +927,14 @@ export const LESSON_LINKS = {
   'adding-digital-ip-lines': { labs: ['p2-add-set', 'p3-ip-verify'], walkthrough: 'wt-new-ip-cpnd' },
   'adding-analog-lines': { labs: ['p2-analog-add', 'p2-remove-set'], walkthrough: 'wt-find-port-add-analog' },
   'editing-moving-copying': { labs: ['p2-change-dn', 'p2-move-set', 'p2-clone-set'], walkthrough: 'wt-clone-audit' },
-  'phone-upgrade-decommission': { labs: ['p2-upgrade-ip-set', 'p2-remove-set'], walkthrough: 'wt-upgrade-chgtyp-reclaim' },
+  'phone-upgrade-decommission': { labs: ['p2-upgrade-ip-set', 'p2-remove-set', 'p2-offboard-user'], walkthrough: 'wt-upgrade-chgtyp-reclaim' },
   'renaming-lines-cpnd': { labs: ['p2-rename-cpnd', 'p2-rename-cpnd-des'], walkthrough: 'wt-rename-line-cpnd' },
-  'keys-cls-marp': { labs: ['p2-add-key'], walkthrough: 'wt-echg-cls' },
+  'keys-cls-marp': { labs: ['p2-add-key', 'p2-exec-assistant'], walkthrough: 'wt-exec-assistant-setup' },
   'forwarding-voicemail-hunt': { labs: ['p2-voicemail'], walkthrough: 'wt-echg-cls' },
   'auditing-stations-reports': { labs: ['p5-audit-directory', 'p1-lookup-dn'], walkthrough: 'wt-clone-audit' },
+  'phone-reset-desk-swap': { labs: ['p2-bounce-phone', 'p2-desk-swap'], walkthrough: 'wt-three-step-desk-swap' },
+  'new-hire-offboard-playbook': { labs: ['p2-add-set', 'p2-offboard-user'], walkthrough: 'wt-find-port-add-analog' },
+  'exec-assistant-shared-lines': { labs: ['p2-exec-assistant'], walkthrough: 'wt-exec-assistant-setup' },
   'pri-dch-troubleshooting': { labs: ['p3-pri-restore'], walkthrough: 'wt-pri-dch-recovery' },
   'call-trace-health': { labs: ['p3-call-trace', 'p3-health-loop-clock'], walkthrough: 'wt-system-health-clock' },
   'tty-security-hardening': { labs: ['p3-tty-lockout-tune', 'p3-health-loop-clock'], walkthrough: 'wt-security-cdb-loop' },
@@ -1285,5 +1443,123 @@ export const WALKTHROUGH_SCRIPTS = [
       { input: '****', note: 'Return to >' },
     ],
     pasteText: 'ld 17\nchg\npwd\n5\n\n\n****\nld 15\nchg\nftr\n0\n\n\n\nYES\n****\nld 21\nprt\nftr\n0\n****\nld 30\nstat 4\nloop 4\n****\n',
+  },
+  {
+    id: 'wt-non-tech-first-tour',
+    title: '17. Beginner Tour: Read a Phone Printout & Decode an Error (Zero Risk)',
+    goal: 'Take a 100% read-only first tour: see who is logged in, find Alice’s port from her extension, read her phone blueprint, test !ERR lookup, and check backups.',
+    steps: [
+      { input: 'who', note: 'See who is currently logged into the PBX' },
+      { input: 'ld 20', note: 'Open the safe read-only "Look Up Phones" app (PT0000)' },
+      { input: '?', note: 'Press ? at a colon prompt to see every valid choice' },
+      { input: 'prt', note: 'REQ: Print (read-only)' },
+      { input: 'dnb', note: 'TYPE: DNB = look up an extension number to find its port (TN)' },
+      { input: '0', note: 'CUST 0 (company 0)' },
+      { input: '4201', note: 'Look up Alice’s extension 4201 -> reveals TN 004 0 01 01' },
+      { input: '', note: 'DATE (Enter = skip filter)' },
+      { input: '', note: 'PAGE (Enter = skip pagination)' },
+      { input: '', note: 'DES (Enter = skip filter)' },
+      { input: 'prt', note: 'Now print the full phone blueprint (TNB)' },
+      { input: 'tnb', note: 'TYPE: TNB = full settings sheet for a single port' },
+      { input: '4 0 1 1', note: 'Enter Alice’s port address (spaces between numbers!)' },
+      { input: '', note: 'DATE (Enter)' },
+      { input: '', note: 'PAGE (Enter)' },
+      { input: '', note: 'DES (Enter)' },
+      { input: '!', note: 'Shell out temporarily to > without leaving LD 20' },
+      { input: 'err sch0127', note: 'Decode error SCH0127 in plain English and return to REQ:' },
+      { input: '****', note: 'Exit LD 20 back to > home screen' },
+      { input: 'ld 43', note: 'Open the Save/Backup app (EDD000)' },
+      { input: 'dat', note: 'Check when the last permanent database backup ran' },
+      { input: '****', note: 'Return cleanly to >' },
+    ],
+    pasteText: 'who\nld 20\n?\nprt\ndnb\n0\n4201\n\n\n\nprt\ntnb\n4 0 1 1\n\n\n\n!\nerr sch0127\n****\nld 43\ndat\n****\n',
+  },
+  {
+    id: 'wt-bounce-frozen-phone',
+    title: '18. Helpdesk Classic: Find & Reset (Bounce) a Frozen Desk Phone (LD 20 + LD 32)',
+    goal: 'Look up Dave’s extension (4204) to find his wall port (TN), then turn the port off and back on in LD 32 to reboot his phone.',
+    steps: [
+      { input: 'ld 20', note: 'Open LD 20 to look up Dave’s port from his extension' },
+      { input: 'prt', note: 'REQ: Print' },
+      { input: 'dnb', note: 'TYPE: Directory Number Block' },
+      { input: '0', note: 'CUST 0' },
+      { input: '4204', note: 'Look up DN 4204 -> reveals TN 004 0 01 04' },
+      { input: '', note: 'DATE (Enter)' },
+      { input: '', note: 'PAGE (Enter)' },
+      { input: '', note: 'DES (Enter)' },
+      { input: '****', note: 'Exit LD 20 back to >' },
+      { input: 'ld 32', note: 'Open Hardware Control Panel (NPR000)' },
+      { input: 'stat 4 0 1 4', note: 'Check Dave’s current port status (IDLE/BUSY/DSBL)' },
+      { input: 'disu 4 0 1 4', note: 'DISable Unit — powers down / resets the desk phone' },
+      { input: 'stat 4 0 1 4', note: 'Confirm the port now reads DSBL' },
+      { input: 'enlu 4 0 1 4', note: 'ENabLe Unit — brings the desk phone back online' },
+      { input: 'stat 4 0 1 4', note: 'Verify Dave’s phone is back to IDLE' },
+      { input: '****', note: 'Return to >' },
+    ],
+    pasteText: 'ld 20\nprt\ndnb\n0\n4204\n\n\n\n****\nld 32\nstat 4 0 1 4\ndisu 4 0 1 4\nstat 4 0 1 4\nenlu 4 0 1 4\nstat 4 0 1 4\n****\n',
+  },
+  {
+    id: 'wt-three-step-desk-swap',
+    title: '19. The 3-Step Desk Swap: Trade Bob & Carol Without Moving Wires (LD 11 MOV)',
+    goal: 'Swap Bob (004 0 01 02, DN 4202) and Carol (004 0 01 03, DN 4203) using free port 004 0 01 07 as a temporary parking spot, then save.',
+    steps: [
+      { input: 'ld 11', note: 'Open Digital & IP Phone Editor (SL1000)' },
+      { input: 'mov', note: 'Step 1: Move Carol to a free temp port (4 0 1 7)' },
+      { input: '3904', note: 'TYPE: 3904 (Carol’s phone model)' },
+      { input: '4 0 1 3', note: 'From Carol’s current port (004 0 01 03)' },
+      { input: '4 0 1 7', note: 'To empty temporary port (004 0 01 07)' },
+      { input: 'mov', note: 'Step 2: Move Bob into Carol’s now-empty port (4 0 1 3)' },
+      { input: '3904', note: 'TYPE: 3904 (Bob’s phone model)' },
+      { input: '4 0 1 2', note: 'From Bob’s old port (004 0 01 02)' },
+      { input: '4 0 1 3', note: 'To Carol’s old port (004 0 01 03)' },
+      { input: 'mov', note: 'Step 3: Move Carol from temp port into Bob’s old port (4 0 1 2)' },
+      { input: '3904', note: 'TYPE: 3904' },
+      { input: '4 0 1 7', note: 'From temp parking port (004 0 01 07)' },
+      { input: '4 0 1 2', note: 'To Bob’s old port (004 0 01 02)' },
+      { input: '****', note: 'Exit LD 11' },
+      { input: 'ld 20', note: 'Verify Bob’s new location in LD 20' },
+      { input: 'prt', note: 'REQ: Print' },
+      { input: 'dnb', note: 'TYPE: DNB' },
+      { input: '0', note: 'CUST 0' },
+      { input: '4202', note: 'Confirm DN 4202 now shows TN 004 0 01 03' },
+      { input: '', note: 'DATE (Enter)' },
+      { input: '', note: 'PAGE (Enter)' },
+      { input: '', note: 'DES (Enter)' },
+      { input: '****', note: 'Exit LD 20' },
+      { input: 'ld 43', note: 'Open Save/Backup app (EDD000)' },
+      { input: 'edd', note: 'Save the desk swap to permanent disk' },
+      { input: '****', note: 'Return to >' },
+    ],
+    pasteText: 'ld 11\nmov\n3904\n4 0 1 3\n4 0 1 7\nmov\n3904\n4 0 1 2\n4 0 1 3\nmov\n3904\n4 0 1 7\n4 0 1 2\n****\nld 20\nprt\ndnb\n0\n4202\n\n\n\n****\nld 43\nedd\n****\n',
+  },
+  {
+    id: 'wt-exec-assistant-setup',
+    title: '20. Executive-Assistant Coverage: Shared Silent Line (SCN) & Autodial (ADL)',
+    goal: 'Put Alice’s extension (4201) on Bob’s Key 01 as a silent monitor (SCN, keeping MARP on Alice!), add a one-button speed dial to Reception (4200), and save.',
+    steps: [
+      { input: 'ld 11', note: 'Open Desk Phone Editor (SL1000)' },
+      { input: 'chg', note: 'REQ: Change Bob’s existing phone' },
+      { input: '3904', note: 'TYPE: 3904' },
+      { input: '4 0 1 2', note: 'Bob’s port TN 004 0 01 02' },
+      { input: 'yes', note: 'ECHG YES — jump straight to quick ITEM edits' },
+      { input: 'key 1 scn 4201', note: 'Put Alice’s DN 4201 on Key 01 as silent flash (SCN)' },
+      { input: 'no', note: 'MARP NO — keep primary voicemail/forwarding ownership on Alice!' },
+      { input: 'key 2 adl 4 4200', note: 'Add one-button Autodial to Reception (4200) on Key 02' },
+      { input: '', note: 'Blank Enter commits Bob’s new buttons' },
+      { input: '****', note: 'Exit LD 11' },
+      { input: 'ld 20', note: 'Verify shared DN 4201 appearances in LD 20' },
+      { input: 'prt', note: 'REQ: Print' },
+      { input: 'dnb', note: 'TYPE: DNB' },
+      { input: '0', note: 'CUST 0' },
+      { input: '4201', note: 'Confirm 4201 shows on both Alice (MARP) and Bob (Key 01)' },
+      { input: '', note: 'DATE (Enter)' },
+      { input: '', note: 'PAGE (Enter)' },
+      { input: '', note: 'DES (Enter)' },
+      { input: '****', note: 'Exit LD 20' },
+      { input: 'ld 43', note: 'Open Save/Backup app' },
+      { input: 'edd', note: 'Save permanently to disk' },
+      { input: '****', note: 'Return to >' },
+    ],
+    pasteText: 'ld 11\nchg\n3904\n4 0 1 2\nyes\nkey 1 scn 4201\nno\nkey 2 adl 4 4200\n\n****\nld 20\nprt\ndnb\n0\n4201\n\n\n\n****\nld 43\nedd\n****\n',
   },
 ];

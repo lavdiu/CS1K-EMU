@@ -828,4 +828,118 @@ export const LABS = [
       return { ok: true, detail: 'Feature audit (LD 81) and DN directory listing (LD 83) completed.' };
     },
   },
+
+  // ── Everyday Helpdesk Playbook Labs (4 tasks) ──
+  {
+    id: 'p2-bounce-phone',
+    phase: 2,
+    title: '33. Helpdesk Reset: Bounce Bob’s Frozen Phone (LD 20 & LD 32)',
+    goal: 'Look up Bob’s extension (4202) in LD 20 to find his wall port (004 0 01 02), then disable (DISU) and re-enable (ENLU) his port in LD 32 to reboot his phone.',
+    steps: [
+      'Load LD 20 -> REQ: PRT -> TYPE: DNB -> CUST 0 -> DN 4202 to confirm Bob’s TN is 004 0 01 02, then ****.',
+      'Load LD 32 -> run DISU 4 0 1 2 (turns port off), then ENLU 4 0 1 2 (powers port back on).',
+      'Optional: run STAT 4 0 1 2 to confirm IDLE, then exit with ****.',
+    ],
+    check(state, _persist, study) {
+      const bob = state.terminals['004 0 01 02'];
+      if (!bob) return { ok: false, detail: 'Bob’s port 004 0 01 02 is missing.' };
+      if (bob.status === 'DSBL') {
+        return { ok: false, detail: '004 0 01 02 is still disabled — run LD 32 -> ENLU 4 0 1 2 to bring it back!' };
+      }
+      const cmds = study?.commands || [];
+      const ranDisu = cmds.some((c) => c === '32:DISU 4 0 1 2' || c === '32:DISU 004 0 01 02');
+      const ranEnlu = cmds.some((c) => c === '32:ENLU 4 0 1 2' || c === '32:ENLU 004 0 01 02');
+      if (!ranDisu) {
+        return { ok: false, detail: 'Disable Bob’s port first in LD 32 using DISU 4 0 1 2.' };
+      }
+      if (!ranEnlu) {
+        return { ok: false, detail: 'Now bring Bob’s port back online in LD 32 using ENLU 4 0 1 2.' };
+      }
+      return { ok: true, detail: 'Bob’s phone (004 0 01 02) was bounced cleanly with DISU -> ENLU and is IDLE.' };
+    },
+  },
+  {
+    id: 'p2-desk-swap',
+    phase: 2,
+    title: '34. 3-Step Desk Swap: Trade Bob & Carol’s Ports (LD 11 MOV)',
+    goal: 'Swap Bob (DN 4202, originally on 004 0 01 02) and Carol (DN 4203, originally on 004 0 01 03) using a temporary empty port (e.g. 004 0 01 07), then save with LD 43 EDD.',
+    steps: [
+      'Load LD 11 -> REQ: MOV -> TYPE: 3904 -> TN 4 0 1 3 -> TOTN 4 0 1 7 (moves Carol to a free temp port).',
+      'REQ: MOV -> TYPE: 3904 -> TN 4 0 1 2 -> TOTN 4 0 1 3 (moves Bob into Carol’s old port).',
+      'REQ: MOV -> TYPE: 3904 -> TN 4 0 1 7 -> TOTN 4 0 1 2 (moves Carol into Bob’s old port).',
+      'Exit with **** and run LD 43 -> EDD to save permanently.',
+    ],
+    check(state, persist) {
+      const p2 = state.terminals['004 0 01 02'];
+      const p3 = state.terminals['004 0 01 03'];
+      const p2Has4203 = Boolean(p2 && Object.values(p2.keys || {}).some((k) => k?.dn === '4203'));
+      const p3Has4202 = Boolean(p3 && Object.values(p3.keys || {}).some((k) => k?.dn === '4202'));
+      if (!p2Has4203 || !p3Has4202) {
+        return {
+          ok: false,
+          detail: 'Use 3 MOV steps via a free temp port (e.g. 4 0 1 7) so DN 4203 lands on 004 0 01 02 and DN 4202 lands on 004 0 01 03.',
+        };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Bob and Carol swapped cleanly — run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Bob (4202 -> 004 0 01 03) and Carol (4203 -> 004 0 01 02) swapped and saved.' };
+    },
+  },
+  {
+    id: 'p2-exec-assistant',
+    phase: 2,
+    title: '35. Executive-Assistant Coverage: Shared Silent Line & Autodial (LD 11)',
+    goal: 'Add Alice’s DN 4201 onto Bob’s phone (004 0 01 02) Key 01 as SCN (keeping MARP on Alice 004 0 01 01!), add an ADL speed dial to 4200 on Key 02, and save with LD 43 EDD.',
+    steps: [
+      'Load LD 11 -> REQ: CHG -> TYPE: 3904 -> TN 4 0 1 2 -> ECHG YES.',
+      'At ITEM, enter KEY 1 SCN 4201 -> answer NO at MARP so Alice keeps primary ownership!',
+      'At ITEM, enter KEY 2 ADL 4 4200, then press Enter at ITEM to commit.',
+      'Exit with **** and save via LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const bob = state.terminals['004 0 01 02'];
+      const alice = state.terminals['004 0 01 01'];
+      if (!bob || !alice) return { ok: false, detail: 'Alice (004 0 01 01) or Bob (004 0 01 02) is missing.' };
+      const k1 = bob.keys?.[1];
+      if (!k1 || k1.feat !== 'SCN' || k1.dn !== '4201') {
+        return { ok: false, detail: 'Add KEY 1 SCN 4201 on Bob (004 0 01 02) using LD 11 ECHG.' };
+      }
+      if (!alice.keys?.[0]?.marp || k1.marp) {
+        return { ok: false, detail: 'MARP for DN 4201 must stay on Alice (004 0 01 01), not Bob! Answer MARP NO on Bob.' };
+      }
+      const hasAdl = Object.values(bob.keys || {}).some((k) => k?.feat === 'ADL' && k?.target === '4200');
+      if (!hasAdl) {
+        return { ok: false, detail: 'Add a one-button Autodial key to 4200 on Bob (e.g. ITEM KEY 2 ADL 4 4200).' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Shared SCN line and ADL key configured; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Bob has silent shared line 4201 (MARP kept on Alice) plus ADL 4200, saved via EDD.' };
+    },
+  },
+  {
+    id: 'p2-offboard-user',
+    phase: 2,
+    title: '36. Employee Offboarding: Remove Station & Caller ID (LD 11 & LD 95)',
+    goal: 'Cleanly offboard Eve (004 0 01 05, M2616, DN 4205): delete her station in LD 11 (OUT), remove her Caller ID name in LD 95 (OUT NAME), and save via LD 43 EDD.',
+    steps: [
+      'Optional: run LD 20 -> PRT -> TNB 4 0 1 5 to document Eve’s phone before deleting it.',
+      'Load LD 11 -> REQ: OUT -> TYPE: 2616 -> TN 4 0 1 5 -> ****.',
+      'Load LD 95 -> REQ: OUT -> TYPE: NAME -> CUST 0 -> Enter at DIG -> DN 4205 -> Enter at DN -> ****.',
+      'Save permanently with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      if (state.terminals['004 0 01 05']) {
+        return { ok: false, detail: 'Eve’s station 004 0 01 05 is still configured (remove in LD 11 -> OUT).' };
+      }
+      if (state.customers?.[0]?.cpnd?.names?.['4205']) {
+        return { ok: false, detail: 'Station removed, but Caller ID name for DN 4205 still exists in LD 95 (run OUT -> NAME -> 4205).' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Station and Caller ID removed; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Eve (004 0 01 05 and CPND 4205) cleanly offboarded and saved via EDD.' };
+    },
+  },
 ];

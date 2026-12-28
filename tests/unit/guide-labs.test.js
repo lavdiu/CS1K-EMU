@@ -18,6 +18,7 @@ import {
   WALKTHROUGH_SCRIPTS,
 } from '../../src/teach/guide/tutorials.js';
 import { QUIZ_QUESTIONS } from '../../src/teach/guide/quizzes.js';
+import { COMMAND_DECODER, PBX_LINGO } from '../../src/teach/guide/lingo.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../../src/teach/study-log.js';
 
 function createMemoryStorage() {
@@ -29,23 +30,27 @@ function createMemoryStorage() {
   };
 }
 
-describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', () => {
-  it('provides overlay docs for all 30 registered overlays and Phase 5 prompt docs', () => {
+describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt docs', () => {
+  it('provides overlay docs for all 30 registered overlays, plain-English lingo, and Phase 5 prompt docs', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     expect(APP_VERSION).toBe(pkg.version);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     for (const id of Object.keys(OVERLAYS)) {
-      expect(OVERLAY_DOCS[Number(id)]).toBeDefined();
+      const doc = OVERLAY_DOCS[Number(id)];
+      expect(doc).toBeDefined();
+      expect(doc.plainEnglish.length).toBeGreaterThan(10);
     }
+    expect(PBX_LINGO.length).toBeGreaterThanOrEqual(30);
+    expect(COMMAND_DECODER.length).toBeGreaterThanOrEqual(20);
     expect(resolvePromptDoc('ld18.req', 18, 'REQ')).not.toBeNull();
     expect(resolvePromptDoc('ld23.acdn', 23, 'ACDN')).not.toBeNull();
     expect(resolvePromptDoc('ld57.code', 57, 'CODE')).not.toBeNull();
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
-    expect(TUTORIAL_LESSONS.length).toBe(27);
+    expect(TUTORIAL_LESSONS.length).toBe(33);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
-    expect(QUIZ_QUESTIONS.length).toBe(48);
+    expect(QUIZ_QUESTIONS.length).toBe(60);
     for (const q of QUIZ_QUESTIONS) {
       expect(q.options[q.answerIndex]).toBeDefined();
     }
@@ -60,7 +65,7 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
   });
 
   it('replays every walkthrough script cleanly through session without throwing', () => {
-    expect(WALKTHROUGH_SCRIPTS.length).toBe(16);
+    expect(WALKTHROUGH_SCRIPTS.length).toBe(20);
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';
@@ -104,9 +109,9 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
   });
 });
 
-describe('Expanded 36 Guided Labs & 8 Break-Fix Tickets', () => {
+describe('Expanded 40 Guided Labs & 10 Break-Fix Tickets', () => {
   it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(36);
+    expect(LABS.length).toBe(40);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {
@@ -200,6 +205,19 @@ describe('Expanded 36 Guided Labs & 8 Break-Fix Tickets', () => {
     session.input('ld 43\redd\r****\r');
     expect(LABS.find((l) => l.id === 'p2-upgrade-ip-set')?.check(store.getState(), persist).ok).toBe(true);
     expect(LABS.find((l) => l.id === 'p3-tty-lockout-tune')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    // Everyday Helpdesk Playbook labs (33-36)
+    session.input('ld 32\rdisu 4 0 1 2\renlu 4 0 1 2\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-bounce-phone')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 11\rchg\r3904\r4 0 1 2\ryes\rkey 1 scn 4201\rno\rkey 2 adl 4 4200\r\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-exec-assistant')?.check(store.getState(), persist).ok).toBe(true);
+
+    session.input('ld 11\rout\r2616\r4 0 1 5\r****\rld 95\rout\rname\r0\r\r4205\r\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-offboard-user')?.check(store.getState(), persist).ok).toBe(true);
+
+    session.input('ld 11\rmov\r3904\r4 0 1 3\r4 0 1 7\rmov\r3904\r4 0 1 2\r4 0 1 3\rmov\r3904\r4 0 1 7\r4 0 1 2\r****\rld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-desk-swap')?.check(store.getState(), persist).ok).toBe(true);
   });
 
   it('validates Option 11C labs and Break-Fix Helpdesk Tickets', () => {
@@ -223,7 +241,7 @@ describe('Expanded 36 Guided Labs & 8 Break-Fix Tickets', () => {
     expect(LABS.find((l) => l.id === '11c-add-set')?.check(store.getState(), persist).ok).toBe(true);
 
     // Break-Fix Tickets: setup creates failing state, which fails check()
-    expect(HELPDESK_TICKETS.length).toBe(8);
+    expect(HELPDESK_TICKETS.length).toBe(10);
     for (const tkt of HELPDESK_TICKETS) {
       const broken = createSeedState();
       tkt.setup(broken);

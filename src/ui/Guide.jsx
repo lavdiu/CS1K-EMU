@@ -14,6 +14,7 @@ import {
 } from '../teach/guide/tutorials.js';
 import { LABS } from '../teach/labs/labs.js';
 import { QUIZ_QUESTIONS } from '../teach/guide/quizzes.js';
+import { COMMAND_DECODER, LINGO_CATEGORIES, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
 
@@ -28,8 +29,8 @@ function loadReadState() {
 }
 
 /**
- * Guide tab: lessons, interactive quiz drills, searchable overlay/error/hardware reference,
- * and annotated walkthrough scripts.
+ * Guide tab: lessons, plain-English lingo & command decoder, interactive quiz drills,
+ * searchable overlay/error/hardware reference, and annotated walkthrough scripts.
  *
  * @param {{
  *   onSendToTerminal?: (text: string) => void,
@@ -37,11 +38,13 @@ function loadReadState() {
  * }} props
  */
 export function Guide({ onSendToTerminal, onOpenLab }) {
-  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
+  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'lingo' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
   const [lessonTrack, setLessonTrack] = useState('all');
   const [lessonQuery, setLessonQuery] = useState('');
   const [readMap, setReadMap] = useState(loadReadState);
+  const [lingoQuery, setLingoQuery] = useState('');
+  const [lingoCat, setLingoCat] = useState('all');
   const [refFilter, setRefFilter] = useState('');
   const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors' | 'hardware'} */ ('all'));
   const [selectedWtId, setSelectedWtId] = useState(WALKTHROUGH_SCRIPTS[0].id);
@@ -49,7 +52,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
   const [copiedId, setCopiedId] = useState('');
 
   // Quiz state
-  const [quizCat, setQuizCat] = useState(/** @type {'all' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios' | 'missed'} */ ('all'));
+  const [quizCat, setQuizCat] = useState(/** @type {'all' | 'lingo' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios' | 'missed'} */ ('all'));
   const [quizIdx, setQuizIdx] = useState(0);
   const [answers, setAnswers] = useState(/** @type {Record<string, number>} */ ({}));
 
@@ -99,6 +102,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
         String(id).includes(q) ||
         doc.title.toLowerCase().includes(q) ||
         doc.summary.toLowerCase().includes(q) ||
+        (doc.plainEnglish || '').toLowerCase().includes(q) ||
         doc.commonCommands.some((c) => c.cmd.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q))
       );
     });
@@ -125,6 +129,31 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
   const answeredCount = Object.keys(answers).length;
   const correctCount = QUIZ_QUESTIONS.filter((item) => answers[item.id] === item.answerIndex).length;
 
+  const lingoQ = lingoQuery.trim().toLowerCase();
+  const filteredLingo = PBX_LINGO.filter((item) => {
+    if (lingoCat === 'commands') return false;
+    if (lingoCat !== 'all' && item.category !== lingoCat) return false;
+    if (!lingoQ) return true;
+    return (
+      item.term.toLowerCase().includes(lingoQ) ||
+      item.standsFor.toLowerCase().includes(lingoQ) ||
+      item.plainEnglish.toLowerCase().includes(lingoQ) ||
+      item.analogy.toLowerCase().includes(lingoQ) ||
+      item.whereUsed.toLowerCase().includes(lingoQ)
+    );
+  });
+  const filteredCommands = COMMAND_DECODER.filter((item) => {
+    if (lingoCat !== 'all' && lingoCat !== 'commands') return false;
+    if (!lingoQ) return true;
+    return (
+      item.cmd.toLowerCase().includes(lingoQ) ||
+      item.breaksDownAs.toLowerCase().includes(lingoQ) ||
+      item.plainEnglish.toLowerCase().includes(lingoQ) ||
+      item.whenToUse.toLowerCase().includes(lingoQ) ||
+      item.overlay.toLowerCase().includes(lingoQ)
+    );
+  });
+
   return (
     <>
       <div className="subtabs" style={{ marginTop: 0 }}>
@@ -134,6 +163,13 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
           onClick={() => setSubtab('lessons')}
         >
           Lessons ({readCount}/{TUTORIAL_LESSONS.length})
+        </button>
+        <button
+          type="button"
+          className={`subtab ${subtab === 'lingo' ? 'active' : ''}`}
+          onClick={() => setSubtab('lingo')}
+        >
+          Lingo 101
         </button>
         <button
           type="button"
@@ -168,9 +204,9 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
               </span>
             </div>
             <input
-              type="text"
-              className="input"
-              placeholder="Filter lessons (e.g. card, disable, rename, CPND, LD 32, PRI...)"
+              type="search"
+              className="input-search"
+              placeholder="Filter lessons (e.g. 101, swap, frozen, card, CPND, LD 32, PRI...)"
               value={lessonQuery}
               onInput={(e) => setLessonQuery(e.currentTarget.value)}
             />
@@ -282,6 +318,73 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
         </>
       )}
 
+      {subtab === 'lingo' && (
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title">Plain-English Lingo &amp; Command Decoder</span>
+            <span className="pill">
+              {filteredLingo.length + filteredCommands.length} items
+            </span>
+          </div>
+          <div className="muted-text" style={{ marginBottom: 8 }}>
+            New to PBX / telecom? Search any acronym or cryptic command to see what it stands for, what it does in normal English, and an everyday analogy.
+          </div>
+          <input
+            type="search"
+            className="input-search"
+            placeholder="Decode any term or command (e.g. TN, MARP, EDD, LUVU, PRI, DISU, ECHG...)"
+            value={lingoQuery}
+            onInput={(e) => setLingoQuery(e.currentTarget.value)}
+          />
+          <div className="subtabs">
+            {LINGO_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`subtab ${lingoCat === cat.id ? 'active' : ''}`}
+                onClick={() => setLingoCat(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="ref-list lingo-list">
+            {filteredLingo.map((item) => (
+              <div key={item.id} className="ref-item">
+                <div className="glossary-head">
+                  <span className="code-inline">{item.term}</span>
+                  <span className="glossary-title">{item.standsFor}</span>
+                </div>
+                <div className="explain-text" style={{ marginTop: 4 }}>{item.plainEnglish}</div>
+                <div className="analogy-box">
+                  <strong>Everyday analogy:</strong> {item.analogy}
+                </div>
+                <div className="ref-cmd">Where you’ll see it: {item.whereUsed}</div>
+              </div>
+            ))}
+
+            {filteredCommands.map((item) => (
+              <div key={item.id} className="ref-item">
+                <div className="glossary-head">
+                  <span className="code-inline">{item.cmd}</span>
+                  <span className="pill">{item.overlay}</span>
+                </div>
+                <div className="glossary-syntax">{item.breaksDownAs}</div>
+                <div className="explain-text" style={{ marginTop: 3 }}>{item.plainEnglish}</div>
+                <div className="ref-cmd">
+                  <strong>When to use:</strong> {item.whenToUse}
+                </div>
+              </div>
+            ))}
+
+            {filteredLingo.length === 0 && filteredCommands.length === 0 && (
+              <div className="muted-text">No terms or commands match &ldquo;{lingoQuery}&rdquo;.</div>
+            )}
+          </div>
+        </div>
+      )}
+
       {subtab === 'quiz' && (
         <div className="card">
           <div className="card-header">
@@ -294,6 +397,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
           <div className="subtabs">
             {[
               { id: 'all', label: `All (${QUIZ_QUESTIONS.length})` },
+              { id: 'lingo', label: 'Lingo 101' },
               { id: 'overlays', label: 'Overlays' },
               { id: 'errors', label: 'Errors' },
               { id: 'cls-keys', label: 'CLS & Keys' },
@@ -497,6 +601,11 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                       <span className="code-inline">LD {id}</span>
                       <span className="glossary-title">{doc.title}</span>
                     </div>
+                    {doc.plainEnglish && (
+                      <div className="plain-english-box">
+                        <strong>In plain English:</strong> {doc.plainEnglish}
+                      </div>
+                    )}
                     <div className="glossary-desc">{doc.summary}</div>
                     {doc.commonCommands.slice(0, 3).map((c) => (
                       <div key={c.cmd} className="ref-cmd">

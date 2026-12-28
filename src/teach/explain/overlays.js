@@ -10,6 +10,7 @@
  * @typedef {Object} OverlayDoc
  * @property {string} title
  * @property {string} summary
+ * @property {string} plainEnglish
  * @property {Array<{ cmd: string, desc: string }>} commonCommands
  */
 
@@ -18,6 +19,7 @@ export const OVERLAY_DOCS = {
   2: {
     title: 'Traffic & System Clock (TFC000)',
     summary: 'Inspects or sets the system date and time, and reports traffic measurements.',
+    plainEnglish: 'The PBX’s wall clock — check or adjust the time and date shown on desk phones, alarms, and backup logs.',
     commonCommands: [
       { cmd: 'TTAD', desc: 'Print current system day, date, and time.' },
       { cmd: 'STAD dd mm yyyy hh mm ss', desc: 'Set system date and time.' },
@@ -26,6 +28,7 @@ export const OVERLAY_DOCS = {
   10: {
     title: 'Analog (500/2500-Type) Stations (PBX000)',
     summary: 'Builds, modifies, moves, copies, and removes single-line analog stations (`TYPE: 500`) using `FTR` feature lines.',
+    plainEnglish: 'Settings for basic 1-line plug-in phones, fax machines, lobby phones, and paging boxes (everything analog uses TYPE: 500).',
     commonCommands: [
       { cmd: 'REQ: NEW', desc: 'Provision one or more analog sets on an NT8D09 card.' },
       { cmd: 'REQ: CHG', desc: 'Modify an existing analog station (with ECHG YES for quick ITEM edits).' },
@@ -36,6 +39,7 @@ export const OVERLAY_DOCS = {
   11: {
     title: 'Digital & IP Telephones (SL1000)',
     summary: 'Primary overlay for multi-key digital sets (M2616, M3904) and IP sets (1120, 1140, 2004). Manages DNs, keys, CLS, and MARP.',
+    plainEnglish: 'The main desk-phone editor — where you create, customize buttons/permissions, move, clone, or delete wired digital and network IP office phones.',
     commonCommands: [
       { cmd: 'REQ: NEW', desc: 'Create a new digital or IP phone on a free TN.' },
       { cmd: 'REQ: CHG', desc: 'Edit an existing set; enter ECHG YES for targeted ITEM changes.' },
@@ -48,6 +52,7 @@ export const OVERLAY_DOCS = {
   14: {
     title: 'Trunk Administration (TRK000)',
     summary: 'Defines individual trunk circuits (PRI B-channels or analog trunk card ports) and assigns them to routes via `RTMB`.',
+    plainEnglish: 'Registers each individual outside phone line (a PRI channel or analog trunk port) and plugs it into a Route group.',
     commonCommands: [
       { cmd: 'REQ: NEW', desc: 'Add a trunk member to a route (e.g. DID on PRI or COT on NT8D14).' },
       { cmd: 'REQ: CHG', desc: 'Update trunk class of service, NCOS, or route member.' },
@@ -57,6 +62,7 @@ export const OVERLAY_DOCS = {
   15: {
     title: 'Customer Data Block (CDB000)',
     summary: 'Configures customer-wide feature gates (`NET_DATA`, `FTR_DATA`, `TIM_DATA`, `RDR_DATA`, `LDN_DATA`) for Customer 0.',
+    plainEnglish: 'Company-wide phone settings — controls global options like main reception number (LDN), music-on-hold, call timers, and system redirect rules.',
     commonCommands: [
       { cmd: 'REQ: CHG', desc: 'Modify a customer data gate (e.g. TYPE: RDR_DATA).' },
     ],
@@ -64,6 +70,7 @@ export const OVERLAY_DOCS = {
   16: {
     title: 'Route Data Block (RDB000)',
     summary: 'Configures trunk routes (`ROUT`), trunk types (`DID`, `COT`, `TIE`), `ISDN`/`DCH` linkage, direct access codes (`ACOD`), and `TARG` restrictions.',
+    plainEnglish: 'Creates groups ("Routes") of outside phone lines and defines how they talk to the phone company and who can dial them directly.',
     commonCommands: [
       { cmd: 'REQ CHG / TYPE RDB', desc: 'Modify route attributes such as ACOD, TARG, or DCH.' },
       { cmd: 'REQ NEW / TYPE RDB', desc: 'Create a new trunk route.' },
@@ -72,6 +79,7 @@ export const OVERLAY_DOCS = {
   17: {
     title: 'System Configuration Record (CFN000)',
     summary: 'Edits core system tables: TTY ports (`ADAN`), security/password rules (`PWD`), common equipment (`CEQU`), and overlay timers (`OVLY`).',
+    plainEnglish: 'System-level BIOS/hardware settings — add plug-in circuit cards or PRI spans, configure terminal ports, and adjust login lockout rules.',
     commonCommands: [
       { cmd: 'REQ CHG / TYPE ADAN', desc: 'Configure TTY port classes and banners (**** saves at ADAN).' },
       { cmd: 'REQ CHG / TYPE PWD', desc: 'Review or change lockout threshold (FLTH) and login options.' },
@@ -81,6 +89,7 @@ export const OVERLAY_DOCS = {
   18: {
     title: 'System Speed Call Lists (SSC000, approx)',
     summary: 'Creates, edits, or prints shared System Speed Call (`SSC`) lists (`LSNO`, `NCOS`, `DNSZ`, `ENTR`).',
+    plainEnglish: 'Shared company speed-dial phonebook — store frequently dialed outside numbers once so multiple phones can dial them with short codes.',
     commonCommands: [
       { cmd: 'REQ PRT / TYPE SSC', desc: 'Print entries in a speed-call list (e.g. LSNO 0000).' },
       { cmd: 'REQ NEW / TYPE SSC', desc: 'Create a new system speed-call list.' },
@@ -89,6 +98,7 @@ export const OVERLAY_DOCS = {
   20: {
     title: 'Print Stations & Directory Numbers (PT0000)',
     summary: 'Read-only inspection of station terminal blocks (`TNB`), directory number appearances (`DNB`), unused DNs (`LUDN`), and free ports (`LUVU`/`LUU`).',
+    plainEnglish: 'Your safe, read-only phone lookup tool — look up who owns an extension (DNB), view all settings on a phone (TNB), or find free ports and extensions.',
     commonCommands: [
       { cmd: 'REQ: PRT / TYPE: TNB', desc: 'Print full station configuration for one TN, a card, or all sets.' },
       { cmd: 'REQ: PRT / TYPE: DNB', desc: 'Show every appearance and MARP owner for a directory number.' },
@@ -99,6 +109,7 @@ export const OVERLAY_DOCS = {
   21: {
     title: 'Print Customer & Route Data (PT1000)',
     summary: 'Read-only printing of customer data gates (`CDB`), route data blocks (`RDB`), and trunk member lists (`LTM`).',
+    plainEnglish: 'Safe, read-only viewer for company-wide settings and outside phone-line routes (shows every trunk channel inside a route).',
     commonCommands: [
       { cmd: 'REQ: PRT / TYPE: RDB', desc: 'Print a route definition including TKTP, ACOD, and TARG.' },
       { cmd: 'REQ: LTM', desc: 'List all physical/PRI trunk members assigned to a route.' },
@@ -108,6 +119,7 @@ export const OVERLAY_DOCS = {
   22: {
     title: 'Print System Configuration (PT2000)',
     summary: 'Read-only reporting of software release (`ISS`, `ISSP`), licence capacities (`SLT`), TTY port config (`PRT ADAN TTY`), and system tables.',
+    plainEnglish: 'The "About This PBX" screen — safely check software version, hardware model, and how many phone licences you have left.',
     commonCommands: [
       { cmd: 'ISSP', desc: 'Print system platform, release, issue, and IPMG counts.' },
       { cmd: 'ISS', desc: 'Print software version, release, and patch indicator.' },
@@ -118,6 +130,7 @@ export const OVERLAY_DOCS = {
   23: {
     title: 'ACD Queue Administration (ACD000)',
     summary: 'Configures Automatic Call Distribution (`ACD`) pilot queues (`ACDN`), max agent positions (`MAXP`), and night forward (`NCFW`).',
+    plainEnglish: 'Call-center queue setup — creates pilot numbers (like a support desk queue) that hold callers in line and route them to available agents.',
     commonCommands: [
       { cmd: 'REQ: PRT / TYPE: ACD', desc: 'Print an ACD queue (e.g. ACDN 5000).' },
       { cmd: 'REQ: NEW / TYPE: ACD', desc: 'Create a new ACD queue.' },
@@ -126,6 +139,7 @@ export const OVERLAY_DOCS = {
   57: {
     title: 'Flexible Feature Codes (FFC000)',
     summary: 'Maps short dial codes (e.g. `*72`, `*73`) to system features such as Call Forward (`CFW`) or Group Hunt (`GHD`).',
+    plainEnglish: 'Dial-pad shortcuts — lets users trigger features by dialing star codes like *72 (Forward) or *75 (Park) from any phone keypad.',
     commonCommands: [
       { cmd: 'REQ PRT / TYPE FFC', desc: 'Print configured flexible feature codes.' },
       { cmd: 'REQ NEW / TYPE FFC', desc: 'Bind a feature mnemonic to a dial code.' },
@@ -134,6 +148,7 @@ export const OVERLAY_DOCS = {
   81: {
     title: 'Feature & Station Listing (approx)',
     summary: 'Lists or counts configured stations matching a set type, CLS token, or key feature.',
+    plainEnglish: 'Search & inventory report — quickly answer "how many phones have speakerphone (HFA)?" or "which desks use model 3904?"',
     commonCommands: [
       { cmd: 'REQ LST / FEAT HFA', desc: 'List all sets with Handsfree Allowed (HFA).' },
       { cmd: 'REQ CNT / FEAT 3904', desc: 'Count all M3904 stations.' },
@@ -142,6 +157,7 @@ export const OVERLAY_DOCS = {
   83: {
     title: 'Directory Number Listing (approx)',
     summary: 'Lists configured directory numbers across the customer with their TNs, key positions, MARP flags, and CPND names.',
+    plainEnglish: 'Prints a clean company phone directory mapping every extension to its port and Caller ID name (filterable by digital, analog, or IP).',
     commonCommands: [
       { cmd: 'REQ LST / TYPE ALL', desc: 'List all configured DNs for Customer 0.' },
     ],
@@ -149,6 +165,7 @@ export const OVERLAY_DOCS = {
   30: {
     title: 'Network & Signaling Diagnostics (NWS000)',
     summary: 'Tests and toggles superloops and shelves (`STAT`, `LOOP`, `DISL`, `ENLL`). Dot-prompt overlay.',
+    plainEnglish: 'Self-test & continuity checker for major hardware loops — like running a cable/health test on a switch rack after a repair.',
     commonCommands: [
       { cmd: 'STAT', desc: 'Summary of enabled and disabled loops.' },
       { cmd: 'STAT <loop>', desc: 'Check loop state and unit counts.' },
@@ -158,6 +175,7 @@ export const OVERLAY_DOCS = {
   32: {
     title: 'Network & Peripheral Equipment Maintenance (NPR000)',
     summary: 'Checks live port/card status (`STAT`, `LDIS`), enables/disables units and cards (`ENLU`, `DISU`, `ENLC`, `DISC`), and queries hardware IDs (`IDC`, `IDU`).',
+    plainEnglish: 'Live hardware control panel — see if a phone or card is working or disabled, reboot a frozen phone (DISU then ENLU), or read card serial numbers.',
     commonCommands: [
       { cmd: 'STAT <l s c>', desc: 'Show status (IDLE/BUSY/DSBL/UNEQ) for all units on a card.' },
       { cmd: 'LDIS <l s>', desc: 'List all disabled units on a superloop shelf.' },
@@ -170,6 +188,7 @@ export const OVERLAY_DOCS = {
   43: {
     title: 'Equipment Data Dump (EDD000)',
     summary: 'Saves working RAM database changes to non-volatile storage (`EDD`) and inspects database backup timestamps (`DAT`).',
+    plainEnglish: 'The "Save to Disk" (Ctrl+S) tool — all phone and route changes stay only in temporary RAM until you run EDD here.',
     commonCommands: [
       { cmd: 'EDD', desc: 'Write working memory to Main/Backup database and increment DB SEQ NUM.' },
       { cmd: 'DAT', desc: 'Display Main, Secondary, and Backup dump timestamps and sequence numbers.' },
@@ -178,6 +197,7 @@ export const OVERLAY_DOCS = {
   48: {
     title: 'Link Diagnostics (LNK000)',
     summary: 'Reports status of ELAN and signaling application links (`STAT ELAN`).',
+    plainEnglish: 'Checks the internal control network link connecting the phone system to add-on servers like voicemail and IP signaling.',
     commonCommands: [
       { cmd: 'STAT ELAN', desc: 'Display ELAN server task and Layer 7 application state.' },
     ],
@@ -185,6 +205,7 @@ export const OVERLAY_DOCS = {
   60: {
     title: 'Digital Trunk Interface / PRI Diagnostics (DTI000)',
     summary: 'Monitors and controls T1/E1 PRI loops and individual B-channels (`STAT`, `ENLL`, `DISL`, `ENCH`, `DSCH`). Note: D-channel must be down before `DISL`.',
+    plainEnglish: 'Health monitor for the main digital phone-company line (PRI). Shows alarms and all 23 voice channels — always turn off its D-channel in LD 96 before disabling it.',
     commonCommands: [
       { cmd: 'STAT <loop>', desc: 'Display PRI loop alarm state and channel 01-24 status.' },
       { cmd: 'ENLL <loop>', desc: 'Enable a disabled PRI digital loop.' },
@@ -194,6 +215,7 @@ export const OVERLAY_DOCS = {
   80: {
     title: 'Call Trace (TRA000)',
     summary: 'Traces active calls by TN (`TRAC l s c u`), customer/DN (`TRAC c dn`), or PRI channel (`TRAD l ch`), showing originator, terminator, and talkslot.',
+    plainEnglish: 'Live call x-ray — see in real time whether a phone is idle or on a call, who they are connected to, and which audio path is carrying the voice.',
     commonCommands: [
       { cmd: 'TRAC <l s c u>', desc: 'Trace the call state of a specific terminal.' },
       { cmd: 'TRAC <cust> <dn>', desc: 'Trace the active call on a directory number.' },
@@ -203,6 +225,7 @@ export const OVERLAY_DOCS = {
   86: {
     title: 'ESN Access, Route Lists & Digit Manipulation (ESN000)',
     summary: 'Manages ESN access code (`AC1`), Route List Indices (`RLB` with `ROUT`/`FRL`/`DMI`), and Digit Manipulation tables (`DGT` with `DEL`/`INST`).',
+    plainEnglish: 'Outside-calling rulebook — defines the "dial 9" prefix (AC1), backup route order (RLB), and rules that strip or insert digits before dialing out (DGT).',
     commonCommands: [
       { cmd: 'REQ PRT / FEAT RLB', desc: 'Print ordered route entries and FRL thresholds for an RLI.' },
       { cmd: 'REQ PRT / FEAT DGT', desc: 'Print digit deletion and insertion rules for a DMI.' },
@@ -212,6 +235,7 @@ export const OVERLAY_DOCS = {
   87: {
     title: 'ESN NCOS-to-FRL & CDP Tables (ESN000)',
     summary: 'Maps station Network Class of Service (`NCOS`) values to Facility Restriction Levels (`FRL`) via `FEAT NCTL`.',
+    plainEnglish: 'Calling-permission translator — converts each phone’s badge group (NCOS) into a security clearance level (FRL 0–7) to allow or block long-distance routes.',
     commonCommands: [
       { cmd: 'REQ PRT / FEAT NCTL', desc: 'Print the NCOS -> FRL mapping table.' },
     ],
@@ -219,6 +243,7 @@ export const OVERLAY_DOCS = {
   90: {
     title: 'ESN Network Translation Tables (ESN000)',
     summary: 'Translates dialed digits after `AC1` (`SPN`, `NPA`, `NXX`) to a Route List Index (`RLI`).',
+    plainEnglish: 'Area-code & special-number directory — looks at the digits after 9 (like 911, 800, or 212) and decides which outside Route List should handle the call.',
     commonCommands: [
       { cmd: 'REQ PRT / FEAT NET', desc: 'Print SPN, NPA, or NXX translation entries under TRAN AC1.' },
     ],
@@ -226,6 +251,7 @@ export const OVERLAY_DOCS = {
   95: {
     title: 'Calling Party Name Display / CPND (ESN/CPND)',
     summary: 'Creates, updates, deletes, and prints caller ID display names (`First,Last`) mapped to directory numbers.',
+    plainEnglish: 'The Caller ID name editor — change the full display name (like "Alice,Johnson") that shows up on phone screens for any extension.',
     commonCommands: [
       { cmd: 'REQ NEW / TYPE NAME', desc: 'Add a CPND name for a DN.' },
       { cmd: 'REQ CHG / TYPE NAME', desc: 'Rename an existing DN entry.' },
@@ -236,6 +262,7 @@ export const OVERLAY_DOCS = {
   96: {
     title: 'D-Channel Diagnostics (DCH000)',
     summary: 'Inspects and manages ISDN PRI D-channel links (`STAT DCH`, `ENL DCH`, `DIS DCH`, `EST DCH`, `RLS DCH`).',
+    plainEnglish: 'Controls the signaling "air-traffic controller" (D-channel) for your PRI phone line — must be OPER EST ACTV for outside PRI calls to work.',
     commonCommands: [
       { cmd: 'STAT DCH', desc: 'Show operational and link state (OPER/DSBL, EST ACTV/RLS) for D-channels.' },
       { cmd: 'ENL DCH <n>', desc: 'Enable a disabled D-channel.' },
@@ -246,6 +273,7 @@ export const OVERLAY_DOCS = {
   97: {
     title: 'Superloop & Virtual Superloop Configuration',
     summary: 'Creates or prints virtual superloops (`SUPL Vxxx`) used to host IP telephones.',
+    plainEnglish: 'Creates software-only "virtual racks" (like V096 or V100) so you have room to add network IP desk phones without installing physical copper cards.',
     commonCommands: [
       { cmd: 'REQ PRT / TYPE SUPL', desc: 'Print configured physical and virtual superloops.' },
     ],
@@ -253,6 +281,7 @@ export const OVERLAY_DOCS = {
   117: {
     title: 'IP Line & OAM Administration (OAM000)',
     summary: 'Command-line OAM overlay (`=> `) for checking IP set registration (`STIP`), DN-to-IP mapping (`PRT DNIP`), and bandwidth zones (`PRT ZONE`).',
+    plainEnglish: 'Network/IP phone console — check whether IP phones are online (REG), look up their IP and MAC addresses, and manage bandwidth zones.',
     commonCommands: [
       { cmd: 'STIP TN <l s c u>', desc: 'Show IP set MAC, registration status, host IP, and signaling IP.' },
       { cmd: 'PRT DNIP <dn> <cust>', desc: 'List IP sets and addresses associated with a DN.' },
@@ -264,6 +293,7 @@ export const OVERLAY_DOCS = {
   135: {
     title: 'Core Common Equipment Diagnostics (CCED000)',
     summary: 'Checks Call Processor status, health, and memory (`STAT CPU`, `STAT HEALTH`, `STAT MEM`).',
+    plainEnglish: 'System vitals check — inspect the main PBX processor’s CPU status, fans/temperature, and memory usage.',
     commonCommands: [
       { cmd: 'STAT CPU', desc: 'Check processor state.' },
       { cmd: 'STAT HEALTH', desc: 'Check core health status.' },
@@ -272,6 +302,7 @@ export const OVERLAY_DOCS = {
   137: {
     title: 'Core I/O Diagnostics (CIOD000)',
     summary: 'Inspects core Ethernet/ELNK and host interfaces (`STAT`, `STAT ELNK`, `STAT HOST`).',
+    plainEnglish: 'Checks the PBX’s core network adapters, terminal ports, and host signaling link.',
     commonCommands: [
       { cmd: 'STAT ELNK', desc: 'Check core Ethernet link status.' },
     ],
