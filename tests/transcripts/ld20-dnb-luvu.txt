@@ -26,6 +26,7 @@ DATE
 PAGE 
 < 
 DES  
+
 DN   4200
      CPND
        NAME Reception,Desk

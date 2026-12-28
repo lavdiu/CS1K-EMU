@@ -95,7 +95,7 @@ describe('overlay runner conventions', () => {
 
     // ! shells out for one loader command and returns to DES
     session.input('!\r');
-    expect(takeOut()).toBe('>');
+    expect(takeOut()).toBe('!\r\n>');
     session.input('who\r');
     const shellOut = takeOut();
     expect(shellOut).toContain('TTY 00     90    ADMIN1');

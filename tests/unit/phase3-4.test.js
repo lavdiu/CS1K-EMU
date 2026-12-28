@@ -64,11 +64,12 @@ describe('Phase 3 IP, trunks status, and diagnostics', () => {
     expect(ld80).toContain('ACTIVE TN 004 0 01 00');
     expect(ld80).toContain('IDLE TN 004 0 01 02');
 
-    // LD 117 STIP, PRT DNIP, NEW ZONE, and SCH0105 on bad cmd
-    session.input('ld 117\rstip tn 96 0 0 0\rprt dnip 4300 0\rnew zone 3 4096 BQ 1024 BQ MO\rbadcmd\r****\r');
+    // LD 117 STIP, PRT DNIP, NEW ZONE, SCH0099 on bad verb, and SCH0105 on bad arg
+    session.input('ld 117\rstip tn 96 0 0 0\rprt dnip 4300 0\rnew zone 3 4096 BQ 1024 BQ MO\rbadcmd\rstip bogus\r****\r');
     const ld117 = takeOut();
     expect(ld117).toContain('OAM000');
     expect(ld117).toContain('REG');
+    expect(ld117).toContain('SCH0099');
     expect(ld117).toContain('SCH0105');
     expect(store.getState().zones[3]).toBeDefined();
 
