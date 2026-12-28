@@ -267,7 +267,7 @@ export function createSeedState(profile = 'CS1000E') {
           NIT: {},
           INT: {},
           ATT: {},
-          CDR: {},
+          CDR: { CDR: 'YES', NEWF: 'YES', ICDR: 'YES', CLID: 'YES', TRK: 'YES' },
           PWD: {},
           ANI: {},
           FFC: {},
@@ -582,6 +582,7 @@ export function createSeedState(profile = 'CS1000E') {
         acod: '7000',
         targ: [1],
         clen: 1,
+        cdr: 'YES',
       },
       1: {
         cust: 0,
@@ -598,6 +599,7 @@ export function createSeedState(profile = 'CS1000E') {
         acod: '7001',
         targ: [1],
         clen: 1,
+        cdr: 'YES',
       },
     },
     trunks,
@@ -616,6 +618,21 @@ export function createSeedState(profile = 'CS1000E') {
         },
       },
     },
+    groupHunts: {
+      '0001': {
+        lsno: '0001',
+        cust: 0,
+        pldn: '4900',
+        htyp: 'RRB',
+        dnsz: 4,
+        size: 8,
+        members: {
+          '0': '4201',
+          '1': '4202',
+          '2': '4203',
+        },
+      },
+    },
     acdQueues: {
       '5000': {
         cust: 0,
@@ -628,6 +645,113 @@ export function createSeedState(profile = 'CS1000E') {
       { cust: 0, feat: 'CFW', code: '*72' },
       { cust: 0, feat: 'GHD', code: '*73' },
     ],
+    consoles: {
+      '004 0 02 04': {
+        tn: '004 0 02 04',
+        setn: '004 0 02 05',
+        type: '2250',
+        cust: 0,
+        des: 'ATT1',
+        anum: 1,
+        iadn: '4000',
+        cls: ['CNDA', 'DNDA', 'ICDA', 'ABDA'],
+        keys: {
+          0: { feat: 'BVR' },
+          1: { feat: 'BGN' },
+          2: { feat: 'DCW' },
+          3: { feat: 'MTM' },
+          4: { feat: 'MDT' },
+        },
+        status: 'IDLE',
+        nightMode: false,
+      },
+    },
+    ttyPorts: {
+      0: { port: 0, type: 'SDI', des: 'LOCAL', enabled: true, userClasses: ['SCH', 'MTC', 'TRF', 'BUG', 'OSN'] },
+      1: { port: 1, type: 'SDI', des: 'REMOTE', enabled: false, userClasses: ['SCH', 'MTC', 'BUG'] },
+      2: { port: 2, type: 'SDI', des: 'CDR', enabled: true, userClasses: ['CTY'] },
+      14: { port: 14, type: 'PTY', des: 'ELAN_PTY', enabled: true, userClasses: ['SCH', 'MTC', 'BUG'] },
+    },
+    diagnostics: {
+      bsdEnabled: true,
+      lastAudit: 'AUD000',
+    },
+    fcrTrees: {
+      0: { crno: 0, cust: 0, init: 'ALOW', alow: [], deny: [], byps: [] },
+      1: { crno: 1, cust: 0, init: 'ALOW', alow: [], deny: ['1900', '1976', '011'], byps: [] },
+      2: { crno: 2, cust: 0, init: 'DENY', alow: ['911', '411', '800', '888'], deny: [], byps: [] },
+    },
+    idcTrees: {
+      1: {
+        dcno: 1,
+        cust: 0,
+        sdid: 'NO',
+        entries: {
+          '5550100': '4200',
+          '5550101': '4201',
+        },
+      },
+    },
+    ftcTables: {
+      0: {
+        tabl: 0,
+        des: 'NORTH_AMERICA',
+        xton: 4,
+        xcad: 0,
+        ndr: { NDR1: 1, NDR2: 2, NDR3: 3, NDR4: 4 },
+      },
+    },
+    dtadRules: {
+      '9': 'SRC1',
+    },
+    clockConfig: {
+      pref: 12,
+      sref: null,
+      mgclk: '004 0 01',
+      ccgd: 15,
+      ccar: 15,
+      ralm: 10,
+      lalm: 10,
+      slip: 255,
+      enabled: true,
+      mode: 'LOCKED',
+      tracking: 'PCK',
+    },
+    tenants: {
+      1: { ten: 1, cust: 0, des: 'CORP_HQ', accs: [1, 2], atdn: '4200' },
+      2: { ten: 2, cust: 0, des: 'TENANT_B', accs: [2], atdn: '4300' },
+    },
+    dchMonitor: {
+      ttyOut: true,
+      logOut: false,
+      seq: 0,
+      log: [],
+    },
+    cdr: {
+      seq: 0,
+      records: [],
+    },
+    cpu: {
+      redundant: true,
+      activeCpu: 0,
+      systemState: 'REDUNDANT',
+      diskState: 'REDUNDANT',
+      health0: 14,
+      health1: 14,
+      switchoverCount: 0,
+    },
+    dst: {
+      enabled: true,
+      fwtm: { month: 3, week: 2, day: 1, hour: 2 },
+      bwtm: { month: 11, week: 1, day: 1, hour: 2 },
+      driftDir: 1,
+      driftMs: 0,
+    },
+    phoneSim: {
+      cfwActive: {},
+      mwiCount: {},
+      parkedCalls: [],
+    },
     activeCalls: [],
     events: [],
   };
@@ -652,6 +776,18 @@ export function createSeedState(profile = 'CS1000E') {
       remappedTrunks[nextTn] = trk;
     }
     seed.trunks = remappedTrunks;
+
+    /** @type {Record<string, any>} */
+    const remappedConsoles = {};
+    for (const [tn, con] of Object.entries(seed.consoles || {})) {
+      const nextTn = tn.startsWith('004 0 ') ? tn.slice(6) : tn;
+      const nextSetn = con.setn && con.setn.startsWith('004 0 ') ? con.setn.slice(6) : con.setn;
+      remappedConsoles[nextTn] = { ...con, tn: nextTn, setn: nextSetn };
+    }
+    seed.consoles = remappedConsoles;
+    if (seed.clockConfig) {
+      seed.clockConfig.mgclk = '000 0 01';
+    }
   }
 
   return seed;

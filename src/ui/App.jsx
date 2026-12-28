@@ -7,6 +7,22 @@ import { Panel } from './Panel.jsx';
 import { importTnbPrintouts } from '../store/import-tnb.js';
 import { formatTimeHHMM } from '../engine/format/header.js';
 import { hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../teach/simulate.js';
+import {
+  answerSimCall,
+  checkVoicemail,
+  createCustomer1,
+  dialFromPhone,
+  hangupSimCall,
+  leaveVoicemail,
+  noAnswerToVoicemail,
+  parkSimCall,
+  pickupRingingCall,
+  provisionE1Pri2Loop,
+  retrieveParkedCall,
+  toggleCallForward,
+  toggleHoldCall,
+  transferSimCall,
+} from '../engine/call-sim.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
 const TAB_COMPLETE_KEY = 'cs1000.tabComplete.v1';
@@ -205,12 +221,72 @@ export function App({ store, persistence, session, initialRecovered }) {
   }
 
   function handleHangupCall(callId) {
-    hangupCall(store, callId);
+    const call = (store.getState().activeCalls || []).find((c) => c.id === callId);
+    if (call?.dchId !== undefined) {
+      hangupSimCall({ store, session, callId, causeCode: 16 });
+    } else {
+      hangupCall(store, callId);
+    }
   }
 
   function handleToggleIpReg(tn) {
     toggleIpRegistration(store, tn);
   }
+
+  const phoneActions = {
+    dial: (fromTn, dialed, carrierCause = 0) => dialFromPhone({ store, session, fromTn, dialed, carrierCause }),
+    answer: (tn, callId) => answerSimCall({ store, tn, callId }),
+    noAnswer: (callId) => noAnswerToVoicemail({ store, callId }),
+    hold: (tn, callId) => toggleHoldCall({ store, tn, callId }),
+    transfer: (fromTn, callId, targetDn) => transferSimCall({ store, fromTn, callId, targetDn }),
+    park: (byTn, callId) => parkSimCall({ store, byTn, callId }),
+    retrievePark: (byTn, orbit) => retrieveParkedCall({ store, byTn, orbit }),
+    pickup: (byTn, targetDn) => pickupRingingCall({ store, byTn, targetDn }),
+    toggleCfw: (tn, targetDn) => toggleCallForward({ store, tn, targetDn }),
+    leaveVm: (tn) => leaveVoicemail({ store, tn }),
+    checkVm: (tn) => checkVoicemail({ store, session, tn }),
+    hangup: (callId, causeCode = 16) => hangupSimCall({ store, session, callId, causeCode }),
+    toggleMsgi: (dchId) => {
+      store.transact((draft) => {
+        const dch = draft.hardware.dchannels[dchId];
+        if (!dch) return;
+        const next = !(dch.msgi || dch.msgo);
+        dch.msgi = next;
+        dch.msgo = next;
+      });
+    },
+    clearDchLog: () => {
+      store.transact((draft) => {
+        if (draft.dchMonitor) draft.dchMonitor.log = [];
+      });
+    },
+    clearCdr: () => {
+      store.transact((draft) => {
+        if (draft.cdr) draft.cdr.records = [];
+      });
+    },
+    exportCdr: () => {
+      const recs = store.getState().cdr?.records || [];
+      const txt = recs.map((r) => r.raw).join('\n') + (recs.length ? '\n' : '');
+      const blob = new Blob([txt], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cs1000-cdr.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+    provisionE1: () => {
+      const res = provisionE1Pri2Loop({ store });
+      noticeSig.value = res.message;
+      return res;
+    },
+    addCustomer1: () => {
+      const res = createCustomer1({ store });
+      noticeSig.value = res.message;
+      return res;
+    },
+  };
 
   function handleClearEvents() {
     store.transact((draft) => {
@@ -304,6 +380,7 @@ export function App({ store, persistence, session, initialRecovered }) {
             onPlaceCall={handlePlaceCall}
             onHangupCall={handleHangupCall}
             onToggleIpReg={handleToggleIpReg}
+            phoneActions={phoneActions}
             onClearEvents={handleClearEvents}
             onSendToTerminal={handleSendToTerminal}
             onStartTicket={handleStartTicket}

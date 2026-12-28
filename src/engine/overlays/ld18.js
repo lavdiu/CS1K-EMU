@@ -4,7 +4,31 @@
  * @typedef {import('../prompt.js').PromptSpec} PromptSpec
  * @typedef {import('../runner.js').OverlayDefinition} OverlayDefinition
  * @typedef {import('../../store/schema.js').PbxState} PbxState
+ * @typedef {import('../../store/schema.js').GroupHuntEntry} GroupHuntEntry
  */
+
+/**
+ * Format a Group Hunt (GHT) list printout (shared with LD 20).
+ * @param {GroupHuntEntry} gh
+ * @returns {string[]}
+ */
+export function formatGroupHuntBlock(gh) {
+  const lines = [
+    `GHLN ${gh.lsno}`,
+    'TYPE GHT',
+    `CUST ${gh.cust}`,
+    `PLDN ${gh.pldn || ''}`.trimEnd(),
+    `HTYP ${gh.htyp}`,
+    `DNSZ ${gh.dnsz}`,
+    `SIZE ${gh.size}`,
+  ];
+  const entries = gh.members || {};
+  const keys = Object.keys(entries).map(Number).sort((a, b) => a - b);
+  for (const idx of keys) {
+    lines.push(`STOR ${idx} ${entries[String(idx)]}`);
+  }
+  return lines;
+}
 
 /** @type {Record<string, PromptSpec>} */
 export const P = {
@@ -24,11 +48,12 @@ export const P = {
   TYPE: {
     name: 'TYPE',
     colon: false,
+    choices: ['SSC', 'GHT'],
     fidelity: 'approx',
     explain: 'ld18.type',
     parse(raw) {
       const u = raw.trim().toUpperCase();
-      if (u !== 'SSC') return { ok: false, code: 'SCH0101' };
+      if (u !== 'SSC' && u !== 'GHT') return { ok: false, code: 'SCH0101' };
       return { ok: true, value: u };
     },
   },
@@ -40,6 +65,19 @@ export const P = {
       const u = raw.trim().toUpperCase();
       if (!/^\d{1,4}$/.test(u)) return { ok: false, code: 'SCH0600' };
       return { ok: true, value: u.padStart(4, '0') };
+    },
+  },
+  CUST: {
+    name: 'CUST',
+    optional: true,
+    defaultValue: '0',
+    fidelity: 'ntp',
+    explain: 'common.cust',
+    parse(raw, ctx) {
+      if (!/^\d+$/.test(raw.trim())) return { ok: false, code: 'SCH0600' };
+      const c = Number(raw.trim());
+      if (!ctx.state.customers[c]) return { ok: false, code: 'SCH0152' };
+      return { ok: true, value: c };
     },
   },
   NCOS: {
@@ -62,18 +100,61 @@ export const P = {
       return { ok: true, value: raw };
     },
   },
+  SIZE: {
+    name: 'SIZE',
+    optional: true,
+    defaultValue: '8',
+    fidelity: 'approx',
+    explain: 'ld18.size',
+    parse(raw) {
+      if (!/^\d+$/.test(raw.trim())) return { ok: false, code: 'SCH0600' };
+      const n = Number(raw.trim());
+      if (n < 1 || n > 64) return { ok: false, code: 'SCH0600' };
+      return { ok: true, value: n };
+    },
+  },
+  PLDN: {
+    name: 'PLDN',
+    optional: true,
+    fidelity: 'approx',
+    explain: 'ld18.pldn',
+    parse(raw) {
+      const t = raw.trim();
+      if (!/^\d{3,7}$/.test(t)) return { ok: false, code: 'SCH0600' };
+      return { ok: true, value: t };
+    },
+  },
+  HTYP: {
+    name: 'HTYP',
+    optional: true,
+    defaultValue: 'RRB',
+    choices: ['LIN', 'RRB'],
+    fidelity: 'approx',
+    explain: 'ld18.htyp',
+    parse(raw) {
+      const u = raw.trim().toUpperCase();
+      if (u !== 'LIN' && u !== 'RRB') return { ok: false, code: 'SCH0101' };
+      return { ok: true, value: u };
+    },
+  },
   ENTR: {
     name: 'ENTR',
     optional: true,
     fidelity: 'approx',
     explain: 'ld18.entr',
   },
+  STOR: {
+    name: 'STOR',
+    optional: true,
+    fidelity: 'approx',
+    explain: 'ld18.stor',
+  },
 };
 
 /** @type {OverlayDefinition} */
 export const ld18 = {
   id: 18,
-  name: 'Speed Call Lists',
+  name: 'Speed Call & Group Hunt Lists',
   banner: 'SSC000',
   bannerFidelity: 'approx',
   mode: 'prompt',
@@ -88,10 +169,106 @@ export const ld18 = {
       const req = yield ctx.ask(P.REQ);
       if (req === 'END') return;
 
-      yield ctx.ask(P.TYPE);
+      const type = yield ctx.ask(P.TYPE);
       const lsno = yield ctx.ask(P.LSNO);
       /** @type {PbxState} */
       const state = ctx.state;
+
+      if (type === 'GHT') {
+        const existing = state.groupHunts?.[lsno];
+
+        if (req === 'PRT') {
+          if (!existing) {
+            ctx.print('SCH0231');
+            ctx.setError('SCH0231', 'approx');
+            continue;
+          }
+          ctx.approx();
+          for (const line of formatGroupHuntBlock(existing)) {
+            ctx.print(line);
+          }
+          continue;
+        }
+
+        if (req === 'OUT') {
+          if (!existing) {
+            ctx.print('SCH0231');
+            ctx.setError('SCH0231', 'approx');
+            continue;
+          }
+          const draft = ctx.draft();
+          delete draft.groupHunts[lsno];
+          ctx.commit();
+          ctx.memHeader();
+          continue;
+        }
+
+        if (req === 'NEW' && existing) {
+          ctx.print('SCH0181');
+          ctx.setError('SCH0181', 'approx');
+          continue;
+        }
+        if (req === 'CHG' && !existing) {
+          ctx.print('SCH0231');
+          ctx.setError('SCH0231', 'approx');
+          continue;
+        }
+
+        const cust = req === 'NEW'
+          ? yield ctx.ask(P.CUST)
+          : (existing?.cust ?? 0);
+        const dnszStr = yield ctx.ask({ ...P.DNSZ, defaultValue: existing ? String(existing.dnsz) : '4' });
+        const sizeVal = yield ctx.ask({ ...P.SIZE, defaultValue: existing ? String(existing.size) : '8' });
+        const pldnVal = (yield ctx.ask(P.PLDN)) || (existing ? existing.pldn : '');
+        const htypVal = yield ctx.ask({ ...P.HTYP, defaultValue: existing ? existing.htyp : 'RRB' });
+
+        /** @type {GroupHuntEntry} */
+        const record = existing
+          ? structuredClone(existing)
+          : { lsno, cust, pldn: pldnVal, htyp: htypVal, dnsz: Number(dnszStr), size: Number(sizeVal), members: {} };
+        record.dnsz = Number(dnszStr);
+        record.size = Number(sizeVal);
+        record.pldn = pldnVal;
+        record.htyp = htypVal;
+
+        for (;;) {
+          const stor = yield ctx.ask(P.STOR);
+          if (!stor) break;
+          const parts = stor.trim().toUpperCase().split(/\s+/);
+          if (parts[0].startsWith('X')) {
+            const idxStr = parts[0].slice(1);
+            if (!/^\d{1,2}$/.test(idxStr)) {
+              ctx.print('SCH0600');
+              ctx.setError('SCH0600', 'capture');
+              continue;
+            }
+            delete record.members[String(Number(idxStr))];
+            continue;
+          }
+          if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[0]) || !/^\d{3,7}$/.test(parts[1])) {
+            ctx.print('SCH0101');
+            ctx.setError('SCH0101', 'approx');
+            continue;
+          }
+          const idx = Number(parts[0]);
+          if (idx >= record.size) {
+            ctx.print('SCH0600');
+            ctx.setError('SCH0600', 'capture');
+            continue;
+          }
+          record.members[String(idx)] = parts[1];
+        }
+
+        const draft = ctx.draft();
+        if (!draft.groupHunts) draft.groupHunts = {};
+        draft.groupHunts[lsno] = record;
+        ctx.commit();
+        ctx.approx();
+        ctx.memHeader();
+        continue;
+      }
+
+      // TYPE === 'SSC' (System Speed Call)
       const existing = state.speedCalls?.[lsno];
 
       if (req === 'PRT') {
@@ -101,7 +278,7 @@ export const ld18 = {
           continue;
         }
         ctx.approx();
-        ctx.print(`TYPE SSC`);
+        ctx.print('TYPE SSC');
         ctx.print(`LSNO ${existing.lsno}`);
         ctx.print(`NCOS ${existing.ncos}`);
         ctx.print(`DNSZ ${existing.dnsz}`);

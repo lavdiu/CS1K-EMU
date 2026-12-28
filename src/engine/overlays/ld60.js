@@ -47,7 +47,8 @@ export const ld60 = {
         const nums = Object.keys(state.hardware.dloops).map(Number).sort((a, b) => a - b);
         for (const l of nums) {
           const dl = state.hardware.dloops[l];
-          ctx.print(`PRI* TRK LOOP ${l} - ${dl.enabled ? 'ENBL' : 'DSBL'}`);
+          const prefix = dl.kind === 'PRI2' ? 'PRI2 LOOP' : 'PRI* TRK LOOP';
+          ctx.print(`${prefix} ${l} - ${dl.enabled ? 'ENBL' : 'DSBL'}`);
         }
         return { fidelity: 'approx' };
       }
@@ -66,7 +67,11 @@ export const ld60 = {
       if (args.length === 1) {
         const dch = state.hardware.dchannels[dloop.dch];
         const alarm = dloop.enabled && (!dch || dch.link === 'EST ACTV') ? 'NO ALARM' : 'RED ALARM';
-        ctx.print(`PRI* TRK LOOP ${l} - ${dloop.enabled ? 'ENBL' : 'DSBL'}`);
+        const prefix = dloop.kind === 'PRI2' ? 'PRI2 LOOP' : 'PRI* TRK LOOP';
+        ctx.print(`${prefix} ${l} - ${dloop.enabled ? 'ENBL' : 'DSBL'}`);
+        if (dloop.kind === 'PRI2') {
+          ctx.print(`FRAMING: ${dloop.frame || 'CRC4'}  (E1 30B+D)`);
+        }
         ctx.print('SERVICE RESTORE: YES');
         ctx.print('YEL ALM PROCESS: YES');
         ctx.print(`ALARM STATUS: ${alarm}`);
@@ -164,6 +169,95 @@ export const ld60 = {
       }
       ctx.commit();
       return;
+    }
+
+    if (cmd === 'SSCK') {
+      const cfg = state.clockConfig || {
+        pref: 12,
+        sref: null,
+        mgclk: '004 0 01',
+        ccgd: 15,
+        ccar: 15,
+        ralm: 10,
+        lalm: 10,
+        slip: 255,
+        enabled: true,
+        mode: 'LOCKED',
+        tracking: 'PCK',
+      };
+      ctx.print(cfg.enabled ? 'ENBL' : 'DSBL');
+      ctx.print(cfg.enabled ? 'CLOCK ACTIVE' : 'CLOCK DISABLED');
+      if (cfg.mode === 'FREE RUN') {
+        ctx.print('CLOCK CONTROLLER - FREE RUN');
+      } else {
+        const refLoop = cfg.tracking === 'SCLK' && cfg.sref !== null ? cfg.sref : cfg.pref;
+        ctx.print(`CLOCK CONTROLLER - ${cfg.mode} TO LOOP ${refLoop ?? 'NONE'}`);
+      }
+      ctx.print(`PREF - ${cfg.pref !== null ? cfg.pref : 'NONE'}`);
+      ctx.print(`SREF - ${cfg.sref !== null ? cfg.sref : 'NONE'}`);
+      ctx.print('AUTO SWREF CLK - ENBL');
+      return { fidelity: 'approx' };
+    }
+
+    if ((cmd === 'ENL' || cmd === 'DIS') && args[0]?.toUpperCase() === 'CC') {
+      const draft = ctx.draft();
+      if (!draft.clockConfig) {
+        draft.clockConfig = {
+          pref: 12,
+          sref: null,
+          mgclk: '004 0 01',
+          ccgd: 15,
+          ccar: 15,
+          ralm: 10,
+          lalm: 10,
+          slip: 255,
+          enabled: true,
+          mode: 'LOCKED',
+          tracking: 'PCK',
+        };
+      }
+      draft.clockConfig.enabled = cmd === 'ENL';
+      if (cmd === 'DIS') {
+        draft.clockConfig.mode = 'FREE RUN';
+      } else if (draft.clockConfig.tracking !== 'FRUN') {
+        draft.clockConfig.mode = 'LOCKED';
+      }
+      ctx.commit();
+      ctx.print('OK');
+      return { fidelity: 'approx' };
+    }
+
+    if (cmd === 'TRCK') {
+      const target = (args[0] || '').toUpperCase();
+      if (!['PCK', 'SCLK', 'FRUN'].includes(target)) {
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
+      }
+      const draft = ctx.draft();
+      if (!draft.clockConfig) {
+        draft.clockConfig = {
+          pref: 12,
+          sref: null,
+          mgclk: '004 0 01',
+          ccgd: 15,
+          ccar: 15,
+          ralm: 10,
+          lalm: 10,
+          slip: 255,
+          enabled: true,
+          mode: 'LOCKED',
+          tracking: 'PCK',
+        };
+      }
+      if (target === 'SCLK' && draft.clockConfig.sref === null) {
+        ctx.print('SCH0231');
+        return { error: 'SCH0231', fidelity: 'approx' };
+      }
+      draft.clockConfig.tracking = /** @type {'PCK' | 'SCLK' | 'FRUN'} */ (target);
+      draft.clockConfig.mode = target === 'FRUN' ? 'FREE RUN' : 'LOCKED';
+      ctx.commit();
+      ctx.print(`CLOCK TRACKING: ${target}`);
+      return { fidelity: 'approx' };
     }
 
     if (cmd === 'SLFT' || cmd === 'RLBK' || cmd === 'DLBK') {

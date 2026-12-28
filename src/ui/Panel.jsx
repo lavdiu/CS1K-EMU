@@ -39,6 +39,7 @@ import {
  *   onPlaceCall?: (origTn: string, termTn: string) => void,
  *   onHangupCall?: (callId: string) => void,
  *   onToggleIpReg?: (tn: string) => void,
+ *   phoneActions?: any,
  *   onClearEvents?: () => void,
  *   onSendToTerminal?: (text: string) => void,
  *   onStartTicket?: (ticket: import('../teach/labs/tickets.js').HelpdeskTicket) => void,
@@ -57,6 +58,7 @@ export function Panel({
   onPlaceCall,
   onHangupCall,
   onToggleIpReg,
+  phoneActions,
   onClearEvents,
   onSendToTerminal,
   onStartTicket,
@@ -777,6 +779,8 @@ export function Panel({
                   onPlaceCall={onPlaceCall}
                   onHangupCall={onHangupCall}
                   onToggleIpReg={onToggleIpReg}
+                  phoneActions={phoneActions}
+                  onSendToTerminal={onSendToTerminal}
                 />
               )}
 

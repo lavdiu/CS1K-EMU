@@ -147,6 +147,17 @@ const P = {
       return { ok: true, value: Number(val) };
     },
   },
+  CDR: {
+    name: 'CDR',
+    optional: true,
+    fidelity: 'ntp',
+    explain: 'ld16.cdr',
+    parse(val) {
+      const u = val.toUpperCase();
+      if (!['YES', 'NO'].includes(u)) return { ok: false, code: 'SCH0387' };
+      return { ok: true, value: /** @type {'YES' | 'NO'} */ (u) };
+    },
+  },
 };
 
 /** @type {OverlayDefinition} */
@@ -208,6 +219,7 @@ export const ld16 = {
           acod: '',
           targ: [1],
           clen: 1,
+          cdr: /** @type {'YES' | 'NO'} */ ('YES'),
         };
 
       const des = yield ctx.ask(P.DES);
@@ -259,6 +271,11 @@ export const ld16 = {
 
       const clen = yield ctx.ask(P.CLEN);
       if (clen !== '') rec.clen = clen;
+
+      if (req === 'CHG') {
+        const cdr = yield ctx.ask(P.CDR);
+        if (cdr) rec.cdr = cdr;
+      }
 
       draft.routes[rout] = rec;
       ctx.commit();

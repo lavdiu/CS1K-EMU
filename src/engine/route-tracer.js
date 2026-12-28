@@ -205,16 +205,18 @@ export function traceCall({ state, fromTn, dialed }) {
   const clsCode = getCallerRestrictionCls(term);
   addStep('Class of Service', `Caller restriction class is ${clsCode}.`, true);
 
-  // 3. Internal DN match check
+  // 3. Internal DN match check (scoped to caller's customer)
   const dnIndex = getDnIndex(state);
-  const internalMatches = dnIndex[cleanDialed];
-  if (internalMatches && internalMatches.length > 0) {
+  const internalMatches = (dnIndex[cleanDialed] || []).filter(
+    (m) => state.terminals?.[m.tn]?.cust === term.cust,
+  );
+  if (internalMatches.length > 0) {
     const marp = internalMatches.find((m) => m.marp) || internalMatches[0];
     const targetTerm = state.terminals?.[marp.tn];
     const targetState = targetTerm ? targetTerm.status : 'UNKNOWN';
     addStep(
       'Internal DN Lookup',
-      `Digits "${cleanDialed}" match internal DN (${internalMatches.length} appearance(s); MARP on ${marp.tn}, status ${targetState}).`,
+      `Digits "${cleanDialed}" match internal DN in CUST ${term.cust} (${internalMatches.length} appearance(s); MARP on ${marp.tn}, status ${targetState}).`,
       true,
     );
     return {

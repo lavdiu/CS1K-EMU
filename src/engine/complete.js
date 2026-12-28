@@ -47,22 +47,31 @@ const LD10_ITEM_FIELDS = [
   'FTR', 'CLS', 'DES', 'DN', 'HUNT', 'NCOS', 'TGAR', 'CDEN', 'LDN', 'CUST', 'RNPG', 'SGRP', 'SCI',
 ];
 
+const CONSOLE_CLS_TOKENS = [
+  'CNDA', 'CNDD', 'DNDA', 'DNDD', 'ICDA', 'ICDD', 'ABDA', 'ABDD', 'NITE',
+];
+
+const CONSOLE_KEY_FEATURES = [
+  'BVR', 'BGN', 'DCW', 'MTM', 'MDT', 'EES', 'NITE', 'POSB', 'TRN', 'RGA', 'PRK', 'NUL',
+];
+
 const YES_NO_PROMPTS = new Set([
-  'ECHG', 'MARP', 'PROCEED', 'SHRT', 'ISDN', 'DTRK', 'ESN', 'TRMB', 'INPL', 'MUS', 'BANR', 'LDN', 'AACS', 'ITNA', 'SFLT', 'FLOW', 'XSM',
+  'ECHG', 'MARP', 'PROCEED', 'SHRT', 'ISDN', 'DTRK', 'ESN', 'TRMB', 'INPL', 'MUS', 'BANR', 'LDN', 'AACS', 'ITNA', 'SFLT', 'FLOW', 'XSM', 'SDID', 'CDR', 'NEWF', 'ICDR', 'CLID', 'TRK',
 ]);
 
 /** Commands that normally expect an argument after a trailing space. */
 const TAKES_ARG = new Set([
   'LOGI', 'LD', 'ERR',
-  'STAD',
+  'STAD', 'SDST', 'FWTM', 'BWTM', 'SDTA',
   'LOOP', 'SHLF', 'DISL', 'ENLL', 'UNTT',
   'DISU', 'ENLU', 'DISC', 'DISI', 'ENLC', 'DISS', 'ENLS', 'IDC', 'IDU', 'LBSY', 'LIDL', 'ECNT',
-  'LCNT', 'RCNT', 'DSCH', 'ENCH', 'SLFT', 'RLBK', 'DLBK',
+  'LCNT', 'RCNT', 'DSCH', 'ENCH', 'SLFT', 'RLBK', 'DLBK', 'TRCK',
   'TRAC', 'TRAD', 'TRIP',
-  'ENL', 'DIS', 'EST', 'RLS', 'DCH',
+  'ENL', 'DIS', 'EST', 'RLS', 'DCH', 'TTY', 'TEST', 'PLOG', 'MSGI', 'MSGO', 'MON',
   'STIP', 'PRT', 'NEW', 'CHG', 'OUT', 'INV',
   'TN', 'TYPE', 'ZONE', 'NODE', 'TERMIP', 'DNIP', 'IPDN', 'CARD',
   'KEY', 'CLS', 'DES', 'FDN', 'HUNT', 'NCOS', 'TGAR', 'CUST', 'EFD', 'EHT', 'FTR', 'CDEN', 'DN',
+  'ALOW', 'DENY', 'BYPS',
 ]);
 
 /**
@@ -192,7 +201,9 @@ export function getCandidatesForLine(lineBuffer, ctx) {
   if (ctx.overlayMode === 'dot' || ctx.overlayMode === 'oam') {
     switch (ctx.overlayId) {
       case 2:
-        return pos === 0 ? { candidates: ['TTAD', 'STAD'] } : { candidates: [] };
+        if (pos === 0) return { candidates: ['TTAD', 'STAD', 'TDST', 'SDST', 'FWTM', 'BWTM', 'TDTA', 'SDTA'] };
+        if (pos === 1 && first === 'SDST') return { candidates: ['ON', 'OFF'], trailingSpaceOnUnique: false };
+        return { candidates: [] };
       case 30:
         if (pos === 0) return { candidates: ['STAT', 'LOOP', 'SHLF', 'DISL', 'ENLL', 'LDIS', 'LENL', 'UNTT', 'END'] };
         if (pos === 1 && first === 'LOOP') return { candidates: ['ALL'], trailingSpaceOnUnique: false };
@@ -209,23 +220,48 @@ export function getCandidatesForLine(lineBuffer, ctx) {
         }
         if (pos === 1 && first === 'ECNT') return { candidates: ['CARD', 'ZONE', 'NODE'], trailingSpaceOnUnique: true };
         return { candidates: [] };
+      case 37:
+        if (pos === 0) return { candidates: ['STAT', 'ENL', 'DIS', 'TTY'] };
+        if (pos === 1) {
+          if (first === 'STAT') return { candidates: ['TTY', 'SDI', 'IOD'], trailingSpaceOnUnique: false };
+          if (first === 'ENL' || first === 'DIS') return { candidates: ['TTY'], trailingSpaceOnUnique: true };
+        }
+        return { candidates: [] };
       case 43:
         if (pos === 0) return { candidates: ['EDD', 'DAT', 'BKO', 'RES', 'SWP'], trailingSpaceOnUnique: false };
         if (pos === 1 && first === 'EDD') return { candidates: ['CLR', 'NBK'], trailingSpaceOnUnique: false };
+        return { candidates: [] };
+      case 45:
+        if (pos === 0) return { candidates: ['STAT', 'TEST', 'LOOP', 'ENL', 'DIS', 'AUD'] };
+        if (pos === 1 && (first === 'TEST' || first === 'LOOP')) return { candidates: ['ALL'], trailingSpaceOnUnique: false };
         return { candidates: [] };
       case 48:
         if (pos === 0) return { candidates: ['STAT'], trailingSpaceOnUnique: true };
         if (pos === 1 && first === 'STAT') return { candidates: ['ELAN'], trailingSpaceOnUnique: false };
         return { candidates: [] };
       case 60:
-        return pos === 0
-          ? { candidates: ['STAT', 'LCNT', 'RCNT', 'DISL', 'ENLL', 'DSCH', 'ENCH', 'SLFT', 'RLBK', 'DLBK'] }
-          : { candidates: [] };
+        if (pos === 0) {
+          return {
+            candidates: ['STAT', 'LCNT', 'RCNT', 'DISL', 'ENLL', 'DSCH', 'ENCH', 'SSCK', 'ENL', 'DIS', 'TRCK', 'SLFT', 'RLBK', 'DLBK'],
+          };
+        }
+        if (pos === 1) {
+          if (first === 'ENL' || first === 'DIS') return { candidates: ['CC'], trailingSpaceOnUnique: false };
+          if (first === 'TRCK') return { candidates: ['PCK', 'SCLK', 'FRUN'], trailingSpaceOnUnique: false };
+        }
+        return { candidates: [] };
       case 80:
         return pos === 0 ? { candidates: ['TRAC', 'TRAD', 'TRIP'], trailingSpaceOnUnique: true } : { candidates: [] };
       case 96:
-        if (pos === 0) return { candidates: ['STAT', 'ENL', 'DIS', 'EST', 'RLS'], trailingSpaceOnUnique: true };
-        if (pos === 1) return { candidates: ['DCH'], trailingSpaceOnUnique: first !== 'STAT' };
+        if (pos === 0) return { candidates: ['STAT', 'ENL', 'DIS', 'EST', 'RLS', 'PLOG'], trailingSpaceOnUnique: true };
+        if (pos === 1) {
+          if (first === 'STAT') return { candidates: ['DCH', 'MON'], trailingSpaceOnUnique: false };
+          if (first === 'ENL' || first === 'DIS') return { candidates: ['DCH', 'MSGI', 'MSGO', 'MON'], trailingSpaceOnUnique: true };
+          return { candidates: ['DCH'], trailingSpaceOnUnique: true };
+        }
+        if (pos === 2 && second === 'MON' && (first === 'ENL' || first === 'DIS')) {
+          return { candidates: ['TTY', 'LOG', 'ALL'], trailingSpaceOnUnique: false };
+        }
         return { candidates: [] };
       case 117:
         if (pos === 0) return { candidates: ['STIP', 'PRT', 'NEW', 'CHG', 'OUT', 'STAT', 'INV'], trailingSpaceOnUnique: true };
@@ -243,8 +279,9 @@ export function getCandidatesForLine(lineBuffer, ctx) {
         }
         return { candidates: [] };
       case 135:
-        if (pos === 0) return { candidates: ['STAT'], trailingSpaceOnUnique: true };
+        if (pos === 0) return { candidates: ['STAT', 'SCPU', 'SWACT', 'SPLIT', 'JOIN', 'TEST', 'MIDN'] };
         if (pos === 1 && first === 'STAT') return { candidates: ['CPU', 'HEALTH', 'MEM'], trailingSpaceOnUnique: false };
+        if (pos === 1 && first === 'TEST') return { candidates: ['CPU'], trailingSpaceOnUnique: false };
         return { candidates: [] };
       case 137:
         if (pos === 0) return { candidates: ['STAT'] };
@@ -287,11 +324,17 @@ export function getCandidatesForLine(lineBuffer, ctx) {
   }
 
   if (promptName === 'CLS') {
+    if (ctx.overlayId === 12) return { candidates: CONSOLE_CLS_TOKENS, trailingSpaceOnUnique: true };
     return { candidates: CLS_TOKENS, trailingSpaceOnUnique: true };
   }
 
   if (promptName === 'KEY' && pos === 1) {
+    if (ctx.overlayId === 12) return { candidates: CONSOLE_KEY_FEATURES };
     return { candidates: KEY_FEATURES };
+  }
+
+  if (promptName === 'CODE' && ctx.overlayId === 49 && pos === 0) {
+    return { candidates: ['ALOW', 'DENY', 'BYPS'], trailingSpaceOnUnique: true };
   }
 
   if (promptName === 'FTR' && pos === 0) {

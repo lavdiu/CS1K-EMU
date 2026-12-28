@@ -31,22 +31,31 @@ function createMemoryStorage() {
 }
 
 describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt docs', () => {
-  it('provides overlay docs for all 30 registered overlays, plain-English lingo, and Phase 5 prompt docs', () => {
+  it('provides overlay docs for all 37 registered overlays, plain-English lingo, and prompt docs', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     expect(APP_VERSION).toBe(pkg.version);
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Object.keys(OVERLAYS).length).toBe(37);
     for (const id of Object.keys(OVERLAYS)) {
       const doc = OVERLAY_DOCS[Number(id)];
       expect(doc).toBeDefined();
       expect(doc.plainEnglish.length).toBeGreaterThan(10);
     }
-    expect(PBX_LINGO.length).toBeGreaterThanOrEqual(30);
-    expect(COMMAND_DECODER.length).toBeGreaterThanOrEqual(20);
+    expect(PBX_LINGO.length).toBeGreaterThanOrEqual(35);
+    expect(COMMAND_DECODER.length).toBeGreaterThanOrEqual(24);
+    expect(resolvePromptDoc('ld12.req', 12, 'REQ')).not.toBeNull();
     expect(resolvePromptDoc('ld18.req', 18, 'REQ')).not.toBeNull();
+    expect(resolvePromptDoc('ld18.stor', 18, 'STOR')).not.toBeNull();
     expect(resolvePromptDoc('ld23.acdn', 23, 'ACDN')).not.toBeNull();
+    expect(resolvePromptDoc('ld37.dot', 37, '.')).not.toBeNull();
+    expect(resolvePromptDoc('ld45.dot', 45, '.')).not.toBeNull();
+    expect(resolvePromptDoc('ld49.crno', 49, 'CRNO')).not.toBeNull();
+    expect(resolvePromptDoc('ld56.tabl', 56, 'TABL')).not.toBeNull();
     expect(resolvePromptDoc('ld57.code', 57, 'CODE')).not.toBeNull();
+    expect(resolvePromptDoc('ld73.pref', 73, 'PREF')).not.toBeNull();
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
+    expect(resolvePromptDoc('ld93.accs', 93, 'ACCS')).not.toBeNull();
     expect(TUTORIAL_LESSONS.length).toBe(33);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
@@ -65,7 +74,7 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
   });
 
   it('replays every walkthrough script cleanly through session without throwing', () => {
-    expect(WALKTHROUGH_SCRIPTS.length).toBe(20);
+    expect(WALKTHROUGH_SCRIPTS.length).toBe(24);
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';

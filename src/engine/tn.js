@@ -98,18 +98,20 @@ export function parseCardAddress(raw) {
 }
 
 /**
- * Parse a PRI digital loop channel TN (`loop ch`).
+ * Parse a PRI/PRI2 digital loop channel TN (`loop ch`).
  * @param {string} raw
+ * @param {{ maxCh?: number }} [opts]
  * @returns {{ ok: true, loop: number, ch: number, canonical: string } | { ok: false, code: string }}
  */
-export function parsePriTn(raw) {
+export function parsePriTn(raw, opts = {}) {
+  const maxCh = opts.maxCh ?? 24;
   const parts = raw.trim().split(/\s+/);
   if (parts.length !== 2) return { ok: false, code: 'SCH0100' };
   const nums = parts.map((p) => (/^\d+$/.test(p) ? Number(p) : NaN));
   if (nums.some((n) => Number.isNaN(n))) return { ok: false, code: 'SCH0600' };
   const [loop, ch] = nums;
   if (loop < 0 || loop > 255) return { ok: false, code: 'SCH0122' };
-  if (ch < 1 || ch > 24) return { ok: false, code: 'SCH0125' };
+  if (ch < 1 || ch > maxCh) return { ok: false, code: 'SCH0125' };
   return {
     ok: true,
     loop,

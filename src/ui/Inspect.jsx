@@ -80,6 +80,8 @@ function statusClass(status) {
  *   onPlaceCall?: (origTn: string, termTn: string) => void,
  *   onHangupCall?: (callId: string) => void,
  *   onToggleIpReg?: (tn: string) => void,
+ *   phoneActions?: any,
+ *   onSendToTerminal?: (text: string) => void,
  * }} props
  */
 export function Inspect({
@@ -89,6 +91,8 @@ export function Inspect({
   onPlaceCall,
   onHangupCall,
   onToggleIpReg,
+  phoneActions,
+  onSendToTerminal,
 }) {
   const terminalEntries = Object.entries(pbxState.terminals || {}).sort((a, b) => a[0].localeCompare(b[0]));
   const ipEntries = terminalEntries.filter(([, t]) => t.registered !== undefined);
@@ -302,14 +306,15 @@ export function Inspect({
             );
           })}
 
-          {/* Digital Loops (PRI) */}
+          {/* Digital Loops (PRI / E1 PRI2) */}
           {Object.entries(pbxState.hardware.dloops || {}).map(([loopStr, dloop]) => {
             const open = Boolean(expandedDloops[loopStr]);
+            const isE1 = dloop.kind === 'PRI2';
             return (
               <div key={`dl-${loopStr}`} className="hw-node">
                 <button type="button" className="tree-toggle" onClick={() => toggleDloop(loopStr)}>
                   <span>
-                    {open ? '▾' : '▸'} <span className="code-inline">PRI {String(loopStr).padStart(3, '0')}</span> ({dloop.frame}, DCH {dloop.dch})
+                    {open ? '▾' : '▸'} <span className="code-inline">{isE1 ? 'PRI2' : 'PRI'} {String(loopStr).padStart(3, '0')}</span> ({isE1 ? 'E1 30B+D' : 'T1 23B+D'}, {dloop.frame}, DCH {dloop.dch})
                   </span>
                   <span className={statusClass(dloop.enabled ? 'ENBL' : 'DSBL')}>
                     {dloop.enabled ? 'ENBL' : 'DSBL'}
@@ -344,11 +349,11 @@ export function Inspect({
           ))}
         </div>
 
-        {/* Selected TN Inspector */}
+        {/* Selected TN Inspector + Interactive Desk Phone */}
         {selectedTn && selectedTerm && (
           <div className="tn-summary">
             <div className="card-header">
-              <span className="card-title">Selected: {selectedTn}</span>
+              <span className="card-title">Selected: {selectedTn} (CUST {selectedTerm.cust})</span>
               <span className={statusClass(selectedTerm.status)}>{selectedTerm.status}</span>
             </div>
             <div className="summary-grid">
@@ -373,12 +378,142 @@ export function Inspect({
                 ))
               )}
             </div>
-            <PhoneKeymap tn={selectedTn} term={selectedTerm} />
+            <PhoneKeymap
+              tn={selectedTn}
+              term={selectedTerm}
+              pbxState={pbxState}
+              phoneActions={phoneActions}
+            />
           </div>
         )}
       </div>
 
-      {/* 3. DN Directory */}
+      {/* 3. System HA (Dual-CPU), Daylight Saving, E1 PRI2 & Multi-Customer */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">System HA, DST &amp; Lab Capacity</span>
+          <span className={`pill ${(pbxState.cpu?.systemState || 'REDUNDANT') === 'REDUNDANT' ? 'ok' : 'warn'}`}>
+            CPU {pbxState.cpu?.activeCpu ?? 0} · {pbxState.cpu?.systemState || 'REDUNDANT'}
+          </span>
+        </div>
+        <div className="summary-grid" style={{ marginBottom: 8 }}>
+          <div><strong>Active CPU:</strong> CPU {pbxState.cpu?.activeCpu ?? 0} (Standby: CPU {(pbxState.cpu?.activeCpu ?? 0) === 0 ? 1 : 0})</div>
+          <div><strong>Disk Mirror:</strong> {pbxState.cpu?.diskState || 'REDUNDANT'}</div>
+          <div><strong>DST Rule:</strong> {pbxState.dst?.enabled === false ? 'SDST OFF' : 'SDST ON (LD 2 TDST)'}</div>
+          <div><strong>Customers:</strong> {Object.keys(pbxState.customers || {}).map((c) => `CUST ${c}`).join(', ')}</div>
+        </div>
+        <div className="btn-grid">
+          {!pbxState.hardware.dloops?.[16] && (
+            <button type="button" className="btn btn-xs" onClick={() => phoneActions?.provisionE1?.()}>
+              + Provision E1 PRI2 Loop 16 (30B+D)
+            </button>
+          )}
+          {!pbxState.customers?.[1] && (
+            <button type="button" className="btn btn-xs" onClick={() => phoneActions?.addCustomer1?.()}>
+              + Add Customer 1 (Multi-CUST)
+            </button>
+          )}
+          {onSendToTerminal && (
+            <>
+              <button type="button" className="btn btn-xs" onClick={() => onSendToTerminal('ld 135\rstat cpu\r')}>
+                LD 135 STAT CPU
+              </button>
+              <button type="button" className="btn btn-xs" onClick={() => onSendToTerminal('ld 2\rtdst\r')}>
+                LD 2 TDST
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Live ISDN D-Channel Q.931 Trace (LD 96 MSGI/MSGO) */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">Live ISDN Q.931 Trace (LD 96 MSGI)</span>
+          <span className="muted-text" style={{ fontSize: 11 }}>
+            {(pbxState.dchMonitor?.log || []).length} msg(s)
+          </span>
+        </div>
+        <div className="dch-mon-bar">
+          {Object.entries(pbxState.hardware.dchannels || {}).map(([idStr, dch]) => {
+            const id = Number(idStr);
+            const active = Boolean(dch.msgi || dch.msgo);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`btn btn-xs ${active ? 'btn-sim-ok' : ''}`}
+                onClick={() => phoneActions?.toggleMsgi?.(id)}
+                title="Toggle MSGI + MSGO live Q.931 tracing on this D-channel (same as LD 96 ENL MSGI / ENL MSGO)"
+              >
+                DCH {id}: {active ? 'MSGI/O ON' : 'MSGI/O OFF'}
+              </button>
+            );
+          })}
+          {(pbxState.dchMonitor?.log || []).length > 0 && (
+            <button type="button" className="btn btn-xs" onClick={() => phoneActions?.clearDchLog?.()}>
+              Clear
+            </button>
+          )}
+        </div>
+        {(pbxState.dchMonitor?.log || []).length === 0 ? (
+          <div className="muted-text" style={{ marginTop: 6 }}>
+            Enable <strong>MSGI/MSGO</strong> above (or run <span className="code-inline">LD 96 → ENL MSGI 5</span> &amp; <span className="code-inline">ENL MSGO 5</span>), then dial an external number like <span className="code-inline">98005551234</span> from the Desk Phone above to watch real-time Q.931 messages &amp; Q.850 cause codes.
+          </div>
+        ) : (
+          <div className="q931-feed">
+            {[...(pbxState.dchMonitor?.log || [])].slice(-24).reverse().map((entry) => (
+              <div
+                key={entry.id}
+                className={`q931-item ${entry.causeCode && entry.causeCode !== 16 ? 'reject' : entry.dir === 'OUT' ? 'out' : 'in'}`}
+              >
+                {entry.lines.map((ln, idx) => (
+                  <div key={idx} className="q931-line">{ln}</div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 5. Live Call Detail Recording (CDR / SMDR) */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">Live CDR / SMDR Log ({(pbxState.cdr?.records || []).length})</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {(pbxState.cdr?.records || []).length > 0 && (
+              <>
+                <button type="button" className="btn btn-xs" onClick={() => phoneActions?.exportCdr?.()}>
+                  Export
+                </button>
+                <button type="button" className="btn btn-xs" onClick={() => phoneActions?.clearCdr?.()}>
+                  Clear
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="muted-text" style={{ fontSize: 11, marginBottom: 6 }}>
+          LD 15 CDR_DATA: <strong>{pbxState.customers?.[0]?.gates?.CDR?.CDR || 'YES'}</strong> ·
+          ICDR: <strong>{pbxState.customers?.[0]?.gates?.CDR?.ICDR || 'YES'}</strong> ·
+          CTY Port: <strong>{Object.values(pbxState.ttyPorts || {}).some((p) => p.enabled && p.userClasses.includes('CTY')) ? 'TTY 2 ENBL' : 'NONE'}</strong>
+        </div>
+        {(pbxState.cdr?.records || []).length === 0 ? (
+          <div className="muted-text">
+            No call accounting records yet. Place and hang up a simulated call (internal or external) to generate New Format CDR lines.
+          </div>
+        ) : (
+          <div className="cdr-feed">
+            {[...(pbxState.cdr?.records || [])].slice(-20).reverse().map((rec) => (
+              <div key={rec.id} className={`cdr-line ${rec.type === 'A' ? 'abandoned' : ''}`}>
+                {rec.raw}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 6. DN Directory */}
       <div className="card">
         <div className="card-header">
           <span className="card-title">DN Directory ({Object.keys(dnIndex).length})</span>
@@ -418,7 +553,7 @@ export function Inspect({
         </div>
       </div>
 
-      {/* 4. Phase 3 Faults, IP Registration, & Simulated Calls */}
+      {/* 7. Phase 3 Faults, IP Registration, & Simulated Calls */}
       <div className="card">
         <div className="card-header">
           <span className="card-title">Fault Injection &amp; Call Simulator</span>
@@ -510,7 +645,8 @@ export function Inspect({
                 <div key={call.id} className="call-row">
                   <span>
                     <span className="code-inline">{call.origTn}</span> →{' '}
-                    <span className="code-inline">{call.termTn}</span> (DN {call.dialDn})
+                    <span className="code-inline">{call.termTn}</span> (DN {call.dialDn}
+                    {call.state ? ` · ${call.state}` : ''})
                   </span>
                   <button
                     type="button"
@@ -526,7 +662,7 @@ export function Inspect({
         </div>
       </div>
 
-      {/* 5. Phase 4 Route Tracer */}
+      {/* 8. Phase 4 Route Tracer */}
       <div className="card">
         <div className="card-header">
           <span className="card-title">Dial-Plan Route Tracer</span>

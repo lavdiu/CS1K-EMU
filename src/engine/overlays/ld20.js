@@ -3,6 +3,8 @@ import { formatTn, parseTn } from '../tn.js';
 import { getDnIndex, getUnusedDns, getVirtualLoops, isIpSetType } from '../../store/rules.js';
 import { formatTnb, getTnbFidelity } from '../format/tnb.js';
 import { formatDnb } from '../format/dnb.js';
+import { formatConsoleBlock } from './ld12.js';
+import { formatGroupHuntBlock } from './ld18.js';
 
 /**
  * @typedef {import('../prompt.js').PromptSpec} PromptSpec
@@ -157,12 +159,24 @@ export const P = {
     choices: [
       'TNB', 'DNB', 'LUDN',
       ...ALL_SET_TYPES,
-      '2000', 'BCS', 'SCL', 'HNT', 'HTL',
+      '2000', 'BCS', 'SCL', 'HNT', 'GHT', 'HTL',
+      '2250', '1250', 'ATT',
       ...TRUNK_TYPES,
     ],
     error: 'SCH0099',
     fidelity: 'capture',
     explain: 'ld20.type',
+  },
+  LSNO: {
+    name: 'LSNO',
+    optional: true,
+    fidelity: 'approx',
+    explain: 'ld18.lsno',
+    parse(raw) {
+      const u = raw.trim();
+      if (!/^\d{1,4}$/.test(u)) return { ok: false, code: 'SCH0600' };
+      return { ok: true, value: u.padStart(4, '0') };
+    },
   },
   LIST_TYPE: {
     name: 'TYPE',
@@ -487,9 +501,71 @@ export const ld20 = {
           }
           continue;
         }
+        if (type === '2250' || type === '1250' || type === 'ATT') {
+          const tnScope = yield ctx.ask(P.TN);
+          yield ctx.ask(P.DATE);
+          yield ctx.ask(P.PAGE);
+          const desFilter = yield ctx.ask(P.DES);
+          ctx.approx();
+          const consoles = Object.values(ctx.state.consoles || {})
+            .filter((c) => type === 'ATT' || c.type === type)
+            .filter((c) => tnMatchesScope(c.tn, tnScope))
+            .filter((c) => !desFilter || c.des.toUpperCase() === desFilter.toUpperCase())
+            .sort((a, b) => a.tn.localeCompare(b.tn));
+          if (consoles.length === 0) {
+            ctx.print('SCH0128');
+            ctx.setError('SCH0128', 'approx');
+            continue;
+          }
+          for (const con of consoles) {
+            for (const line of formatConsoleBlock(con)) {
+              ctx.print(line);
+            }
+          }
+          continue;
+        }
+        if (type === 'GHT') {
+          const lsno = yield ctx.ask(P.LSNO);
+          ctx.approx();
+          const hunts = ctx.state.groupHunts || {};
+          if (lsno) {
+            const gh = hunts[lsno];
+            if (!gh) {
+              ctx.print('SCH0231');
+              ctx.setError('SCH0231', 'approx');
+              continue;
+            }
+            for (const line of formatGroupHuntBlock(gh)) {
+              ctx.print(line);
+            }
+          } else {
+            const list = Object.values(hunts).sort((a, b) => a.lsno.localeCompare(b.lsno));
+            if (list.length === 0) {
+              ctx.print('NO GHT CONFIGURED');
+            } else {
+              for (const gh of list) {
+                for (const line of formatGroupHuntBlock(gh)) {
+                  ctx.print(line);
+                }
+              }
+            }
+          }
+          continue;
+        }
         if (type === 'SCL') {
           yield ctx.ask(P.CUST);
-          ctx.print('NO SCL CONFIGURED');
+          const lists = Object.values(ctx.state.speedCalls || {}).sort((a, b) => a.lsno.localeCompare(b.lsno));
+          if (lists.length === 0) {
+            ctx.print('NO SCL CONFIGURED');
+          } else {
+            ctx.approx();
+            for (const sc of lists) {
+              ctx.print(`TYPE SSC  LSNO ${sc.lsno}  NCOS ${sc.ncos}  DNSZ ${sc.dnsz}`);
+              for (const [idx, num] of Object.entries(sc.entries || {}).sort(([a], [b]) => a.localeCompare(b))) {
+                ctx.print(`  ENTR ${idx} ${num}`);
+              }
+            }
+          }
           continue;
         }
       }

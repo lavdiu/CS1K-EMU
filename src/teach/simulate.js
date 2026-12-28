@@ -1,6 +1,7 @@
 // @ts-check
 import { formatDateDMY, formatTimeHHMM } from '../engine/format/header.js';
 import { getDnIndex } from '../store/rules.js';
+import { recordCdr } from '../engine/call-sim.js';
 
 /**
  * Lab controls behind the Inspect tab: injected faults, simulated calls and IP registration.
@@ -98,7 +99,15 @@ export function placeCall(store, origTn, termTn) {
     const used = new Set(draft.activeCalls.map((/** @type {any} */ c) => c.talkslot));
     let talkslot = 22;
     while (used.has(talkslot)) talkslot += 1;
-    draft.activeCalls.push({ id: `${origTn}->${termTn}@${Date.now()}`, origTn, termTn, dialDn, talkslot });
+    draft.activeCalls.push({
+      id: `${origTn}->${termTn}@${Date.now()}`,
+      origTn,
+      termTn,
+      dialDn,
+      talkslot,
+      state: 'ACTIVE',
+      startedAt: Date.now(),
+    });
   });
   return { ok: true };
 }
@@ -110,7 +119,9 @@ export function placeCall(store, origTn, termTn) {
  * @returns {boolean}
  */
 export function hangupCall(store, callId) {
-  if (!(store.getState().activeCalls || []).some((/** @type {any} */ c) => c.id === callId)) return false;
+  const existing = (store.getState().activeCalls || []).find((/** @type {any} */ c) => c.id === callId);
+  if (!existing) return false;
+  const origCust = store.getState().terminals?.[existing.origTn]?.cust ?? 0;
   store.transact((draft) => {
     const calls = draft.activeCalls;
     const [removed] = calls.splice(calls.findIndex((/** @type {any} */ c) => c.id === callId), 1);
@@ -118,6 +129,24 @@ export function hangupCall(store, callId) {
       const stillBusy = calls.some((/** @type {any} */ c) => c.origTn === tn || c.termTn === tn);
       if (!stillBusy && draft.terminals[tn]?.status === 'BUSY') draft.terminals[tn].status = 'IDLE';
     }
+    if (removed.trunk && draft.trunks[removed.trunk]) {
+      draft.trunks[removed.trunk].status = 'IDLE';
+      const parts = String(removed.trunk).split(/\s+/).map(Number);
+      if (parts.length === 2 && draft.hardware.dloops[parts[0]]?.channels[parts[1]]) {
+        draft.hardware.dloops[parts[0]].channels[parts[1]].status = 'IDLE';
+      }
+    }
+  });
+  recordCdr({
+    store,
+    type: 'N',
+    cust: origCust,
+    origId: existing.origTn,
+    termId: existing.trunk || existing.termTn,
+    startedAt: existing.startedAt || (Date.now() - 5000),
+    endedAt: Date.now(),
+    dialed: existing.outpulsed || existing.dialDn,
+    route: existing.route ?? null,
   });
   return true;
 }

@@ -427,6 +427,48 @@ export const ERRORS = {
     tip: 'Run LD 96 -> DIS DCH <n>, then return to LD 60.',
     fidelity: 'ntp',
   },
+  IOD004: {
+    code: 'IOD004',
+    shortText: 'Cannot disable the active console TTY port.',
+    explanation: 'LD 37 blocks DIS TTY on the terminal port you are currently logged in on so you do not lock yourself out.',
+    tip: 'Disable a different port (for example, DIS TTY 1 or DIS TTY 2).',
+    fidelity: 'approx',
+  },
+  IOD006: {
+    code: 'IOD006',
+    shortText: 'TTY hardware character test is not supported on a PTY.',
+    explanation: 'Pseudo-TTY network sessions (PTY) do not support the serial SDI character loopback test.',
+    tip: 'Run TTY <n> on a physical SDI port such as TTY 0.',
+    fidelity: 'approx',
+  },
+  SCH1256: {
+    code: 'SCH1256',
+    shortText: 'Flexible Tones and Cadences (FTC) table already exists.',
+    explanation: 'You ran NEW for an FTC table number that is already defined in LD 56.',
+    tip: 'Use REQ CHG to modify the existing table, or choose an unused TABL number.',
+    fidelity: 'approx',
+  },
+  SCH1257: {
+    code: 'SCH1257',
+    shortText: 'Flexible Tones and Cadences (FTC) table does not exist.',
+    explanation: 'The requested FTC table number has not been created in LD 56.',
+    tip: 'Run REQ PRT with blank TABL to see defined tables, or REQ NEW to create one.',
+    fidelity: 'approx',
+  },
+  CCED014: {
+    code: 'CCED014',
+    shortText: 'CPU switchover blocked while system is in SPLIT mode.',
+    explanation: 'Active/Standby Call Processor switchover (SCPU/SWACT) requires both cores to be synchronized in REDUNDANT mode.',
+    tip: 'Run JOIN in LD 135 to resynchronize both CPUs before running SCPU.',
+    fidelity: 'approx',
+  },
+  CCED020: {
+    code: 'CCED020',
+    shortText: 'Cannot remove customer while stations, routes, or trunks still belong to it.',
+    explanation: 'Customer data block still has active terminals, routes, or trunks assigned.',
+    tip: 'Remove all objects under that CUST before deleting the customer in LD 15.',
+    fidelity: 'approx',
+  },
 };
 
 /**

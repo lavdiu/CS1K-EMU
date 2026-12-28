@@ -42,6 +42,7 @@ export function formatRdb(route) {
     `ACOD ${route.acod}`,
     targStr ? `TARG ${targStr}` : 'TARG',
     `CLEN ${route.clen}`,
+    `CDR  ${route.cdr || 'YES'}`,
   );
 
   return lines;

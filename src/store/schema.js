@@ -92,7 +92,7 @@ export const SCHEMA_VERSION = 1;
 
 /**
  * @typedef {Object} DigitalLoopEntry
- * @property {'PRI'} kind
+ * @property {'PRI' | 'PRI2'} kind
  * @property {string} frame
  * @property {boolean} enabled
  * @property {number} dch
@@ -106,6 +106,9 @@ export const SCHEMA_VERSION = 1;
  * @property {'EST ACTV' | 'RLS' | 'FAIL'} link
  * @property {boolean} auto
  * @property {string} des
+ * @property {boolean} [msgi]
+ * @property {boolean} [msgo]
+ * @property {string[]} [monFilter]
  */
 
 /**
@@ -189,6 +192,7 @@ export const SCHEMA_VERSION = 1;
  * @property {string} acod
  * @property {number[]} targ
  * @property {number} clen
+ * @property {'YES' | 'NO'} [cdr]
  */
 
 /**
@@ -221,6 +225,211 @@ export const SCHEMA_VERSION = 1;
  */
 
 /**
+ * @typedef {Object} ConsoleEntry
+ * @property {string} tn
+ * @property {string} [setn]
+ * @property {'2250' | '1250' | 'ATT' | 'PWR'} type
+ * @property {number} cust
+ * @property {string} des
+ * @property {number} anum
+ * @property {string} iadn
+ * @property {string[]} cls
+ * @property {Record<number, { feat: string, arg?: string }>} keys
+ * @property {'IDLE' | 'BUSY' | 'DSBL'} status
+ * @property {boolean} nightMode
+ */
+
+/**
+ * @typedef {Object} GroupHuntEntry
+ * @property {string} lsno
+ * @property {number} cust
+ * @property {string} pldn
+ * @property {'LIN' | 'RRB'} htyp
+ * @property {number} dnsz
+ * @property {number} size
+ * @property {Record<string, string>} members
+ */
+
+/**
+ * @typedef {Object} TtyPortEntry
+ * @property {number} port
+ * @property {'SDI' | 'PTY'} type
+ * @property {string} des
+ * @property {boolean} enabled
+ * @property {string[]} userClasses
+ */
+
+/**
+ * @typedef {Object} FcrTreeEntry
+ * @property {number} crno
+ * @property {number} cust
+ * @property {'ALOW' | 'DENY'} init
+ * @property {string[]} alow
+ * @property {string[]} deny
+ * @property {string[]} byps
+ */
+
+/**
+ * @typedef {Object} IdcTreeEntry
+ * @property {number} dcno
+ * @property {number} cust
+ * @property {'YES' | 'NO'} sdid
+ * @property {Record<string, string>} entries
+ */
+
+/**
+ * @typedef {Object} FtcTableEntry
+ * @property {number} tabl
+ * @property {string} des
+ * @property {number} xton
+ * @property {number} xcad
+ * @property {Record<string, number>} ndr
+ */
+
+/**
+ * @typedef {Object} ClockConfigState
+ * @property {number | null} pref
+ * @property {number | null} sref
+ * @property {string} mgclk
+ * @property {number} ccgd
+ * @property {number} ccar
+ * @property {number} ralm
+ * @property {number} lalm
+ * @property {number} slip
+ * @property {boolean} enabled
+ * @property {'LOCKED' | 'TRACKING' | 'FREE RUN'} mode
+ * @property {'PCK' | 'SCLK' | 'FRUN'} tracking
+ */
+
+/**
+ * @typedef {Object} TenantEntry
+ * @property {number} ten
+ * @property {number} cust
+ * @property {string} des
+ * @property {number[]} accs
+ * @property {string} atdn
+ */
+
+/**
+ * @typedef {Object} DchTraceEntry
+ * @property {number} id
+ * @property {number} dch
+ * @property {number} loop
+ * @property {number} ch
+ * @property {string} ref
+ * @property {'IN' | 'OUT'} dir
+ * @property {string} msg
+ * @property {string} timeStr
+ * @property {string} [calling]
+ * @property {string} [called]
+ * @property {number} [causeCode]
+ * @property {string} [causeText]
+ * @property {string[]} lines
+ */
+
+/**
+ * @typedef {Object} DchMonitorState
+ * @property {boolean} ttyOut
+ * @property {boolean} logOut
+ * @property {number} seq
+ * @property {DchTraceEntry[]} log
+ */
+
+/**
+ * @typedef {Object} CdrRecord
+ * @property {number} id
+ * @property {'N' | 'S' | 'E' | 'X' | 'A'} type
+ * @property {number} seq
+ * @property {number} cust
+ * @property {string} origId
+ * @property {string} termId
+ * @property {string} dateStr
+ * @property {string} timeStr
+ * @property {string} durationStr
+ * @property {number} durationSec
+ * @property {string} dialed
+ * @property {number | null} route
+ * @property {string} [cause]
+ * @property {string} raw
+ */
+
+/**
+ * @typedef {Object} CdrState
+ * @property {number} seq
+ * @property {CdrRecord[]} records
+ */
+
+/**
+ * @typedef {Object} CpuHaState
+ * @property {boolean} redundant
+ * @property {0 | 1} activeCpu
+ * @property {'REDUNDANT' | 'SPLIT'} systemState
+ * @property {'REDUNDANT' | 'NOT REDUNDANT'} diskState
+ * @property {number} health0
+ * @property {number} health1
+ * @property {number} switchoverCount
+ */
+
+/**
+ * @typedef {Object} DstRule
+ * @property {number} month
+ * @property {number | 'L'} week
+ * @property {number} day
+ * @property {number} hour
+ */
+
+/**
+ * @typedef {Object} DstState
+ * @property {boolean} enabled
+ * @property {DstRule} fwtm
+ * @property {DstRule} bwtm
+ * @property {0 | 1} driftDir
+ * @property {number} driftMs
+ */
+
+/**
+ * @typedef {Object} ParkedCallEntry
+ * @property {string} orbit
+ * @property {string} callId
+ * @property {string} origTn
+ * @property {string} origDn
+ * @property {string} parkedByTn
+ * @property {string} parkedByDn
+ * @property {string} dialed
+ * @property {number} startedAt
+ * @property {number} parkedAt
+ * @property {number} [route]
+ * @property {string} [trunk]
+ * @property {string} [dchRef]
+ * @property {number} [dchId]
+ */
+
+/**
+ * @typedef {Object} PhoneSimState
+ * @property {Record<string, string>} cfwActive
+ * @property {Record<string, number>} mwiCount
+ * @property {ParkedCallEntry[]} parkedCalls
+ */
+
+/**
+ * @typedef {Object} ActiveCallEntry
+ * @property {string} id
+ * @property {string} origTn
+ * @property {string} termTn
+ * @property {string} dialDn
+ * @property {number} talkslot
+ * @property {'RINGING' | 'ACTIVE' | 'HELD' | 'EXTERNAL'} [state]
+ * @property {number} [startedAt]
+ * @property {number} [route]
+ * @property {string} [trunk]
+ * @property {string} [outpulsed]
+ * @property {string} [dchRef]
+ * @property {number} [dchId]
+ * @property {string} [transferredFrom]
+ * @property {Array<{ tn: string, key: number, mode: 'RING' | 'SILENT' }>} [ringingTns]
+ */
+
+/**
  * @typedef {Object} PbxState
  * @property {MetaState} meta
  * @property {TtyPortConfig} ttyPort
@@ -246,9 +455,24 @@ export const SCHEMA_VERSION = 1;
  * @property {Record<string, TrunkEntry>} trunks
  * @property {Record<number, ZoneEntry>} zones
  * @property {Record<string, { lsno: string, ncos: number, dnsz: number, entries: Record<string, string> }>} [speedCalls]
+ * @property {Record<string, GroupHuntEntry>} [groupHunts]
  * @property {Record<string, { cust: number, acdn: string, maxp: number, ncfw: string }>} [acdQueues]
  * @property {Array<{ cust: number, feat: string, code: string }>} [ffcs]
- * @property {Array<{ id: string, origTn: string, termTn: string, dialDn: string, talkslot: number }>} [activeCalls]
+ * @property {Record<string, ConsoleEntry>} [consoles]
+ * @property {Record<number, TtyPortEntry>} [ttyPorts]
+ * @property {{ bsdEnabled: boolean, lastAudit: string }} [diagnostics]
+ * @property {Record<number, FcrTreeEntry>} [fcrTrees]
+ * @property {Record<number, IdcTreeEntry>} [idcTrees]
+ * @property {Record<number, FtcTableEntry>} [ftcTables]
+ * @property {Record<string, string>} [dtadRules]
+ * @property {ClockConfigState} [clockConfig]
+ * @property {Record<number, TenantEntry>} [tenants]
+ * @property {DchMonitorState} [dchMonitor]
+ * @property {CdrState} [cdr]
+ * @property {CpuHaState} [cpu]
+ * @property {DstState} [dst]
+ * @property {PhoneSimState} [phoneSim]
+ * @property {ActiveCallEntry[]} [activeCalls]
  * @property {SystemEvent[]} events
  */
 
@@ -267,7 +491,134 @@ export function migrateState(raw) {
   const cloned = /** @type {PbxState} */ (structuredClone(obj));
   if (!cloned.meta.profile) cloned.meta.profile = 'CS1000E';
   if (!cloned.speedCalls) cloned.speedCalls = {};
+  if (!cloned.groupHunts) {
+    cloned.groupHunts = {
+      '0001': {
+        lsno: '0001',
+        cust: 0,
+        pldn: '4900',
+        htyp: 'RRB',
+        dnsz: 4,
+        size: 8,
+        members: { '0': '4201', '1': '4202', '2': '4203' },
+      },
+    };
+  }
   if (!cloned.acdQueues) cloned.acdQueues = {};
   if (!cloned.ffcs) cloned.ffcs = [];
+  if (!cloned.consoles) {
+    const primaryTn = cloned.meta.profile === 'OPT11C' ? '02 04' : '004 0 02 04';
+    const secTn = cloned.meta.profile === 'OPT11C' ? '02 05' : '004 0 02 05';
+    cloned.consoles = {
+      [primaryTn]: {
+        tn: primaryTn,
+        setn: secTn,
+        type: '2250',
+        cust: 0,
+        des: 'ATT1',
+        anum: 1,
+        iadn: '4000',
+        cls: ['CNDA', 'DNDA', 'ICDA', 'ABDA'],
+        keys: {
+          0: { feat: 'BVR' },
+          1: { feat: 'BGN' },
+          2: { feat: 'DCW' },
+          3: { feat: 'MTM' },
+          4: { feat: 'MDT' },
+        },
+        status: 'IDLE',
+        nightMode: false,
+      },
+    };
+  }
+  if (!cloned.ttyPorts) {
+    cloned.ttyPorts = {
+      0: { port: 0, type: 'SDI', des: 'LOCAL', enabled: true, userClasses: ['SCH', 'MTC', 'TRF', 'BUG', 'OSN'] },
+      1: { port: 1, type: 'SDI', des: 'REMOTE', enabled: false, userClasses: ['SCH', 'MTC', 'BUG'] },
+      2: { port: 2, type: 'SDI', des: 'CDR', enabled: true, userClasses: ['CTY'] },
+      14: { port: 14, type: 'PTY', des: 'ELAN_PTY', enabled: true, userClasses: ['SCH', 'MTC', 'BUG'] },
+    };
+  }
+  if (!cloned.diagnostics) {
+    cloned.diagnostics = { bsdEnabled: true, lastAudit: 'AUD000' };
+  }
+  if (!cloned.fcrTrees) {
+    cloned.fcrTrees = {
+      0: { crno: 0, cust: 0, init: 'ALOW', alow: [], deny: [], byps: [] },
+      1: { crno: 1, cust: 0, init: 'ALOW', alow: [], deny: ['1900', '1976', '011'], byps: [] },
+      2: { crno: 2, cust: 0, init: 'DENY', alow: ['911', '411', '800', '888'], deny: [], byps: [] },
+    };
+  }
+  if (!cloned.idcTrees) {
+    cloned.idcTrees = {
+      1: { dcno: 1, cust: 0, sdid: 'NO', entries: { '5550100': '4200', '5550101': '4201' } },
+    };
+  }
+  if (!cloned.ftcTables) {
+    cloned.ftcTables = {
+      0: { tabl: 0, des: 'NORTH_AMERICA', xton: 4, xcad: 0, ndr: { NDR1: 1, NDR2: 2, NDR3: 3, NDR4: 4 } },
+    };
+  }
+  if (!cloned.dtadRules) {
+    cloned.dtadRules = { '9': 'SRC1' };
+  }
+  if (!cloned.clockConfig) {
+    cloned.clockConfig = {
+      pref: 12,
+      sref: null,
+      mgclk: '004 0 01',
+      ccgd: 15,
+      ccar: 15,
+      ralm: 10,
+      lalm: 10,
+      slip: 255,
+      enabled: true,
+      mode: 'LOCKED',
+      tracking: 'PCK',
+    };
+  }
+  if (!cloned.tenants) {
+    cloned.tenants = {
+      1: { ten: 1, cust: 0, des: 'CORP_HQ', accs: [1, 2], atdn: '4200' },
+      2: { ten: 2, cust: 0, des: 'TENANT_B', accs: [2], atdn: '4300' },
+    };
+  }
+  if (!cloned.dchMonitor) {
+    cloned.dchMonitor = { ttyOut: true, logOut: false, seq: 0, log: [] };
+  }
+  if (!cloned.cdr) {
+    cloned.cdr = { seq: 0, records: [] };
+  }
+  if (!cloned.cpu) {
+    cloned.cpu = {
+      redundant: true,
+      activeCpu: 0,
+      systemState: 'REDUNDANT',
+      diskState: 'REDUNDANT',
+      health0: 14,
+      health1: 14,
+      switchoverCount: 0,
+    };
+  }
+  if (!cloned.dst) {
+    cloned.dst = {
+      enabled: true,
+      fwtm: { month: 3, week: 2, day: 1, hour: 2 },
+      bwtm: { month: 11, week: 1, day: 1, hour: 2 },
+      driftDir: 1,
+      driftMs: 0,
+    };
+  }
+  if (!cloned.phoneSim) {
+    cloned.phoneSim = { cfwActive: {}, mwiCount: {}, parkedCalls: [] };
+  }
+  for (const cust of Object.values(cloned.customers)) {
+    if (!cust.gates.CDR || Object.keys(cust.gates.CDR).length === 0) {
+      cust.gates.CDR = { CDR: 'YES', NEWF: 'YES', ICDR: 'YES', CLID: 'YES', TRK: 'YES' };
+    }
+  }
+  for (const r of Object.values(cloned.routes || {})) {
+    if (!r.cdr) r.cdr = 'YES';
+  }
   return cloned;
 }

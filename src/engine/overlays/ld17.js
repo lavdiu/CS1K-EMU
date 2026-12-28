@@ -115,8 +115,9 @@ const P = /** @type {Record<string, PromptSpec>} */ ({
       if (loop < 0 || loop > 255) return { ok: false, code: 'SCH0122' };
       if (ctx.state.hardware.superloops[loop]) return { ok: false, code: 'SCH0121' };
       const kind = parts[1];
-      const frame = parts[2] || 'ESF';
-      return { ok: true, value: { loop, kind, frame } };
+      if (kind !== 'PRI' && kind !== 'PRI2') return { ok: false, code: 'SCH0101' };
+      const frame = parts[2] || (kind === 'PRI2' ? 'CRC4' : 'ESF');
+      return { ok: true, value: { loop, kind: /** @type {'PRI' | 'PRI2'} */ (kind), frame } };
     },
   },
   MG_CARD: {
@@ -194,29 +195,30 @@ export const ld17 = {
 
           if (adan.dev === 'TTY') {
             if (adan.act === 'OUT') {
-              const extra = /** @type {any} */ (draft);
-              if (extra.ttyPorts) delete extra.ttyPorts[adan.num];
+              if (draft.ttyPorts) delete draft.ttyPorts[adan.num];
               continue;
             }
             yield ctx.ask(P.CTYP);
             yield ctx.ask(P.PORT);
             yield ctx.ask(P.DNUM);
-            yield ctx.ask(P.DES);
+            const des = yield ctx.ask(P.DES);
             yield ctx.ask(P.FLOW);
             const user = yield ctx.ask(P.USER);
             yield ctx.ask(P.TTYLOG);
             const banr = yield ctx.ask(P.BANR);
+            const classes = user ? user.toUpperCase().split(/\s+/).filter(Boolean) : null;
+            if (!draft.ttyPorts) draft.ttyPorts = {};
+            const prevPort = draft.ttyPorts[adan.num];
+            draft.ttyPorts[adan.num] = {
+              port: adan.num,
+              type: prevPort?.type || 'SDI',
+              des: des ? des.toUpperCase() : (prevPort?.des || `TTY_${adan.num}`),
+              enabled: prevPort?.enabled ?? true,
+              userClasses: classes || prevPort?.userClasses || ['MTC'],
+            };
             if (adan.num === draft.ttyPort.number) {
-              if (user) draft.ttyPort.userClasses = user.toUpperCase().split(/\s+/).filter(Boolean);
+              if (classes) draft.ttyPort.userClasses = classes;
               if (banr) draft.ttyPort.bannerEnabled = banr === 'YES';
-            } else {
-              const extra = /** @type {any} */ (draft);
-              if (!extra.ttyPorts) extra.ttyPorts = {};
-              extra.ttyPorts[adan.num] = {
-                number: adan.num,
-                userClasses: user ? user.toUpperCase().split(/\s+/).filter(Boolean) : ['MTC'],
-                bannerEnabled: banr ? banr === 'YES' : true,
-              };
             }
           } else if (adan.dev === 'DCH') {
             if (adan.act === 'OUT') {
@@ -227,13 +229,17 @@ export const ld17 = {
             const des = yield ctx.ask(P.DES);
             const loop = yield ctx.ask(P.LOOP);
             const existing = draft.hardware.dchannels[adan.num];
+            const targetLoop = loop !== '' ? loop : (existing?.loop ?? 12);
             draft.hardware.dchannels[adan.num] = {
-              loop: loop !== '' ? loop : (existing?.loop ?? 12),
+              loop: targetLoop,
               app: existing?.app ?? 'OPER',
               link: existing?.link ?? 'EST ACTV',
               auto: existing?.auto ?? true,
               des: des ? des.toUpperCase() : (existing?.des ?? `DCH_${adan.num}`),
             };
+            if (draft.hardware.dloops[targetLoop]) {
+              draft.hardware.dloops[targetLoop].dch = adan.num;
+            }
           }
         }
         ctx.commit();
@@ -259,16 +265,33 @@ export const ld17 = {
         const dlop = yield ctx.ask(P.DLOP);
         const mgCard = yield ctx.ask(P.MG_CARD);
         if (dlop) {
+          const isE1 = dlop.kind === 'PRI2';
+          const bearerCount = isE1 ? 30 : 23;
+          const dchChan = isE1 ? 31 : 24;
           const channels = /** @type {Record<number, any>} */ ({});
-          for (let ch = 1; ch <= 23; ch += 1) {
+          for (let ch = 1; ch <= bearerCount; ch += 1) {
             channels[ch] = { kind: 'BEARER', status: 'UNEQ' };
           }
-          channels[24] = { kind: 'DCH', status: 'IDLE' };
+          channels[dchChan] = { kind: 'DCH', status: 'IDLE' };
+          const existingDch = Object.entries(draft.hardware.dchannels).find(([, d]) => d.loop === dlop.loop);
+          let assignedDch = existingDch ? Number(existingDch[0]) : 5;
+          if (!existingDch && draft.hardware.dchannels[assignedDch] && draft.hardware.dchannels[assignedDch].loop !== dlop.loop) {
+            let nextId = 6;
+            while (draft.hardware.dchannels[nextId]) nextId += 1;
+            assignedDch = nextId;
+            draft.hardware.dchannels[assignedDch] = {
+              loop: dlop.loop,
+              app: 'OPER',
+              link: 'EST ACTV',
+              auto: true,
+              des: isE1 ? `E1_PRI2_L${dlop.loop}` : `PRI_L${dlop.loop}`,
+            };
+          }
           draft.hardware.dloops[dlop.loop] = {
-            kind: 'PRI',
+            kind: dlop.kind,
             frame: dlop.frame,
             enabled: true,
-            dch: 5,
+            dch: assignedDch,
             channels,
           };
         }

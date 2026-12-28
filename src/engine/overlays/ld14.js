@@ -16,14 +16,16 @@ import { getVirtualLoops } from '../../store/rules.js';
 function parseTrunkTn(raw, ctx) {
   const parts = raw.trim().split(/\s+/);
   if (parts.length === 2) {
-    const p = parsePriTn(raw);
+    const p = parsePriTn(raw, { maxCh: 31 });
     if (!p.ok) return p;
     const dloop = ctx.state.hardware.dloops[p.loop];
     if (!dloop) return { ok: false, code: 'SCH0122' };
-    if (p.ch === 24) return { ok: false, code: 'SCH0125' };
+    const isE1 = dloop.kind === 'PRI2';
+    const maxBearer = isE1 ? 30 : 23;
+    if (p.ch > maxBearer) return { ok: false, code: 'SCH0125' };
     return {
       ok: true,
-      value: { kind: 'pri', loop: p.loop, ch: p.ch, canonical: p.canonical },
+      value: { kind: 'pri', loop: p.loop, ch: p.ch, maxBearer, canonical: p.canonical },
     };
   }
   if (parts.length === 4) {
@@ -182,7 +184,7 @@ export const ld14 = {
           const tn = trunkTnAt(tnInfo, i);
           if (tnInfo.kind === 'pri') {
             const ch = tnInfo.ch + i;
-            if (ch >= 24) break;
+            if (ch > (tnInfo.maxBearer ?? 23)) break;
             draft.hardware.dloops[tnInfo.loop].channels[ch] = {
               kind: 'BEARER',
               status: 'IDLE',

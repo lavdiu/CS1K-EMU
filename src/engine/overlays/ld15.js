@@ -31,7 +31,7 @@ const GATE_FIELDS = {
   NIT_DATA: ['OPT'],
   INT_DATA: ['OPT'],
   ATT_DATA: ['OPT'],
-  CDR_DATA: ['OPT'],
+  CDR_DATA: ['CDR', 'NEWF', 'ICDR', 'CLID', 'TRK'],
   PWD_DATA: ['OPT'],
   ANI_DATA: ['OPT'],
   FFC_DATA: ['OPT'],
@@ -65,7 +65,74 @@ const P = {
       return { ok: true, value: c };
     },
   },
+  CUST_NEW: {
+    name: 'CUST',
+    fidelity: 'ntp',
+    explain: 'common.cust',
+    parse(val, ctx) {
+      if (!/^\d+$/.test(val)) return { ok: false, code: 'SCH0600' };
+      const c = Number(val);
+      if (c < 0 || c > 99) return { ok: false, code: 'SCH0099' };
+      if (ctx.state.customers[c]) return { ok: false, code: 'SCH0182' };
+      return { ok: true, value: c };
+    },
+  },
 };
+
+/**
+ * Create a clean new customer data block and matching ESN table.
+ * @param {number} custNum
+ */
+export function buildDefaultCustomer(custNum) {
+  return {
+    customer: {
+      cust: custNum,
+      gates: {
+        NET: { OPT: '', AC2: '', FNP: '', ISDN: 'YES', PNI: '' },
+        FTR: { OPT: '', DGRP: '', SPRE: '', MUS: '' },
+        TIM: { FLSH: '', PHDT: '', DIND: '', DIDT: '' },
+        RDR: { OPT: '', FNAD: '', FNAT: '', FNAL: '', CFNA: '' },
+        LDN: { LDN0: '' },
+        NIT: {},
+        INT: {},
+        ATT: {},
+        CDR: { CDR: 'YES', NEWF: 'YES', ICDR: 'YES', CLID: 'YES', TRK: 'YES' },
+        PWD: {},
+        ANI: {},
+        FFC: {},
+      },
+      cpnd: {
+        cnfg: 'ALON',
+        mxln: 23,
+        stal: 'YES',
+        dfln: 13,
+        des: 'YES',
+        resn: 'YES',
+        cfwd: 'F',
+        cfna: 'N',
+        hunt: 'B',
+        pkup: 'P',
+        xfer: 'T',
+        aaa: 'A',
+        nitc: 'NI',
+        names: {},
+      },
+    },
+    esn: {
+      AC1: '9',
+      AC2: '',
+      DLTN: 'NO',
+      TGAR: 'NO',
+      nctl: { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7 },
+      dmi: {
+        0: { del: 0, inst: '', ctyp: 'UKWN' },
+        1: { del: 1, inst: '', ctyp: 'UKWN' },
+      },
+      rli: {},
+      net: { spn: {}, npa: {}, nxx: {} },
+    },
+  };
+}
 
 /**
  * Apply X-deletion or keep/update on a gate field.
@@ -101,7 +168,56 @@ export const ld15 = {
       if (req === 'END') return;
 
       const type = yield ctx.ask(P.TYPE);
+
+      if (req === 'NEW') {
+        const custNum = yield ctx.ask(P.CUST_NEW);
+        const draft = ctx.draft();
+        const created = buildDefaultCustomer(custNum);
+        draft.customers[custNum] = created.customer;
+        draft.esn[custNum] = created.esn;
+        if (type !== 'CDB') {
+          const gateKey = type.replace('_DATA', '');
+          const gateObj = draft.customers[custNum].gates[gateKey];
+          const fields = GATE_FIELDS[type] || [];
+          for (const field of fields) {
+            const val = yield ctx.ask({
+              name: field,
+              optional: true,
+              fidelity: 'ntp',
+              explain: `ld15.${field.toLowerCase()}`,
+            });
+            applyFieldInput(gateObj, field, val);
+          }
+        }
+        ctx.commit();
+        ctx.memHeader();
+        continue;
+      }
+
       const custNum = yield ctx.ask(P.CUST);
+
+      if (req === 'OUT') {
+        if (custNum === 0) {
+          ctx.print('SCH0152');
+          ctx.setError('SCH0152', 'ntp');
+          continue;
+        }
+        const inUse =
+          Object.values(ctx.state.terminals).some((t) => t.cust === custNum) ||
+          Object.values(ctx.state.routes).some((r) => r.cust === custNum) ||
+          Object.values(ctx.state.trunks).some((t) => t.cust === custNum);
+        if (inUse) {
+          ctx.print('CCED020');
+          ctx.setError('CCED020', 'approx');
+          continue;
+        }
+        const draft = ctx.draft();
+        delete draft.customers[custNum];
+        delete draft.esn[custNum];
+        ctx.commit();
+        ctx.memHeader();
+        continue;
+      }
 
       if (req === 'CHG') {
         const draft = ctx.draft();
@@ -128,9 +244,6 @@ export const ld15 = {
         }
         ctx.commit();
         ctx.memHeader();
-      } else {
-        ctx.print('SCH0152');
-        ctx.setError('SCH0152', 'ntp');
       }
     }
   },

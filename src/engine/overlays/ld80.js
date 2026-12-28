@@ -144,7 +144,7 @@ export const ld80 = {
         ctx.print('TRA001');
         return { fidelity: 'approx' };
       }
-      const parsed = parsePriTn(args.join(' '));
+      const parsed = parsePriTn(args.join(' '), { maxCh: 31 });
       if (!parsed.ok) {
         ctx.print(parsed.code);
         return { error: parsed.code, fidelity: 'ntp' };
