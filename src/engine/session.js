@@ -1,6 +1,7 @@
 // @ts-check
 import { lookupError } from './errors.js';
 import { createOverlayRunner } from './runner.js';
+import { formatCompletionList, resolveTabCompletion } from './complete.js';
 import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from './format/header.js';
 
 /**
@@ -26,6 +27,7 @@ import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from
  *   delegateLinked?: (req: string, ctx: any) => Generator<any, void, any> | void,
  *   onCommand?: (ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void,
  *   lockDurationMs?: number,
+ *   tabComplete?: boolean,
  * }} opts
  */
 export function createSession(opts) {
@@ -38,7 +40,10 @@ export function createSession(opts) {
     onCommand,
     clock = { now: () => Date.now() },
     lockDurationMs = 60_000,
+    tabComplete = false,
   } = opts;
+
+  let tabCompleteEnabled = Boolean(tabComplete);
 
   /** @type {SessionPhase} */
   let phase = 'IDLE';
@@ -433,6 +438,36 @@ export function createSession(opts) {
         continue;
       }
 
+      // Tab-to-complete when enabled (never completes blind password input)
+      if (ch === '\t') {
+        if (tabCompleteEnabled && !isMaskingInput()) {
+          const res = resolveTabCompletion(lineBuffer, {
+            phase,
+            overlayId: activeOverlayId,
+            overlayMode: activeRunner ? activeRunner.getOverlayMode() : null,
+            isShellOut: activeRunner ? activeRunner.isShellOut() : false,
+            promptSpec: activeRunner ? activeRunner.getPromptSpec() : null,
+            overlays,
+            accounts: store.getState().accounts || [],
+          });
+          if (res.action === 'append') {
+            lineBuffer = res.nextLine;
+            write(res.appended);
+          } else if (res.action === 'list') {
+            write('\r\n');
+            for (const row of formatCompletionList(res.matches)) {
+              writeLine(row);
+            }
+            let promptText = '';
+            if (phase === 'LOADER') promptText = '>';
+            else if (phase === 'IDLE' && idleBannerShown) promptText = '>';
+            else if (phase === 'OVERLAY' && activeRunner) promptText = activeRunner.getPromptText();
+            write(promptText + lineBuffer);
+          }
+        }
+        continue;
+      }
+
       // Ignore control characters (arrows/escape sequences) in TTY line mode
       if (ch === '\x1b') {
         // Consume CSI escape sequence if present (e.g. \x1b[A)
@@ -457,6 +492,11 @@ export function createSession(opts) {
   return {
     input,
     getState: () => uiState,
+    /** @param {boolean} enabled */
+    setTabComplete(enabled) {
+      tabCompleteEnabled = Boolean(enabled);
+    },
+    isTabCompleteEnabled: () => tabCompleteEnabled,
     clearLock() {
       failedAttempts = 0;
       lockedUntilMs = 0;

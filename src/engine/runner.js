@@ -368,9 +368,19 @@ export function createOverlayRunner(opts) {
     stepGenerator(trimmed);
   }
 
+  function getPromptText() {
+    if (shellOutActive) return '>';
+    if (overlay.mode === 'dot') return '.';
+    if (overlay.mode === 'oam') return '=> ';
+    return currentPrompt ? formatPromptLabel(currentPrompt) : '';
+  }
+
   return {
     start,
     handleLine,
     isShellOut: () => shellOutActive,
+    getPromptSpec: () => currentPrompt,
+    getPromptText,
+    getOverlayMode: () => overlay.mode,
   };
 }

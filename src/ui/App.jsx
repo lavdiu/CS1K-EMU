@@ -9,6 +9,20 @@ import { formatTimeHHMM } from '../engine/format/header.js';
 import { hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../teach/simulate.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
+const TAB_COMPLETE_KEY = 'cs1000.tabComplete.v1';
+
+/** @returns {boolean} */
+function loadTabCompletePref() {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage?.getItem(TAB_COMPLETE_KEY) : null;
+    if (raw === 'false') return false;
+    if (raw === 'true') return true;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Root workbench UI component.
  * @param {{
@@ -27,6 +41,7 @@ export function App({ store, persistence, session, initialRecovered }) {
   const pbxStateSig = useRef(signal(store.getState())).current;
   const unsavedSig = useRef(signal(persistence.hasUnsavedChanges(store.getState()))).current;
   const pacingSig = useRef(signal(/** @type {'instant' | '9600'} */ ('instant'))).current;
+  const tabCompleteSig = useRef(signal(loadTabCompletePref())).current;
   const examModeSig = useRef(signal(false)).current;
   const studySig = useRef(signal(createStudyState())).current;
   const noticeSig = useRef(
@@ -71,7 +86,9 @@ export function App({ store, persistence, session, initialRecovered }) {
     });
     termViewRef.current = view;
     session.attachWriter((text) => view.write(text));
+    session.setTabComplete?.(tabCompleteSig.value);
     view.setPacing(pacingSig.value);
+    view.setTabComplete(tabCompleteSig.value);
     view.focus();
 
     return () => {
@@ -83,6 +100,19 @@ export function App({ store, persistence, session, initialRecovered }) {
   function handlePacingChange(mode) {
     pacingSig.value = mode;
     termViewRef.current?.setPacing(mode);
+  }
+
+  function handleToggleTabComplete() {
+    const next = !tabCompleteSig.value;
+    tabCompleteSig.value = next;
+    session.setTabComplete?.(next);
+    termViewRef.current?.setTabComplete(next);
+    try {
+      window.localStorage?.setItem(TAB_COMPLETE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+    termViewRef.current?.focus();
   }
 
   function handleReloadSystem() {
@@ -224,10 +254,12 @@ export function App({ store, persistence, session, initialRecovered }) {
         profile={pbxStateSig.value.meta.profile || 'CS1000E'}
         unsavedChanges={unsavedSig.value}
         pacing={pacingSig.value}
+        tabComplete={tabCompleteSig.value}
         examMode={examModeSig.value}
         isLocked={sess.phase === 'LOCKED'}
         onProfileChange={handleProfileChange}
         onPacingChange={handlePacingChange}
+        onToggleTabComplete={handleToggleTabComplete}
         onToggleExam={() => {
           examModeSig.value = !examModeSig.value;
           termViewRef.current?.focus();

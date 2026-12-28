@@ -10,10 +10,12 @@ import { APP_VERSION } from '../version.js';
  *   profile: 'CS1000E' | 'OPT11C',
  *   unsavedChanges: boolean,
  *   pacing: 'instant' | '9600',
+ *   tabComplete: boolean,
  *   examMode: boolean,
  *   isLocked: boolean,
  *   onProfileChange: (profile: 'CS1000E' | 'OPT11C') => void,
  *   onPacingChange: (mode: 'instant' | '9600') => void,
+ *   onToggleTabComplete: () => void,
  *   onToggleExam: () => void,
  *   onReloadSystem: () => void,
  *   onResetLab: () => void,
@@ -258,6 +260,23 @@ export function Toolbar(props) {
         />
 
         <span className="toolbar-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className={`btn btn-icon-label ${props.tabComplete ? 'active' : ''}`}
+          aria-pressed={props.tabComplete}
+          title={
+            props.tabComplete
+              ? 'Tab-to-complete commands and prompt choices is ON (click to disable)'
+              : 'Tab-to-complete commands is OFF (click to enable)'
+          }
+          onClick={props.onToggleTabComplete}
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 8h9M8 4.5L11.5 8 8 11.5M13.5 4v8" />
+          </svg>
+          {props.tabComplete ? 'Tab: ON' : 'Tab: OFF'}
+        </button>
 
         <button
           type="button"

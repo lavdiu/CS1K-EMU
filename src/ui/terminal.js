@@ -36,6 +36,7 @@ export function createTerminalView({ container, onInput }) {
 
   /** @type {'instant' | '9600'} */
   let pacing = 'instant';
+  let tabCompleteEnabled = true;
   let writeQueue = '';
   let timerId = null;
 
@@ -62,6 +63,23 @@ export function createTerminalView({ container, onInput }) {
       flushQueueChunk();
     }
   }
+
+  term.attachCustomKeyEventHandler((ev) => {
+    if (
+      tabCompleteEnabled &&
+      ev.type === 'keydown' &&
+      ev.key === 'Tab' &&
+      !ev.shiftKey &&
+      !ev.ctrlKey &&
+      !ev.altKey &&
+      !ev.metaKey
+    ) {
+      ev.preventDefault();
+      onInput('\t');
+      return false;
+    }
+    return true;
+  });
 
   const dataDisposable = term.onData((data) => {
     onInput(data);
@@ -95,6 +113,10 @@ export function createTerminalView({ container, onInput }) {
         term.write(writeQueue);
         writeQueue = '';
       }
+    },
+    /** @param {boolean} enabled */
+    setTabComplete(enabled) {
+      tabCompleteEnabled = Boolean(enabled);
     },
     dispose() {
       dataDisposable.dispose();
