@@ -19,6 +19,7 @@ import { createStudyState, formatStudyLogText, recordStudyCommand } from '../tea
  * }} props
  */
 export function App({ store, persistence, session, initialRecovered }) {
+  const workspaceRef = useRef(/** @type {HTMLElement | null} */ (null));
   const termHostRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const termViewRef = useRef(/** @type {ReturnType<typeof createTerminalView> | null} */ (null));
 
@@ -255,13 +256,14 @@ export function App({ store, persistence, session, initialRecovered }) {
         </div>
       )}
 
-      <main className="workspace">
+      <main ref={workspaceRef} className="workspace">
         <section className="terminal-pane" onClick={() => termViewRef.current?.focus()}>
           <div ref={termHostRef} className="terminal-host" />
         </section>
 
         {!examModeSig.value && (
           <Panel
+            workspaceRef={workspaceRef}
             sessionState={sess}
             pbxState={pbxStateSig.value}
             unsavedChanges={unsavedSig.value}
