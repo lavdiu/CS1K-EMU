@@ -264,16 +264,18 @@ export function getCandidatesForLine(lineBuffer, ctx) {
         }
         return { candidates: [] };
       case 117:
-        if (pos === 0) return { candidates: ['STIP', 'PRT', 'NEW', 'CHG', 'OUT', 'STAT', 'INV'], trailingSpaceOnUnique: true };
+        if (pos === 0) return { candidates: ['STIP', 'PRT', 'NEW', 'CHG', 'OUT', 'STAT', 'ENL', 'DIS', 'PLOG', 'INV'], trailingSpaceOnUnique: true };
         if (pos === 1) {
           if (first === 'STIP') return { candidates: ['TN', 'TYPE', 'ZONE', 'NODE', 'TERMIP'], trailingSpaceOnUnique: true };
-          if (first === 'PRT') return { candidates: ['DNIP', 'IPDN', 'ZONE', 'HOST', 'ELNK'] };
-          if (first === 'NEW' || first === 'CHG' || first === 'OUT') return { candidates: ['ZONE'], trailingSpaceOnUnique: true };
-          if (first === 'STAT') return { candidates: ['SS', 'SERV', 'HOST', 'IPMG', 'ISET'] };
+          if (first === 'PRT') return { candidates: ['DNIP', 'IPDN', 'ZONE', 'HOST', 'ELNK', 'SIP'] };
+          if (first === 'NEW' || first === 'CHG' || first === 'OUT') return { candidates: ['ZONE', 'SIP'], trailingSpaceOnUnique: true };
+          if (first === 'STAT') return { candidates: ['SS', 'SERV', 'HOST', 'IPMG', 'ISET', 'SIP'] };
+          if (first === 'ENL' || first === 'DIS') return { candidates: ['SIP', 'SIPT'], trailingSpaceOnUnique: false };
+          if (first === 'PLOG') return { candidates: ['SIP'], trailingSpaceOnUnique: false };
           if (first === 'INV') return { candidates: ['GENERATE', 'PRT'], trailingSpaceOnUnique: true };
         }
         if (pos === 2) {
-          if (first === 'PRT' && second === 'ZONE') return { candidates: ['ALL'], trailingSpaceOnUnique: false };
+          if (first === 'PRT' && (second === 'ZONE' || second === 'SIP')) return { candidates: ['ALL'], trailingSpaceOnUnique: false };
           if (first === 'STAT' && second === 'ISET') return { candidates: ['ALL'], trailingSpaceOnUnique: false };
           if (first === 'INV' && (second === 'GENERATE' || second === 'PRT')) return { candidates: ['SETS'], trailingSpaceOnUnique: false };
         }

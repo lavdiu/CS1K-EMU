@@ -53,4 +53,38 @@ describe('working vs saved EDD persistence', () => {
     expect(imported).not.toBeNull();
     expect(imported?.work.meta.systemName).toBe('EXPORTED');
   });
+
+  it('notifies listeners on commitEdd and ignores volatile runtime state for unsaved checks and writes', () => {
+    let setItemCount = 0;
+    const map = new Map();
+    const storage = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => {
+        setItemCount += 1;
+        map.set(k, String(v));
+      },
+      removeItem: (k) => { map.delete(k); },
+    };
+    const persist = createPersistence({ storage });
+    const { work } = persist.load();
+    let changeEvents = 0;
+    const unsub = persist.onChange(() => { changeEvents += 1; });
+
+    work.meta.systemName = 'PENDING_EDD';
+    persist.saveWork(work);
+    expect(persist.hasUnsavedChanges(work)).toBe(true);
+
+    persist.commitEdd(work);
+    expect(changeEvents).toBe(1);
+    expect(persist.hasUnsavedChanges(work)).toBe(false);
+
+    const writesAfterEdd = setItemCount;
+    work.dchMonitor = { ttyOut: true, logOut: true, seq: 5, log: [{ id: 1, dch: 12, loop: 12, ch: 1, ref: '0001', dir: 'OUT', msg: 'SETUP', timeStr: '12:00:00', lines: ['SETUP'] }] };
+    work.cdr = { seq: 1, records: [{ id: 1, type: 'N', seq: 1, cust: 0, origId: '4200', termId: '4201', dateStr: '01/01', timeStr: '12:00:00', durationStr: '00:00:10', durationSec: 10, dialed: '4201', route: null, raw: 'N 001' }] };
+    work.phoneSim = { cfwActive: { '004 0 00 00': '4201' }, mwiCount: { '4200': 2 }, parkedCalls: [] };
+    persist.saveWork(work);
+    expect(persist.hasUnsavedChanges(work)).toBe(false);
+    expect(setItemCount).toBe(writesAfterEdd);
+    unsub();
+  });
 });

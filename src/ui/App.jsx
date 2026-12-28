@@ -8,6 +8,10 @@ import { importTnbPrintouts } from '../store/import-tnb.js';
 import { formatTimeHHMM } from '../engine/format/header.js';
 import { hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../teach/simulate.js';
 import {
+  acdAgentLogin,
+  acdAgentLogout,
+  acdAgentSetStatus,
+  acdOverflowQueuedCall,
   answerSimCall,
   checkVoicemail,
   createCustomer1,
@@ -17,6 +21,7 @@ import {
   noAnswerToVoicemail,
   parkSimCall,
   pickupRingingCall,
+  placeSipCall,
   provisionE1Pri2Loop,
   retrieveParkedCall,
   toggleCallForward,
@@ -87,10 +92,16 @@ export function App({ store, persistence, session, initialRecovered }) {
       persistence.saveWork(nextState);
       unsavedSig.value = persistence.hasUnsavedChanges(nextState);
     });
+    const unsubPersist = persistence.onChange
+      ? persistence.onChange(() => {
+        unsavedSig.value = persistence.hasUnsavedChanges(store.getState());
+      })
+      : () => {};
     return () => {
       unsubSession();
       unsubCommand();
       unsubStore();
+      unsubPersist();
     };
   }, [session, store, persistence]);
 
@@ -285,6 +296,42 @@ export function App({ store, persistence, session, initialRecovered }) {
       const res = createCustomer1({ store });
       noticeSig.value = res.message;
       return res;
+    },
+    acdLogin: (tn, acdn, agentId) => {
+      const res = acdAgentLogin({ store, tn, acdn, agentId });
+      noticeSig.value = res.message;
+      return res;
+    },
+    acdSetStatus: (tn, status) => {
+      const res = acdAgentSetStatus({ store, tn, status });
+      noticeSig.value = res.message;
+      return res;
+    },
+    acdLogout: (tn) => {
+      const res = acdAgentLogout({ store, tn });
+      noticeSig.value = res.message;
+      return res;
+    },
+    acdOverflow: (queuedId) => {
+      const res = acdOverflowQueuedCall({ store, session, queuedId });
+      noticeSig.value = res.message;
+      return res;
+    },
+    placeSipCall: (fromTn, dialed, trunkId, failCode = 0) => {
+      const res = placeSipCall({ store, session, fromTn, dialed, trunkId, failCode });
+      noticeSig.value = res.message;
+      return res;
+    },
+    toggleSipTrace: () => {
+      store.transact((draft) => {
+        if (!draft.sipTrace) draft.sipTrace = { enabled: false, seq: 0, log: [] };
+        draft.sipTrace.enabled = !draft.sipTrace.enabled;
+      });
+    },
+    clearSipLog: () => {
+      store.transact((draft) => {
+        if (draft.sipTrace) draft.sipTrace.log = [];
+      });
     },
   };
 

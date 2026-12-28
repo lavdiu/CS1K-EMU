@@ -23,17 +23,51 @@ export function stripTransient(state) {
       if (unit && unit.status === 'BUSY') unit.status = 'IDLE';
     }
   }
+  if (copy.dchMonitor) {
+    copy.dchMonitor = { ...copy.dchMonitor, log: [] };
+  }
+  if (copy.cdr) {
+    copy.cdr = { seq: copy.cdr.seq || 0, records: [] };
+  }
+  if (copy.phoneSim) {
+    copy.phoneSim = { cfwActive: {}, mwiCount: {}, parkedCalls: [] };
+  }
+  if (/** @type {any} */ (copy).acdRuntime) {
+    /** @type {any} */ (copy).acdRuntime = {
+      agents: {},
+      queue: [],
+      stats: { offered: 0, answered: 0, overflowed: 0, abandoned: 0 },
+    };
+  }
+  if (/** @type {any} */ (copy).sipTrace) {
+    /** @type {any} */ (copy).sipTrace = {
+      enabled: Boolean(/** @type {any} */ (copy).sipTrace.enabled),
+      seq: 0,
+      log: [],
+    };
+  }
   return copy;
 }
 
 /**
  * Produce a canonical JSON string for comparing working vs saved databases.
- * Excludes volatile UI/session-clock offsets and event log entries.
+ * Excludes volatile UI/session-clock offsets, event logs, and runtime simulation buffers.
  * @param {PbxState} state
  * @returns {string}
  */
 export function canonicalDbFingerprint(state) {
-  const { events: _events, activeCalls: _calls, meta, ...rest } = stripTransient(state);
+  const cleaned = /** @type {any} */ (stripTransient(state));
+  const {
+    events: _events,
+    activeCalls: _calls,
+    dchMonitor: _dchMon,
+    cdr: _cdr,
+    phoneSim: _phoneSim,
+    acdRuntime: _acdRuntime,
+    sipTrace: _sipTrace,
+    meta,
+    ...rest
+  } = cleaned;
   const { clockOffsetMs: _offset, ...stableMeta } = meta;
   return JSON.stringify({ meta: stableMeta, ...rest });
 }
@@ -48,6 +82,16 @@ export function canonicalDbFingerprint(state) {
 export function createPersistence(options = {}) {
   const storage = options.storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
   const seedFn = options.seedFn ?? createSeedState;
+  /** @type {Set<() => void>} */
+  const listeners = new Set();
+  /** @type {string | null} */
+  let cachedSavedFingerprint = null;
+  /** @type {string | null} */
+  let cachedWorkFingerprint = null;
+
+  function notify() {
+    for (const fn of listeners) fn();
+  }
 
   /**
    * @param {string} key
@@ -80,6 +124,16 @@ export function createPersistence(options = {}) {
 
   return {
     /**
+     * Subscribe to saved-snapshot changes (EDD commit, reload, reset, import).
+     * @param {() => void} fn
+     * @returns {() => void}
+     */
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+
+    /**
      * Load working and saved states, falling back cleanly to seed if missing/corrupt.
      * @returns {{ work: PbxState, saved: PbxState, recovered: boolean }}
      */
@@ -103,12 +157,18 @@ export function createPersistence(options = {}) {
         writeKey(WORK_KEY, work);
       }
 
+      cachedSavedFingerprint = canonicalDbFingerprint(saved);
+      cachedWorkFingerprint = canonicalDbFingerprint(work);
+
       return { work, saved, recovered };
     },
 
     /** @param {PbxState} state */
     saveWork(state) {
-      writeKey(WORK_KEY, state);
+      const fp = canonicalDbFingerprint(state);
+      if (fp === cachedWorkFingerprint) return;
+      cachedWorkFingerprint = fp;
+      writeKey(WORK_KEY, stripTransient(state));
     },
 
     /**
@@ -118,8 +178,13 @@ export function createPersistence(options = {}) {
      */
     commitEdd(state) {
       const copy = structuredClone(state);
-      writeKey(SAVED_KEY, stripTransient(copy));
-      writeKey(WORK_KEY, copy);
+      const stripped = stripTransient(copy);
+      writeKey(SAVED_KEY, stripped);
+      writeKey(WORK_KEY, stripped);
+      const fp = canonicalDbFingerprint(stripped);
+      cachedSavedFingerprint = fp;
+      cachedWorkFingerprint = fp;
+      notify();
       return copy;
     },
 
@@ -132,6 +197,10 @@ export function createPersistence(options = {}) {
       const work = structuredClone(saved);
       writeKey(SAVED_KEY, saved);
       writeKey(WORK_KEY, work);
+      const fp = canonicalDbFingerprint(saved);
+      cachedSavedFingerprint = fp;
+      cachedWorkFingerprint = fp;
+      notify();
       return work;
     },
 
@@ -146,6 +215,10 @@ export function createPersistence(options = {}) {
       const work = structuredClone(seed);
       writeKey(SAVED_KEY, saved);
       writeKey(WORK_KEY, work);
+      const fp = canonicalDbFingerprint(saved);
+      cachedSavedFingerprint = fp;
+      cachedWorkFingerprint = fp;
+      notify();
       return { work, saved };
     },
 
@@ -154,9 +227,12 @@ export function createPersistence(options = {}) {
      * @returns {boolean}
      */
     hasUnsavedChanges(workState) {
-      const saved = readKey(SAVED_KEY);
-      if (!saved) return false;
-      return canonicalDbFingerprint(workState) !== canonicalDbFingerprint(saved);
+      if (cachedSavedFingerprint === null) {
+        const saved = readKey(SAVED_KEY);
+        if (!saved) return false;
+        cachedSavedFingerprint = canonicalDbFingerprint(saved);
+      }
+      return canonicalDbFingerprint(workState) !== cachedSavedFingerprint;
     },
 
     /**
@@ -193,6 +269,9 @@ export function createPersistence(options = {}) {
         if (!work || !saved) return null;
         writeKey(WORK_KEY, work);
         writeKey(SAVED_KEY, saved);
+        cachedSavedFingerprint = canonicalDbFingerprint(saved);
+        cachedWorkFingerprint = canonicalDbFingerprint(work);
+        notify();
         return { work, saved };
       } catch {
         return null;

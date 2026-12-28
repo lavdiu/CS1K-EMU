@@ -5,6 +5,10 @@ import { createStore } from '../../src/store/store.js';
 import { createSession } from '../../src/engine/session.js';
 import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
 import {
+  acdAgentLogin,
+  acdAgentLogout,
+  acdAgentSetStatus,
+  acdOverflowQueuedCall,
   answerSimCall,
   checkVoicemail,
   createCustomer1,
@@ -14,6 +18,7 @@ import {
   noAnswerToVoicemail,
   parkSimCall,
   pickupRingingCall,
+  placeSipCall,
   provisionE1Pri2Loop,
   retrieveParkedCall,
   toggleCallForward,
@@ -235,5 +240,88 @@ describe('Section 3: Interactive Phone Sim, Live Q.931, CDR, Dual-CPU HA, DST, E
     expect(s2.getState().hardware.dloops[16]?.kind).toBe('PRI2');
     expect(createCustomer1({ store: s2 }).ok).toBe(true);
     expect(s2.getState().customers[1]).toBeDefined();
+  });
+
+  it('simulates ACD agent login/logout, longest-idle routing, queuing, auto-dispatch, and NCFW overflow', () => {
+    const { store, session } = makeLoggedInSession();
+    const callerTn = '004 0 01 00'; // Reception 4200
+    const agent1Tn = '004 0 01 01'; // Alice 4201
+    const agent2Tn = '004 0 01 02'; // Bob 4202
+
+    // No agents logged in -> ACD 5000 overflows immediately to NCFW 5555 (voicemail)
+    const ovf = dialFromPhone({ store, session, fromTn: callerTn, dialed: '5000' });
+    expect(ovf.ok).toBe(true);
+    expect(ovf.outcome).toBe('VOICEMAIL');
+    expect(store.getState().acdRuntime?.stats.overflowed).toBe(1);
+
+    // Log in two agents (agent1 earlier, agent2 later) -> longest-idle (agent1) gets the call
+    expect(acdAgentLogin({ store, tn: agent1Tn, acdn: '5000', agentId: 'A1', now: new Date(2026, 11, 28, 12, 0, 0) }).ok).toBe(true);
+    expect(acdAgentLogin({ store, tn: agent2Tn, acdn: '5000', agentId: 'A2', now: new Date(2026, 11, 28, 12, 1, 0) }).ok).toBe(true);
+    const c1 = dialFromPhone({ store, session, fromTn: callerTn, dialed: '5000' });
+    expect(c1.ok).toBe(true);
+    expect(c1.outcome).toBe('RINGING');
+    expect(store.getState().acdRuntime?.agents[agent1Tn]?.status).toBe('BUSY');
+
+    // Put agent2 in Make Busy (NOT_READY), then dial 5000 from another phone -> queued!
+    expect(acdAgentSetStatus({ store, tn: agent2Tn, status: 'NOT_READY' }).ok).toBe(true);
+    const caller2Tn = '004 0 01 03';
+    const c2 = dialFromPhone({ store, session, fromTn: caller2Tn, dialed: '5000' });
+    expect(c2.ok).toBe(true);
+    expect(c2.outcome).toBe('QUEUED');
+    expect(store.getState().acdRuntime?.queue.length).toBe(1);
+
+    // Setting agent2 back to READY auto-dispatches the queued caller
+    const readyRes = acdAgentSetStatus({ store, tn: agent2Tn, status: 'READY' });
+    expect(readyRes.ok).toBe(true);
+    expect(readyRes.dispatched).toBe(true);
+    expect(store.getState().acdRuntime?.queue.length).toBe(0);
+
+    // Hang up agent1's call -> returns agent1 to READY, then logout succeeds
+    expect(hangupSimCall({ store, session, callId: c1.callId || '' }).ok).toBe(true);
+    expect(store.getState().acdRuntime?.agents[agent1Tn]?.status).toBe('READY');
+    expect(acdAgentLogout({ store, tn: agent1Tn }).ok).toBe(true);
+    expect(store.getState().acdRuntime?.agents[agent1Tn]?.status).toBe('LOGGED_OUT');
+
+    // Queue another call while agent2 is BUSY, then force overflow to NCFW
+    const c3 = dialFromPhone({ store, session, fromTn: callerTn, dialed: '5000' });
+    expect(c3.outcome).toBe('QUEUED');
+    const qId = store.getState().acdRuntime?.queue[0]?.id || '';
+    const forceOvf = acdOverflowQueuedCall({ store, session, queuedId: qId });
+    expect(forceOvf.ok).toBe(true);
+    expect(store.getState().acdRuntime?.queue.length).toBe(0);
+  });
+
+  it('provisions SIP trunks in LD 117 and streams live SIP INVITE/200 OK/BYE traces', () => {
+    const { store, session, getOut, clearOut } = makeLoggedInSession();
+    clearOut();
+    session.input('ld 117\rprt sip\rnew sip SIP02 198.51.100.20 5061 TLS 11\rstat sip\renl sipt\r****\r');
+    const out1 = getOut();
+    expect(out1).toContain('SIP01');
+    expect(out1).toContain('SIP02');
+    expect(out1).toContain('SIP SIGNALING TRACE (SIPT) ENABLED');
+    expect(store.getState().sipTrunks?.SIP02?.transport).toBe('TLS');
+    expect(store.getState().sipTrace?.enabled).toBe(true);
+
+    // Place a SIP call -> emits INVITE, 100 Trying, 180 Ringing, 200 OK, ACK
+    clearOut();
+    const res = placeSipCall({ store, session, fromTn: '004 0 01 00', dialed: '18005550199', trunkId: 'SIP02' });
+    expect(res.ok).toBe(true);
+    expect(res.outcome).toBe('CONNECTED');
+    const traceOut = getOut();
+    expect(traceOut).toContain('INVITE sip:18005550199@198.51.100.20:5061 SIP/2.0');
+    expect(traceOut).toContain('200 OK');
+
+    // Hang up -> emits BYE + 200 OK
+    clearOut();
+    expect(hangupSimCall({ store, session, callId: res.callId || '' }).ok).toBe(true);
+    expect(getOut()).toContain('BYE');
+
+    // PLOG SIP replays the trace in LD 117; DIS SIP blocks new calls
+    clearOut();
+    session.input('ld 117\rplog sip\rdis sip SIP02\r****\r');
+    expect(getOut()).toContain('INVITE');
+    expect(getOut()).toContain('SIP SIP02 DISABLED');
+    const blocked = placeSipCall({ store, session, fromTn: '004 0 01 00', dialed: '18005550199', trunkId: 'SIP02' });
+    expect(blocked.ok).toBe(false);
   });
 });

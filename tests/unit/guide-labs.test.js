@@ -59,7 +59,7 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
     expect(TUTORIAL_LESSONS.length).toBe(33);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
-    expect(QUIZ_QUESTIONS.length).toBe(60);
+    expect(QUIZ_QUESTIONS.length).toBe(68);
     for (const q of QUIZ_QUESTIONS) {
       expect(q.options[q.answerIndex]).toBeDefined();
     }
@@ -118,9 +118,9 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
   });
 });
 
-describe('Expanded 40 Guided Labs & 10 Break-Fix Tickets', () => {
+describe('Expanded 46 Guided Labs & 12 Break-Fix Tickets', () => {
   it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(40);
+    expect(LABS.length).toBe(46);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {
@@ -250,7 +250,7 @@ describe('Expanded 40 Guided Labs & 10 Break-Fix Tickets', () => {
     expect(LABS.find((l) => l.id === '11c-add-set')?.check(store.getState(), persist).ok).toBe(true);
 
     // Break-Fix Tickets: setup creates failing state, which fails check()
-    expect(HELPDESK_TICKETS.length).toBe(10);
+    expect(HELPDESK_TICKETS.length).toBe(12);
     for (const tkt of HELPDESK_TICKETS) {
       const broken = createSeedState();
       tkt.setup(broken);

@@ -387,6 +387,67 @@ export const HELPDESK_TICKETS = [
       return { ok: true, detail: 'Conference Room A has Handsfree (HFA) and Reception Autodial (ADL 4200) saved.' };
     },
   },
+  {
+    id: 'tkt-11',
+    ticketNumber: 'TKT-1011',
+    title: 'Outbound SIP Trunk Calls Failing After Maintenance',
+    symptom:
+      'All calls attempting to use primary SIP trunk SIP01 are failing immediately. Inspect SIP trunk status in LD 117, bring SIP01 back into service, and save the database.',
+    hints: [
+      'Load LD 117 (=> prompt) and run STAT SIP or PRT SIP.',
+      'Notice SIP01 is DSBL (disabled). Run ENL SIP SIP01.',
+      'Exit with **** and save via LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      if (draft.sipTrunks?.SIP01) {
+        draft.sipTrunks.SIP01.enabled = false;
+      }
+    },
+    check(state, persist) {
+      const sip = state.sipTrunks?.SIP01;
+      if (!sip || !sip.enabled) {
+        return { ok: false, detail: 'SIP01 is still disabled. Run LD 117 -> ENL SIP SIP01.' };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'SIP01 is re-enabled; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Primary SIP trunk SIP01 is back in service and saved via EDD.' };
+    },
+  },
+  {
+    id: 'tkt-12',
+    ticketNumber: 'TKT-1012',
+    title: 'Dual-CPU Split Mode & Clock Controller Free-Running',
+    symptom:
+      'The Call Processor alarm panel reports the redundant CPUs are SPLIT and digital PRI synchronization is disabled (FREE RUN). Restore CPU redundancy in LD 135, re-enable the clock controller in LD 73, and save.',
+    hints: [
+      'Load LD 135 and run SCPU — notice System State is SPLIT. Run JOIN to restore REDUNDANT mode.',
+      'Load LD 73 and run STAT CLK — notice clock is disabled. Run ENL CLK to re-lock onto primary reference.',
+      'Save with LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      if (draft.cpu) {
+        draft.cpu.systemState = 'SPLIT';
+        draft.cpu.diskState = 'NOT REDUNDANT';
+      }
+      if (draft.clockConfig) {
+        draft.clockConfig.enabled = false;
+        draft.clockConfig.mode = 'FREE RUN';
+      }
+    },
+    check(state, persist) {
+      if (state.cpu?.systemState !== 'REDUNDANT') {
+        return { ok: false, detail: 'Call Processors are still SPLIT. Run LD 135 -> JOIN.' };
+      }
+      if (!state.clockConfig?.enabled) {
+        return { ok: false, detail: 'Clock controller is still disabled. Run LD 73 -> ENL CLK.' };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'CPU redundancy and clock sync restored; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Dual-CPU REDUNDANT mode and LD 73 clock sync restored and saved via EDD.' };
+    },
+  },
 ];
 
 // Keep reference to LABS so callers can check counts if needed

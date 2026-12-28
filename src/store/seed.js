@@ -752,6 +752,29 @@ export function createSeedState(profile = 'CS1000E') {
       mwiCount: {},
       parkedCalls: [],
     },
+    acdRuntime: {
+      agents: {},
+      queue: [],
+      stats: { offered: 0, answered: 0, overflowed: 0, abandoned: 0 },
+    },
+    sipTrunks: {
+      SIP01: {
+        id: 'SIP01',
+        des: 'ITSP_PRIMARY',
+        host: '203.0.113.10',
+        port: 5060,
+        transport: 'UDP',
+        route: 10,
+        enabled: true,
+        registered: true,
+        nrsDomain: 'pbx.acme.local',
+      },
+    },
+    sipTrace: {
+      enabled: false,
+      seq: 0,
+      log: [],
+    },
     activeCalls: [],
     events: [],
   };

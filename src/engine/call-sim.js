@@ -375,7 +375,7 @@ function nextTalkslot(calls) {
  * @returns {{
  *   ok: boolean,
  *   callId?: string,
- *   outcome: 'RINGING' | 'CONNECTED' | 'VOICEMAIL' | 'REJECTED' | 'BLOCKED',
+ *   outcome: 'RINGING' | 'CONNECTED' | 'VOICEMAIL' | 'QUEUED' | 'REJECTED' | 'BLOCKED',
  *   message: string,
  *   ringingTns?: Array<{ tn: string, key: number, mode: 'RING' | 'SILENT' }>,
  *   causeCode?: number,
@@ -422,6 +422,121 @@ export function dialFromPhone({ store, session, fromTn, dialed, carrierCause = 0
     }
     targetDn = idleMember;
     redirectNote = `Group Hunt ${ght.pldn} → DN ${idleMember}. `;
+  }
+
+  // 2b. ACD Queue DN (LD 23 TYPE ACD)
+  const acdQueue = state.acdQueues?.[clean];
+  if (acdQueue && acdQueue.cust === cust) {
+    const acdRt = state.acdRuntime || {
+      agents: {},
+      queue: [],
+      stats: { offered: 0, answered: 0, overflowed: 0, abandoned: 0 },
+    };
+    const loggedInAgents = Object.values(acdRt.agents || {}).filter(
+      (a) => a.acdn === clean && a.status !== 'LOGGED_OUT' && a.tn !== fromTn,
+    );
+    const readyAgents = loggedInAgents
+      .filter((a) => {
+        if (a.status !== 'READY') return false;
+        const t = state.terminals[a.tn];
+        return Boolean(t && t.status === 'IDLE' && t.registered !== false);
+      })
+      .sort((a, b) => a.readySince - b.readySince);
+
+    if (readyAgents.length > 0) {
+      const chosen = readyAgents[0];
+      const agentTerm = state.terminals[chosen.tn];
+      const agentDn = getPrimaryDn(agentTerm) || chosen.tn;
+      const callId = `acd-${fromTn}-${clean}-${nowMs}`;
+      store.transact((draft) => {
+        const rt = ensureAcdRuntime(draft);
+        rt.stats.offered += 1;
+        rt.stats.answered += 1;
+        if (rt.agents[chosen.tn]) {
+          rt.agents[chosen.tn].status = 'BUSY';
+          rt.agents[chosen.tn].callsHandled += 1;
+        }
+        draft.terminals[fromTn].status = 'BUSY';
+        if (!draft.activeCalls) draft.activeCalls = [];
+        draft.activeCalls.push({
+          id: callId,
+          origTn: fromTn,
+          termTn: chosen.tn,
+          dialDn: clean,
+          talkslot: nextTalkslot(draft.activeCalls),
+          state: 'RINGING',
+          startedAt: nowMs,
+          acdQueue: clean,
+          ringingTns: [{ tn: chosen.tn, key: 0, mode: 'RING' }],
+        });
+      });
+      return {
+        ok: true,
+        callId,
+        outcome: 'RINGING',
+        ringingTns: [{ tn: chosen.tn, key: 0, mode: 'RING' }],
+        message: `ACD Queue ${clean} → routed to longest-idle Agent ${chosen.agentId} (${agentTerm.des}, DN ${agentDn}).`,
+      };
+    }
+
+    const waitingInQueue = (acdRt.queue || []).filter((q) => q.acdn === clean);
+    const shouldOverflow = (loggedInAgents.length === 0 || waitingInQueue.length >= acdQueue.maxp) && Boolean(acdQueue.ncfw);
+    if (shouldOverflow) {
+      store.transact((draft) => {
+        const rt = ensureAcdRuntime(draft);
+        rt.stats.offered += 1;
+        rt.stats.overflowed += 1;
+      });
+      if (acdQueue.ncfw === '5555') {
+        const vm = leaveVoicemail({ store, tn: fromTn });
+        recordCdr({
+          store,
+          type: 'N',
+          cust,
+          origId: fromTn,
+          termId: '5555',
+          startedAt: nowMs,
+          endedAt: nowMs + 4000,
+          dialed: clean,
+          route: null,
+          now,
+        });
+        return {
+          ok: true,
+          outcome: 'VOICEMAIL',
+          message: `ACD Queue ${clean} overflow (${loggedInAgents.length === 0 ? 'no agents logged in' : 'queue full'}) → NCFW ${acdQueue.ncfw}. ${vm.message}`,
+        };
+      }
+      redirectNote += `ACD ${clean} overflow → NCFW ${acdQueue.ncfw}. `;
+      targetDn = acdQueue.ncfw;
+    } else if (waitingInQueue.length >= acdQueue.maxp) {
+      return {
+        ok: false,
+        outcome: 'BLOCKED',
+        message: `ACD Queue ${clean} is full (MAXP ${acdQueue.maxp}) and has no NCFW overflow DN.`,
+      };
+    } else {
+      const qId = `acdq-${fromTn}-${clean}-${nowMs}`;
+      const pos = waitingInQueue.length + 1;
+      store.transact((draft) => {
+        const rt = ensureAcdRuntime(draft);
+        rt.stats.offered += 1;
+        rt.queue.push({
+          id: qId,
+          acdn: clean,
+          origTn: fromTn,
+          origDn,
+          enqueuedAt: nowMs,
+        });
+        draft.terminals[fromTn].status = 'BUSY';
+      });
+      return {
+        ok: true,
+        callId: qId,
+        outcome: 'QUEUED',
+        message: `ACD Queue ${clean}: queued at position #${pos} (waiting for a Ready agent; MAXP ${acdQueue.maxp}).`,
+      };
+    }
   }
 
   // 3. Internal DN check (within caller's customer)
@@ -1087,6 +1202,20 @@ export function hangupSimCall({ store, session, callId, causeCode = 16, now }) {
     emitQ931({ store, session, dchId: call.dchId, loop, ch, ref: call.dchRef, dir: 'OUT', msg: 'CC_RELEASE_RESP', now });
   }
 
+  // Emit SIP BYE sequence if SIP external call
+  if (call.sipTrunk && call.sipCallId) {
+    const trunk = state.sipTrunks?.[call.sipTrunk];
+    const fromDn = getPrimaryDn(origTerm) || call.origTn;
+    const domain = trunk?.nrsDomain || 'pbx.acme.local';
+    const host = trunk ? `${trunk.host}:${trunk.port}` : '203.0.113.10:5060';
+    const fromUri = `sip:${fromDn}@${domain}`;
+    const toUri = `sip:${call.outpulsed || call.dialDn}@${host}`;
+    emitSipTrace({ store, session, trunkId: call.sipTrunk, callId: call.sipCallId, dir: 'OUT', method: 'BYE', fromUri, toUri, now });
+    emitSipTrace({ store, session, trunkId: call.sipTrunk, callId: call.sipCallId, dir: 'IN', method: '200 OK', fromUri, toUri, statusText: 'BYE acknowledged', now });
+  }
+
+  /** @type {string | null} */
+  let freedAcdAgentTn = null;
   store.transact((draft) => {
     const calls = draft.activeCalls || [];
     const idx = calls.findIndex((c) => c.id === callId);
@@ -1099,6 +1228,14 @@ export function hangupSimCall({ store, session, callId, causeCode = 16, now }) {
         draft.terminals[tn].status = 'IDLE';
       }
     }
+    if (call.acdQueue && call.termTn && draft.acdRuntime?.agents?.[call.termTn]) {
+      const ag = draft.acdRuntime.agents[call.termTn];
+      if (ag.status === 'BUSY') {
+        ag.status = 'READY';
+        ag.readySince = nowMs;
+        freedAcdAgentTn = call.termTn;
+      }
+    }
     if (call.trunk && draft.trunks[call.trunk]) {
       draft.trunks[call.trunk].status = 'IDLE';
       const parts = call.trunk.split(/\s+/).map(Number);
@@ -1108,12 +1245,16 @@ export function hangupSimCall({ store, session, callId, causeCode = 16, now }) {
     }
   });
 
+  if (freedAcdAgentTn) {
+    dispatchNextAcdCall({ store, agentTn: freedAcdAgentTn, now });
+  }
+
   recordCdr({
     store,
     type: call.state === 'RINGING' ? 'A' : 'N',
     cust,
     origId: call.origTn,
-    termId: call.trunk || call.termTn,
+    termId: call.sipTrunk || call.trunk || call.termTn,
     startedAt: call.startedAt || (nowMs - 5000),
     endedAt: nowMs,
     dialed: call.outpulsed || call.dialDn,
@@ -1122,6 +1263,370 @@ export function hangupSimCall({ store, session, callId, causeCode = 16, now }) {
   });
 
   return { ok: true, message: `Call ${call.dialDn} disconnected and CDR logged.` };
+}
+
+/**
+ * Ensure `acdRuntime` exists on a draft state.
+ * @param {PbxState} draft
+ */
+function ensureAcdRuntime(draft) {
+  if (!draft.acdRuntime) {
+    draft.acdRuntime = {
+      agents: {},
+      queue: [],
+      stats: { offered: 0, answered: 0, overflowed: 0, abandoned: 0 },
+    };
+  }
+  return draft.acdRuntime;
+}
+
+/**
+ * Dispatch the oldest queued call for `agentTn`'s queue if the agent is READY and IDLE.
+ * @param {{ store: StoreLike, agentTn: string, now?: Date }} params
+ * @returns {{ dispatched: boolean, callId?: string, message?: string }}
+ */
+function dispatchNextAcdCall({ store, agentTn, now }) {
+  const state = store.getState();
+  const ag = state.acdRuntime?.agents?.[agentTn];
+  const term = state.terminals?.[agentTn];
+  if (!ag || ag.status !== 'READY' || !term || term.status !== 'IDLE' || term.registered === false) {
+    return { dispatched: false };
+  }
+  const queued = (state.acdRuntime?.queue || []).find((q) => q.acdn === ag.acdn);
+  if (!queued) return { dispatched: false };
+
+  const nowMs = pbxNow(state, now).getTime();
+  const callId = `acd-${queued.origTn}-${ag.acdn}-${nowMs}`;
+  store.transact((draft) => {
+    const rt = ensureAcdRuntime(draft);
+    const idx = rt.queue.findIndex((q) => q.id === queued.id);
+    if (idx < 0) return;
+    rt.queue.splice(idx, 1);
+    rt.stats.answered += 1;
+    if (rt.agents[agentTn]) {
+      rt.agents[agentTn].status = 'BUSY';
+      rt.agents[agentTn].callsHandled += 1;
+    }
+    if (!draft.activeCalls) draft.activeCalls = [];
+    draft.activeCalls.push({
+      id: callId,
+      origTn: queued.origTn,
+      termTn: agentTn,
+      dialDn: ag.acdn,
+      talkslot: nextTalkslot(draft.activeCalls),
+      state: 'RINGING',
+      startedAt: nowMs,
+      acdQueue: ag.acdn,
+      ringingTns: [{ tn: agentTn, key: 0, mode: 'RING' }],
+    });
+  });
+  return {
+    dispatched: true,
+    callId,
+    message: `Queued caller ${queued.origDn} dispatched from ACD ${ag.acdn} → Agent ${ag.agentId} (${term.des}).`,
+  };
+}
+
+/**
+ * Log an ACD agent into a configured LD 23 queue as READY, auto-dispatching any waiting call.
+ * @param {{ store: StoreLike, tn: string, acdn: string, agentId?: string, now?: Date }} params
+ */
+export function acdAgentLogin({ store, tn, acdn, agentId, now }) {
+  const state = store.getState();
+  const term = state.terminals?.[tn];
+  if (!term) return { ok: false, message: `Set ${tn} not found.` };
+  if (term.status === 'DSBL' || term.registered === false) {
+    return { ok: false, message: `${term.des} is disabled or unregistered and cannot log in to ACD.` };
+  }
+  const q = state.acdQueues?.[acdn];
+  if (!q) return { ok: false, message: `ACD Queue ${acdn} does not exist (configure in LD 23).` };
+
+  const nowMs = pbxNow(state, now).getTime();
+  const resolvedId = (agentId && agentId.trim()) || getPrimaryDn(term) || '1001';
+  store.transact((draft) => {
+    const rt = ensureAcdRuntime(draft);
+    rt.agents[tn] = {
+      tn,
+      agentId: resolvedId,
+      acdn,
+      status: 'READY',
+      readySince: nowMs,
+      callsHandled: rt.agents[tn]?.callsHandled || 0,
+    };
+  });
+
+  const disp = dispatchNextAcdCall({ store, agentTn: tn, now });
+  return {
+    ok: true,
+    dispatched: disp.dispatched,
+    message: disp.dispatched
+      ? `Agent ${resolvedId} (${term.des}) logged into ACD ${acdn} READY. ${disp.message}`
+      : `Agent ${resolvedId} (${term.des}) logged into ACD ${acdn} (READY).`,
+  };
+}
+
+/**
+ * Toggle an ACD agent between READY and NOT_READY (Make Busy / Aux).
+ * @param {{ store: StoreLike, tn: string, status: 'READY' | 'NOT_READY', now?: Date }} params
+ */
+export function acdAgentSetStatus({ store, tn, status, now }) {
+  const state = store.getState();
+  const ag = state.acdRuntime?.agents?.[tn];
+  if (!ag || ag.status === 'LOGGED_OUT') {
+    return { ok: false, message: `Set ${tn} is not logged into an ACD queue.` };
+  }
+  if (ag.status === 'BUSY') {
+    return { ok: false, message: `Agent ${ag.agentId} is currently on an active ACD call.` };
+  }
+  const nowMs = pbxNow(state, now).getTime();
+  store.transact((draft) => {
+    const rt = ensureAcdRuntime(draft);
+    if (rt.agents[tn]) {
+      rt.agents[tn].status = status;
+      if (status === 'READY') rt.agents[tn].readySince = nowMs;
+    }
+  });
+  const disp = status === 'READY' ? dispatchNextAcdCall({ store, agentTn: tn, now }) : { dispatched: false, message: '' };
+  return {
+    ok: true,
+    dispatched: disp.dispatched,
+    message: disp.dispatched
+      ? `Agent ${ag.agentId} set to READY. ${disp.message}`
+      : `Agent ${ag.agentId} is now ${status === 'READY' ? 'READY (Available)' : 'NOT READY (Make Busy)'}.`,
+  };
+}
+
+/**
+ * Log an ACD agent out of their queue.
+ * @param {{ store: StoreLike, tn: string }} params
+ */
+export function acdAgentLogout({ store, tn }) {
+  const state = store.getState();
+  const ag = state.acdRuntime?.agents?.[tn];
+  if (!ag || ag.status === 'LOGGED_OUT') {
+    return { ok: false, message: `Set ${tn} is already logged out.` };
+  }
+  if (ag.status === 'BUSY') {
+    return { ok: false, message: `Finish the active ACD call before logging out Agent ${ag.agentId}.` };
+  }
+  store.transact((draft) => {
+    const rt = ensureAcdRuntime(draft);
+    if (rt.agents[tn]) rt.agents[tn].status = 'LOGGED_OUT';
+  });
+  return { ok: true, message: `Agent ${ag.agentId} logged out of ACD ${ag.acdn}.` };
+}
+
+/**
+ * Force-overflow (or abandon) a waiting queued ACD call to the queue's NCFW destination.
+ * @param {{ store: StoreLike, session?: SessionLike | null, queuedId: string, now?: Date }} params
+ */
+export function acdOverflowQueuedCall({ store, session, queuedId, now }) {
+  const state = store.getState();
+  const queued = (state.acdRuntime?.queue || []).find((q) => q.id === queuedId);
+  if (!queued) return { ok: false, message: 'Queued call not found.' };
+  const acdQueue = state.acdQueues?.[queued.acdn];
+  const nowMs = pbxNow(state, now).getTime();
+
+  store.transact((draft) => {
+    const rt = ensureAcdRuntime(draft);
+    const idx = rt.queue.findIndex((q) => q.id === queuedId);
+    if (idx >= 0) rt.queue.splice(idx, 1);
+    if (acdQueue?.ncfw) rt.stats.overflowed += 1;
+    else rt.stats.abandoned += 1;
+    if (draft.terminals[queued.origTn]?.status === 'BUSY') {
+      draft.terminals[queued.origTn].status = 'IDLE';
+    }
+  });
+
+  if (!acdQueue?.ncfw) {
+    return { ok: true, message: `Queued call from ${queued.origDn} in ACD ${queued.acdn} abandoned (no NCFW set).` };
+  }
+
+  if (acdQueue.ncfw === '5555') {
+    const vm = leaveVoicemail({ store, tn: queued.origTn });
+    recordCdr({
+      store,
+      type: 'N',
+      cust: acdQueue.cust,
+      origId: queued.origTn,
+      termId: '5555',
+      startedAt: queued.enqueuedAt,
+      endedAt: nowMs,
+      dialed: queued.acdn,
+      route: null,
+      now,
+    });
+    return { ok: true, message: `Queued call from ${queued.origDn} overflowed from ACD ${queued.acdn} → NCFW 5555. ${vm.message}` };
+  }
+
+  const res = dialFromPhone({ store, session, fromTn: queued.origTn, dialed: acdQueue.ncfw, now });
+  return { ok: res.ok, message: `ACD ${queued.acdn} overflow → NCFW ${acdQueue.ncfw}: ${res.message}` };
+}
+
+/**
+ * Emit a live SIP signaling trace message (LD 117 ENL SIPT).
+ * @param {{
+ *   store: StoreLike,
+ *   session?: SessionLike | null,
+ *   trunkId: string,
+ *   callId: string,
+ *   dir: 'OUT' | 'IN',
+ *   method: string,
+ *   fromUri: string,
+ *   toUri: string,
+ *   statusText?: string,
+ *   now?: Date,
+ * }} params
+ */
+export function emitSipTrace({
+  store,
+  session,
+  trunkId,
+  callId,
+  dir,
+  method,
+  fromUri,
+  toUri,
+  statusText,
+  now,
+}) {
+  const state = store.getState();
+  const when = pbxNow(state, now);
+  const tod = formatTod(when);
+  const arrow = dir === 'OUT' ? '>>>' : '<<<';
+  const header = `SIP ${trunkId} ${arrow} ${method}${statusText ? ` (${statusText})` : ''}  Call-ID:${callId}  TOD ${tod}`;
+  const lines = [
+    header,
+    `  From: <${fromUri}>  To: <${toUri}>`,
+  ];
+
+  /** @type {import('../store/schema.js').SipTraceEntry} */
+  let entry = {
+    id: 0,
+    trunkId,
+    callId,
+    dir,
+    method,
+    fromUri,
+    toUri,
+    timeStr: tod,
+    lines,
+  };
+
+  store.transact((draft) => {
+    if (!draft.sipTrace) draft.sipTrace = { enabled: false, seq: 0, log: [] };
+    draft.sipTrace.seq += 1;
+    entry.id = draft.sipTrace.seq;
+    draft.sipTrace.log.push(entry);
+    if (draft.sipTrace.log.length > 120) {
+      draft.sipTrace.log.splice(0, draft.sipTrace.log.length - 120);
+    }
+  });
+
+  if (state.sipTrace?.enabled && session) {
+    session.emitUnsolicited(lines);
+  }
+  return entry;
+}
+
+/**
+ * Place a simulated outbound SIP trunk call with live SIP INVITE/100/180/200/ACK (or error) trace.
+ * @param {{
+ *   store: StoreLike,
+ *   session?: SessionLike | null,
+ *   fromTn: string,
+ *   dialed: string,
+ *   trunkId?: string,
+ *   failCode?: number,
+ *   now?: Date,
+ * }} params
+ */
+export function placeSipCall({ store, session, fromTn, dialed, trunkId, failCode = 0, now }) {
+  const state = store.getState();
+  const orig = state.terminals?.[fromTn];
+  const clean = String(dialed || '').trim();
+  if (!orig) return { ok: false, outcome: 'BLOCKED', message: `Originating set ${fromTn} not found.` };
+  if (orig.status === 'DSBL' || orig.registered === false) {
+    return { ok: false, outcome: 'BLOCKED', message: `${orig.des} is disabled or unregistered.` };
+  }
+  if (!clean || !/^\d+$/.test(clean)) {
+    return { ok: false, outcome: 'BLOCKED', message: 'Enter digits to dial over SIP trunk.' };
+  }
+  const trunks = state.sipTrunks || {};
+  const chosenId = trunkId || Object.keys(trunks)[0];
+  const trunk = chosenId ? trunks[chosenId] : null;
+  if (!trunk) return { ok: false, outcome: 'BLOCKED', message: 'No SIP trunk configured (add one in LD 117 NEW SIP).' };
+  if (!trunk.enabled) return { ok: false, outcome: 'BLOCKED', message: `SIP trunk ${trunk.id} is disabled (run ENL SIP ${trunk.id} in LD 117).` };
+  if (!trunk.registered) return { ok: false, outcome: 'BLOCKED', message: `SIP trunk ${trunk.id} is UNREG with ${trunk.host}:${trunk.port}.` };
+
+  const nowMs = pbxNow(state, now).getTime();
+  const origDn = getPrimaryDn(orig) || fromTn;
+  const sipCallId = `sip-${Math.abs(nowMs % 100000).toString(16)}@${trunk.nrsDomain}`;
+  const fromUri = `sip:${origDn}@${trunk.nrsDomain}`;
+  const toUri = `sip:${clean}@${trunk.host}:${trunk.port}`;
+
+  emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'OUT', method: `INVITE ${toUri} SIP/2.0`, fromUri, toUri, now });
+  emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'IN', method: '100 Trying', fromUri, toUri, now });
+
+  if (failCode > 0) {
+    const reasonMap = /** @type {Record<number, string>} */ ({
+      403: 'Forbidden',
+      404: 'Not Found',
+      486: 'Busy Here',
+      503: 'Service Unavailable',
+    });
+    const reason = reasonMap[failCode] || 'Error';
+    emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'IN', method: `${failCode} ${reason}`, fromUri, toUri, now });
+    emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'OUT', method: 'ACK', fromUri, toUri, now });
+    recordCdr({
+      store,
+      type: 'A',
+      cust: orig.cust,
+      origId: fromTn,
+      termId: trunk.id,
+      startedAt: nowMs,
+      endedAt: nowMs,
+      dialed: clean,
+      route: trunk.route,
+      cause: `SIP_${failCode}`,
+      now,
+    });
+    return {
+      ok: false,
+      outcome: 'REJECTED',
+      message: `SIP ${trunk.id} rejected ${clean}: ${failCode} ${reason}.`,
+    };
+  }
+
+  emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'IN', method: '180 Ringing', fromUri, toUri, now });
+  emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'IN', method: '200 OK', fromUri, toUri, statusText: 'SDP G.711u', now });
+  emitSipTrace({ store, session, trunkId: trunk.id, callId: sipCallId, dir: 'OUT', method: 'ACK', fromUri, toUri, now });
+
+  const callId = `sipcall-${fromTn}-${clean}-${nowMs}`;
+  store.transact((draft) => {
+    draft.terminals[fromTn].status = 'BUSY';
+    if (!draft.activeCalls) draft.activeCalls = [];
+    draft.activeCalls.push({
+      id: callId,
+      origTn: fromTn,
+      termTn: trunk.id,
+      dialDn: clean,
+      talkslot: nextTalkslot(draft.activeCalls),
+      state: 'EXTERNAL',
+      startedAt: nowMs,
+      route: trunk.route,
+      outpulsed: clean,
+      sipTrunk: trunk.id,
+      sipCallId,
+    });
+  });
+
+  return {
+    ok: true,
+    callId,
+    outcome: 'CONNECTED',
+    message: `SIP call connected via ${trunk.id} (${trunk.host}:${trunk.port} ${trunk.transport}) → ${clean}.`,
+  };
 }
 
 /**

@@ -942,4 +942,136 @@ export const LABS = [
       return { ok: true, detail: 'Eve (004 0 01 05 and CPND 4205) cleanly offboarded and saved via EDD.' };
     },
   },
+  {
+    id: 'p5-fcr-toll-block',
+    phase: 5,
+    title: '41. Block International Toll Fraud (LD 49 FCR)',
+    goal: 'Add a DENY entry for prefix 01153 to Flexible Code Restriction (FCR) tree 1 in LD 49, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 49 -> REQ: CHG -> TYPE: FCR -> CUST 0 -> CRNO 1.',
+      'Press Enter through INIT and ALOW, then at DENY enter 01153 (Enter to finish).',
+      'Exit LD 49 with **** and save permanently with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const tree = state.fcrTrees?.[1];
+      if (!tree || !tree.deny.includes('01153')) {
+        return { ok: false, detail: 'FCR tree 1 does not deny 01153 yet (LD 49 -> CHG -> FCR -> CRNO 1 -> DENY 01153).' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'FCR tree 1 updated in RAM; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'FCR tree 1 blocks 01153 and is saved via EDD.' };
+    },
+  },
+  {
+    id: 'p5-did-idc-mapping',
+    phase: 5,
+    title: '42. Map an Incoming DID Number (LD 49 IDC)',
+    goal: 'Add an Incoming Digit Conversion (IDC) rule in LD 49 tree 1 mapping external DID 5550199 to internal extension 4202, then save with LD 43 EDD.',
+    steps: [
+      'Load LD 49 -> REQ: CHG -> TYPE: IDC -> CUST 0 -> DCNO 1.',
+      'Press Enter at SDID, then at IDC enter 5550199 4202 (Enter to finish).',
+      'Exit with **** and save with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const idc = state.idcTrees?.[1];
+      if (!idc || idc.entries?.['5550199'] !== '4202') {
+        return { ok: false, detail: 'IDC tree 1 does not map 5550199 -> 4202 yet (LD 49 -> CHG -> IDC -> DCNO 1).' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'IDC mapping added in RAM; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'DID 5550199 translates to 4202 in IDC tree 1 and is saved via EDD.' };
+    },
+  },
+  {
+    id: 'p5-ha-swact',
+    phase: 5,
+    title: '43. Dual-CPU Failover Switchover (LD 135)',
+    goal: 'Perform a controlled Call Processor switchover (SWACT) from CPU 0 to CPU 1 in LD 135 and verify redundancy stays REDUNDANT.',
+    steps: [
+      'Load LD 135 (CPH000) and run SCPU to inspect Active/Standby CPUs.',
+      'Run SWACT to fail over to the standby Call Processor.',
+      'Run SCPU again to confirm CPU 1 is ACTIVE and system state is REDUNDANT.',
+    ],
+    check(state) {
+      if (!state.cpu || state.cpu.switchoverCount < 1) {
+        return { ok: false, detail: 'Run LD 135 -> SWACT to test a Dual-CPU failover switchover.' };
+      }
+      if (state.cpu.systemState !== 'REDUNDANT') {
+        return { ok: false, detail: 'CPUs are SPLIT — run LD 135 -> JOIN to restore redundancy.' };
+      }
+      return { ok: true, detail: `Call Processor switched over cleanly (Active CPU ${state.cpu.activeCpu}, ${state.cpu.switchoverCount} switchover(s)).` };
+    },
+  },
+  {
+    id: 'p5-q931-trace',
+    phase: 5,
+    title: '44. Enable Live ISDN Q.931 Trace (LD 96)',
+    goal: 'Turn on incoming and outgoing Q.931 message tracing (ENL MSGI 5 and ENL MSGO 5) on D-channel 5 in LD 96.',
+    steps: [
+      'Load LD 96 (DCH000) and run STAT MON to see current trace settings.',
+      'Run ENL MSGI 5 and ENL MSGO 5.',
+      'Optional: place an external call in Inspect and watch SETUP / CONNECT / DISCONNECT frames stream live.',
+    ],
+    check(state) {
+      const dch = state.hardware.dchannels?.[5];
+      if (!dch || !dch.msgi || !dch.msgo) {
+        return { ok: false, detail: 'Enable both incoming and outgoing Q.931 trace on DCH 5: LD 96 -> ENL MSGI 5 and ENL MSGO 5.' };
+      }
+      return { ok: true, detail: 'DCH 5 live Q.931 MSGI and MSGO tracing is enabled.' };
+    },
+  },
+  {
+    id: 'p5-acd-queue-build',
+    phase: 5,
+    title: '45. Build an ACD Queue & Overflow (LD 23)',
+    goal: 'Create a new ACD queue 5100 in LD 23 (CUST 0, MAXP 12, NCFW 5555) and save with LD 43 EDD.',
+    steps: [
+      'Load LD 23 -> REQ: NEW -> TYPE: ACD -> CUST 0 -> ACDN 5100.',
+      'Set MAXP 12 and NCFW 5555, then exit with ****.',
+      'Save permanently with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const q = state.acdQueues?.['5100'];
+      if (!q) {
+        return { ok: false, detail: 'ACD queue 5100 does not exist yet (build in LD 23 -> NEW -> ACD).' };
+      }
+      if (q.maxp !== 12 || q.ncfw !== '5555') {
+        return { ok: false, detail: `ACD 5100 has MAXP ${q.maxp} / NCFW ${q.ncfw || 'none'}; expected MAXP 12 and NCFW 5555.` };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'ACD queue 5100 built in RAM; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'ACD Queue 5100 (MAXP 12, NCFW 5555) provisioned and saved via EDD.' };
+    },
+  },
+  {
+    id: 'p5-sip-trunk-trace',
+    phase: 5,
+    title: '46. Provision a SIP Trunk & Enable SIP Trace (LD 117)',
+    goal: 'Add backup SIP trunk SIP02 (198.51.100.20:5060 TLS Route 11) in LD 117, turn on live SIP tracing (ENL SIPT), and save with LD 43 EDD.',
+    steps: [
+      'Load LD 117 (=> prompt) and run PRT SIP to inspect existing SIP trunks.',
+      'Run NEW SIP SIP02 198.51.100.20 5060 TLS 11.',
+      'Run ENL SIPT to enable live SIP INVITE/200 OK/BYE tracing, then ****.',
+      'Save permanently with LD 43 -> EDD.',
+    ],
+    check(state, persist) {
+      const sip = state.sipTrunks?.SIP02;
+      if (!sip) {
+        return { ok: false, detail: 'SIP trunk SIP02 not found. Run LD 117 -> NEW SIP SIP02 198.51.100.20 5060 TLS 11.' };
+      }
+      if (sip.host !== '198.51.100.20' || sip.transport !== 'TLS') {
+        return { ok: false, detail: `SIP02 is ${sip.host} (${sip.transport}); expected 198.51.100.20 with TLS.` };
+      }
+      if (!state.sipTrace?.enabled) {
+        return { ok: false, detail: 'SIP02 exists, but SIP trace is OFF. Run LD 117 -> ENL SIPT.' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'SIP02 configured and SIPT enabled; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'SIP trunk SIP02 (TLS) provisioned, SIPT trace enabled, and saved via EDD.' };
+    },
+  },
 ];

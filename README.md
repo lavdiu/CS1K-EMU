@@ -13,9 +13,9 @@ Runs 100% client-side in JavaScript with **no server-side processing**, packaged
 
 Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind password prompts, terse error codes (`OVL`, `SCH`, `DTA`, `XMI`), and explicit RAM-to-disk saves (`LD 43` → `EDD`) that make live trial-and-error risky on production hardware. This workbench recreates that command workflow inside an isolated browser sandbox paired with real-time explanations:
 
-* **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, and trunk/route translations safely.
-* **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **27 structured lessons**, **48 quiz drills**, **16 runnable command scripts** with step-by-step playback, and **36 self-verifying hands-on labs**.
+* **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, trunk/route translations, Q.931/SIP signaling traces, and Dual-CPU failover safely.
+* **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, SIP trunk failures, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
+* **Students & Self-Learners:** Follow **33 structured lessons** (with plain-English PBX lingo & command decoder), **68 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **46 self-verifying hands-on labs**.
 
 ---
 
@@ -24,50 +24,51 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 ### 1. Authentic TTY Command Terminal (Left Pane)
 Powered by `@xterm/xterm` (`@xterm/addon-fit`) over a DOM-free terminal engine (`src/engine/`):
 * **Real Login & Loader Lifecycle:** Idle port banner (`OVL111 IDLE 0`), `LOGI`, non-echoing `PASS?` prompt, invalid login lockouts (`OVL428` / `OVL400`), bare `>` loader prompt, `WHO`, `ERR <code>`, `OVL000`, `OVL013`, `OVL003`, and `LOGO` session-duration summary.
-* **Classic Overlay Navigation:** Supports `****` (abort to `>`), `**` (restart transaction at `REQ`), `*` (re-ask last prompt), `?` prompt help, shortest unique prefix abbreviations (`SCH0099` on ambiguity), `!` loader shell-out, `Enter` defaults, `X` field clearing, and `ECHG YES` / `ITEM` targeted edits.
-* **Dual Hardware Addressing Profiles:**
-  * **CS 1000E style (default):** Four-part `l s c u` Terminal Numbers (`Superloop Shelf Card Unit`), virtual superloop `096` for IP phones, and `loop ch` PRI spans.
+* **Classic Overlay Navigation & Optional Tab-Complete:** Supports `****` (abort to `>`), `**` (restart transaction at `REQ`), `*` (re-ask last prompt), `?` prompt help, shortest unique prefix abbreviations (`SCH0099` on ambiguity), `!` loader shell-out, `Enter` defaults, `X` field clearing, `ECHG YES` / `ITEM` targeted edits, and a togglable **Tab Complete** switch in the toolbar.
+* **Dual Hardware Addressing Profiles & Multi-Customer:**
+  * **CS 1000E style (default):** Four-part `l s c u` Terminal Numbers (`Superloop Shelf Card Unit`), virtual superloop `096` for IP phones, T1 `PRI` (23B+D) & E1 `PRI2` (30B+D) spans, and Multi-Customer (`CUST 0`, `CUST 1+`).
   * **Option 11C style (toolbar switcher):** Compact `c u` physical card/unit Terminal Numbers alongside `096` virtual IP superloops.
 * **Serial Output Pacing:** Switch between `Instant` output and realistic `9600 baud` serial terminal pacing.
 
 ### 2. Working Memory (RAM) vs. Saved Database (`LD 43` `EDD`)
 Models the split between volatile configuration memory and non-volatile disk backup using browser `localStorage`:
-* **Working Copy (`cs1000.work.v1`):** Updated immediately when an overlay transaction commits and retained across browser refreshes.
-* **Saved Copy (`cs1000.saved.v1`):** Updated **only** when you execute `LD 43` → `EDD`.
-* **Lab Backup & Import Controls:** Dirty-memory warning pill, **Reload system** (rolls back uncommitted RAM changes to the last `EDD` snapshot), **Reset lab**, **Export JSON**, **Import JSON**, and **Import TNB** (paste or upload an `LD 20` → `PRT TNB` text dump to populate stations in the lab).
+* **Working Copy (`cs1000.work.v1`):** Updated immediately when an overlay transaction commits (while ignoring volatile runtime simulation logs) and retained across browser refreshes.
+* **Saved Copy (`cs1000.saved.v1`):** Updated **only** when you execute `LD 43` → `EDD`, immediately clearing the dirty-memory indicator.
+* **Lab Backup & Import Dropdown:** Dirty-memory warning pill, **Reload system** (rolls back uncommitted RAM changes to the last `EDD` snapshot), **Reset lab**, and a grouped **Data / Backup** menu for **Export JSON**, **Import JSON**, and **Import TNB** (`LD 20` → `PRT TNB` text dump parser).
 
 ### 3. Context-Aware Learning Side Panel (Right Pane)
 Hideable at any time with **Exam mode** for unassisted CLI recall:
 * **Explain:**
-  * Live overlay and current-prompt reference synchronized to what you are typing.
+  * Live overlay and current-prompt reference synchronized to what you are typing, with plain-English explanations.
   * Explicit **Approximated** (`approx`) fidelity badge whenever an unverified convenience feature is displayed.
   * **Last Error** decoder, unsolicited console event log, and downloadable Markdown **Study Log** (`cs1000-study-log.txt`).
   * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
-  * **Lessons (27-lesson course across 6 tracks):** Covers TTY mechanics, Day-1 read-only switch recon, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), loading/adding/disabling/restoring/troubleshooting cards (`LD 20 LUC`, `LD 97`, `LD 17`, `LD 32`, `LD 30`), pre-provisioning audits (`LD 22 SLT`, `LUVU`, `LUDN`), adding/cloning/upgrading/decommissioning digital, IP (`CHGTYP`), and analog lines (`LD 10`, `LD 11`), renaming lines & Caller ID (`DES`, `LD 95 CPND`), `KEY`/`CLS`/`MARP`/voicemail, PRI & D-channel recovery (`LD 60`/`LD 96`), trunk/route builds (`LD 16`/`LD 14`), ESN "Dial 9" routing (`LD 86`/`87`/`90`), IP OAM (`LD 117`), `LD 15` night/pickup/customer gates, `LD 17 PWD`/clock/health diagnostics (`LD 2`/`48`/`135`/`137`), `LD 80` call trace, and `Option 11C` mode—with track filtering, search, saved read progress, and direct links to matching labs & walkthroughs.
-  * **Quiz (48 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
-  * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **30 overlays** and error codes.
-  * **Walkthroughs (16 annotated scripts):** Step-by-step terminal workflows (including Day-1 recon, route/trunk build, `CHGTYP` upgrades, card disable/restore, analog add, CPND rename, PRI shutdown/recovery, cloning, security/loop tests, and core health sweeps) with **Send Next Step**, **Paste & Run All**, and **Copy Script**.
+  * **Lessons (33-lesson course across 6 tracks):** Covers TTY mechanics, Day-1 read-only switch recon, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), cards (`LD 20 LUC`, `LD 97`, `LD 17`, `LD 32`, `LD 30`), pre-provisioning audits (`LD 22 SLT`, `LUVU`, `LUDN`), digital/IP (`CHGTYP`)/analog lines (`LD 10`, `LD 11`), Caller ID (`DES`, `LD 95 CPND`), `KEY`/`CLS`/`MARP`/voicemail, PRI & D-channel Q.931 tracing (`LD 60`/`LD 96`), trunk/route builds (`LD 16`/`LD 14`), ESN "Dial 9" routing (`LD 86`/`87`/`90`), IP OAM & SIP trunking (`LD 117`), `LD 15` customer gates & CDR, Dual-CPU HA (`LD 135`), DST (`LD 2`), and `Option 11C` mode—with track filtering, search, saved read/unread badges, and direct links to matching labs & walkthroughs.
+  * **PBX Lingo & Command Decoder:** Plain-English glossary for non-PBX learners.
+  * **Quiz (68 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
+  * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **37 overlays** and error codes.
+  * **Walkthroughs (24 annotated scripts):** Step-by-step terminal workflows with **Send Next Step**, **Paste & Run All**, and **Copy Script**.
 * **Inspect:**
-  * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, `PRI` loops, `D-Channels`).
-  * **Visual Phone Keymap:** Interactive button layout showing `KEY 00..N` assignments on the selected telephone set.
-  * **DN Directory** & live **Working vs. `EDD` Diff Summary**.
-  * **Fault Injection & Call Simulator:** Trigger `XMI001`, `DTA021`, `DTA023`, `TIM001`, and `AUD000` faults, toggle IP phone registration, and generate active calls for `LD 80` tracing.
-  * **Dial-Plan Route Tracer:** Visualizes end-to-end digit translation (`AC1` → `LD 90` `SPN`/`NPA`/`NXX` → `LD 86` `RLI` → `LD 87` `NCTL`/`FRL` → `DMI`).
+  * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, T1/E1 `PRI` loops, `D-Channels`).
+  * **Interactive Desk Phone Simulator (`PhoneKeymap`):** Click phone keys to test live calls, Transfer (`TRN`), Call Park (`PRK`), Call Forward (`CFW`), Voicemail lamp (`MWK`/`MWA`), Call Pickup (`PUA`/`RNP`), and Ringing vs. Silent shared lines (`SCR` vs. `SCN`).
+  * **ACD Queue & Agent Simulator (`LD 23`):** Log stations in/out as ACD agents, toggle Ready / Make Busy, test longest-idle routing, queue waiting, auto-dispatch, and `NCFW` overflow.
+  * **Live ISDN Q.931 (`LD 96 ENL MSGI`), SIP Signaling Trace (`LD 117 ENL SIPT`), & CDR/SMDR Feed:** Watch real-time Q.931 (`SETUP`/`CONNECT`/`DISCONNECT` + Q.850 cause codes), SIP (`INVITE`/`100`/`180`/`200 OK`/`ACK`/`BYE`), and live CDR accounting records.
+  * **DN Directory**, live **Working vs. `EDD` Diff Summary**, **Fault Injection**, **E1 `PRI2` & Multi-Customer (`CUST 1+`) Quick Provisioning**, and **Dial-Plan Route Tracer**.
 * **Labs:**
-  * **36 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), exercising all **30 overlays** (`LD 2`–`LD 137`), card equipping (`LD 17 CEQU MG_CARD`), card cycling (`DISI`/`ENLC`), line renaming (`LD 95` + `DES`), `CHGTYP` IP upgrades, analog provisioning (`LD 10`), cloning (`CPY`), trunk/route builds (`LD 16`/`LD 14`/`LD 21`), customer gates (`LD 15`), directory audits (`LD 81`/`LD 83`), core health sweeps, and ESN routing—automatically verified against live working memory and saved `EDD` state.
-  * **8 Break-Fix Helpdesk Tickets:** Realistic trouble tickets (including Option 11C cabinet outages and ESN dial-9 regressions) where you diagnose symptoms in CLI printouts, repair hardware/routing/station/Caller-ID faults, and persist the fix.
+  * **46 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
+  * **12 Break-Fix Helpdesk Tickets:** Realistic trouble tickets (station/card outages, Option 11C, ESN dial-9 regressions, SIP trunk outages, Dual-CPU split/clock failures) where you diagnose symptoms in CLI printouts, repair the fault, and persist via `LD 43 EDD`.
 
 ---
 
-## Implemented Overlays (30 Total)
+## Implemented Overlays (37 Total)
 
 | Functional Area | Overlays & Key Subcommands |
 | :--- | :--- |
-| **Print, Audit & Time** | `LD 2` (Time & Date), `LD 20` (`PRT`: `TNB`, `DNB`, `LUDN`, `LUVU`, `LUU`, `LTN`), `LD 21` (`CDB`, `RDB`, `LTM`), `LD 22` (`ISS`, `ISSP`, `SLT`, `PRT ADAN`), `LD 81` (`LST`/`CNT`), `LD 83` (`DNL`) |
-| **Stations & Caller ID** | `LD 10` (Analog `500` sets), `LD 11` (Digital & IP sets, `MOV`, `CPY`, `CHGTYP`), `LD 95` (`CPND` / `NAME` directory) |
-| **Maintenance, Trunks & IP** | `LD 30` (Loop status), `LD 32` (`STAT`, `LDIS`, `DISU`/`ENLU`, `DISC`/`ENLC`, `IDC`/`IDU`), `LD 43` (`DAT`, `EDD` database dump), `LD 48` (`STAT ELAN`), `LD 60` (`PRI` loop stat/enable/disable), `LD 80` (`TRAC`/`TRAD`/`TRIP` call trace), `LD 96` (`DCH` D-channel), `LD 117` (`OAM` `=>` IP telephony shell), `LD 135` (`CCED`), `LD 137` (`CIOD`) |
-| **System, Dial Plan & Features** | `LD 14` (Trunk members), `LD 15` (`CDB` customer gates), `LD 16` (`RDB` route data block), `LD 17` (`ADAN`, `PWD`, `CEQU`), `LD 18` (`SSC` Speed Call), `LD 23` (`ACD` queues), `LD 57` (`FFC` Flexible Feature Codes), `LD 86` (`ESN`/`RLB`/`DGT` route lists & digit manipulation), `LD 87` (`NCTL`/`CDP`/`FCAS` ESN access & steering), `LD 90` (`NET`/`SPN`/`NPA`/`NXX` translation), `LD 97` (`SUPL Vxxx` virtual superloops) |
+| **Print, Audit & Time** | `LD 2` (Time, Date & `TDST`/`SDST`/`FWTM`/`BWTM` Daylight Saving), `LD 20` (`PRT`: `TNB`, `DNB`, `LUDN`, `LUVU`, `LUU`, `LTN`, `LUC`), `LD 21` (`CDB`, `RDB`, `LTM`), `LD 22` (`ISS`, `ISSP`, `SLT`, `PRT ADAN`), `LD 81` (`LST`/`CNT`), `LD 83` (`DNL`) |
+| **Stations, Consoles & Caller ID** | `LD 10` (Analog `500` sets), `LD 11` (Digital & IP sets, `MOV`, `CPY`, `CHGTYP`), `LD 12` (Attendant Consoles `2250`/`ATT`), `LD 95` (`CPND` / `NAME` directory) |
+| **Maintenance, Trunks, HA & IP/SIP** | `LD 30` (Loop status), `LD 32` (`STAT`, `LDIS`, `DISU`/`ENLU`, `DISC`/`ENLC`, `IDC`/`IDU`), `LD 37` (TTY/SDI I/O ports), `LD 43` (`DAT`, `EDD` database dump), `LD 45` (Background Signaling & Diagnostics), `LD 48` (`STAT ELAN`), `LD 60` (`PRI` & E1 `PRI2` loop stat/enable/disable), `LD 73` (Digital Clock Sync `PREF`/`SREF`/`STAT CLK`), `LD 80` (`TRAC`/`TRAD`/`TRIP` call trace), `LD 96` (`DCH` D-channel & live `ENL MSGI`/`MSGO`/`PLOG` Q.931 trace), `LD 117` (`OAM` `=>` IP telephony, zones, `NEW/PRT/STAT/ENL/DIS SIP` & `ENL SIPT`/`PLOG SIP` trace), `LD 135` (Dual-CPU HA `SCPU`/`SWACT`/`SPLIT`/`JOIN` & `CCED`), `LD 137` (`CIOD`) |
+| **System, Dial Plan & Features** | `LD 14` (Trunk members), `LD 15` (`CDB` customer gates, `CDR_DATA`, Multi-Customer `CUST 1+`), `LD 16` (`RDB` route data block), `LD 17` (`ADAN`, `PWD`, `CEQU`), `LD 18` (`SSC` Speed Call & `GHT` Group Hunt), `LD 23` (`ACD` queues), `LD 49` (`FCR` toll blocking & `IDC` incoming DID conversion), `LD 56` (`FTC` Flexible Tones & Cadences), `LD 57` (`FFC` Flexible Feature Codes), `LD 86` (`ESN`/`RLB`/`DGT` route lists & digit manipulation), `LD 87` (`NCTL`/`CDP`/`FCAS` ESN access & steering), `LD 90` (`NET`/`SPN`/`NPA`/`NXX` translation), `LD 93` (Multi-Tenant Service), `LD 97` (`SUPL Vxxx` virtual superloops) |
 
 ---
 

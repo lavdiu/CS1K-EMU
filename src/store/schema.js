@@ -412,6 +412,65 @@ export const SCHEMA_VERSION = 1;
  */
 
 /**
+ * @typedef {Object} AcdAgentState
+ * @property {string} tn
+ * @property {string} agentId
+ * @property {string} acdn
+ * @property {'LOGGED_OUT' | 'READY' | 'NOT_READY' | 'BUSY'} status
+ * @property {number} readySince
+ * @property {number} callsHandled
+ */
+
+/**
+ * @typedef {Object} AcdQueuedCall
+ * @property {string} id
+ * @property {string} acdn
+ * @property {string} origTn
+ * @property {string} origDn
+ * @property {number} enqueuedAt
+ */
+
+/**
+ * @typedef {Object} AcdRuntimeState
+ * @property {Record<string, AcdAgentState>} agents
+ * @property {AcdQueuedCall[]} queue
+ * @property {{ offered: number, answered: number, overflowed: number, abandoned: number }} stats
+ */
+
+/**
+ * @typedef {Object} SipTrunkEntry
+ * @property {string} id
+ * @property {string} des
+ * @property {string} host
+ * @property {number} port
+ * @property {'UDP' | 'TCP' | 'TLS'} transport
+ * @property {number} route
+ * @property {boolean} enabled
+ * @property {boolean} registered
+ * @property {string} nrsDomain
+ */
+
+/**
+ * @typedef {Object} SipTraceEntry
+ * @property {number} id
+ * @property {string} trunkId
+ * @property {string} callId
+ * @property {'OUT' | 'IN'} dir
+ * @property {string} method
+ * @property {string} fromUri
+ * @property {string} toUri
+ * @property {string} timeStr
+ * @property {string[]} lines
+ */
+
+/**
+ * @typedef {Object} SipTraceState
+ * @property {boolean} enabled
+ * @property {number} seq
+ * @property {SipTraceEntry[]} log
+ */
+
+/**
  * @typedef {Object} ActiveCallEntry
  * @property {string} id
  * @property {string} origTn
@@ -426,6 +485,9 @@ export const SCHEMA_VERSION = 1;
  * @property {string} [dchRef]
  * @property {number} [dchId]
  * @property {string} [transferredFrom]
+ * @property {string} [acdQueue]
+ * @property {string} [sipTrunk]
+ * @property {string} [sipCallId]
  * @property {Array<{ tn: string, key: number, mode: 'RING' | 'SILENT' }>} [ringingTns]
  */
 
@@ -472,6 +534,9 @@ export const SCHEMA_VERSION = 1;
  * @property {CpuHaState} [cpu]
  * @property {DstState} [dst]
  * @property {PhoneSimState} [phoneSim]
+ * @property {AcdRuntimeState} [acdRuntime]
+ * @property {Record<string, SipTrunkEntry>} [sipTrunks]
+ * @property {SipTraceState} [sipTrace]
  * @property {ActiveCallEntry[]} [activeCalls]
  * @property {SystemEvent[]} events
  */
@@ -611,6 +676,31 @@ export function migrateState(raw) {
   }
   if (!cloned.phoneSim) {
     cloned.phoneSim = { cfwActive: {}, mwiCount: {}, parkedCalls: [] };
+  }
+  if (!cloned.acdRuntime) {
+    cloned.acdRuntime = {
+      agents: {},
+      queue: [],
+      stats: { offered: 0, answered: 0, overflowed: 0, abandoned: 0 },
+    };
+  }
+  if (!cloned.sipTrunks) {
+    cloned.sipTrunks = {
+      SIP01: {
+        id: 'SIP01',
+        des: 'ITSP_PRIMARY',
+        host: '203.0.113.10',
+        port: 5060,
+        transport: 'UDP',
+        route: 10,
+        enabled: true,
+        registered: true,
+        nrsDomain: 'pbx.acme.local',
+      },
+    };
+  }
+  if (!cloned.sipTrace) {
+    cloned.sipTrace = { enabled: false, seq: 0, log: [] };
   }
   for (const cust of Object.values(cloned.customers)) {
     if (!cust.gates.CDR || Object.keys(cust.gates.CDR).length === 0) {

@@ -114,6 +114,19 @@ export function Inspect({
   const [traceFromTn, setTraceFromTn] = useState(terminalEntries[0]?.[0] || '');
   const [traceDialed, setTraceDialed] = useState('98005551234');
 
+  // ACD Queue & Agent Simulator state
+  const acdQueueList = Object.values(pbxState.acdQueues || {});
+  const [acdSelectedQueue, setAcdSelectedQueue] = useState(acdQueueList[0]?.acdn || '5000');
+  const [acdAgentTn, setAcdAgentTn] = useState(terminalEntries[1]?.[0] || terminalEntries[0]?.[0] || '');
+  const [acdCallerTn, setAcdCallerTn] = useState(terminalEntries[0]?.[0] || '');
+
+  // SIP Trunking & Signaling Trace state
+  const sipTrunkList = Object.values(pbxState.sipTrunks || {});
+  const [sipTrunkId, setSipTrunkId] = useState(sipTrunkList[0]?.id || 'SIP01');
+  const [sipFromTn, setSipFromTn] = useState(terminalEntries[0]?.[0] || '');
+  const [sipDialed, setSipDialed] = useState('18005550199');
+  const [sipFailCode, setSipFailCode] = useState(0);
+
   const dnIndex = getDnIndex(pbxState);
   const cpndNames = pbxState.customers?.[0]?.cpnd?.names || {};
   const diffLines = summarizeDbDiff(pbxState, unsavedChanges);
@@ -733,6 +746,239 @@ export function Inspect({
               </div>
             )}
           </div>
+        )}
+      </div>
+
+      {/* 9. ACD Queue & Agent Simulator (LD 23) */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">ACD Queue &amp; Agent Simulator (LD 23)</span>
+          <span className="pill">
+            {(pbxState.acdRuntime?.queue || []).length} waiting
+          </span>
+        </div>
+        <div className="muted-text" style={{ marginBottom: 8 }}>
+          Log stations in as ACD agents (longest-idle routing), toggle <strong>Ready / Make Busy</strong>, or dial an ACD-DN to test queuing and <span className="code-inline">NCFW</span> overflow.
+        </div>
+
+        <div className="control-row" style={{ gap: 6, marginBottom: 6 }}>
+          <select
+            className="select flex-1"
+            value={acdSelectedQueue}
+            onChange={(e) => setAcdSelectedQueue(e.currentTarget.value)}
+          >
+            {acdQueueList.map((q) => (
+              <option key={q.acdn} value={q.acdn}>
+                ACD {q.acdn} (CUST {q.cust} · MAXP {q.maxp} · NCFW {q.ncfw || 'none'})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => phoneActions?.dial(acdCallerTn, acdSelectedQueue)}
+            disabled={!acdSelectedQueue || !acdCallerTn}
+          >
+            Call Queue
+          </button>
+        </div>
+
+        <div className="control-row" style={{ gap: 6, marginBottom: 8 }}>
+          <select
+            className="select flex-1"
+            value={acdAgentTn}
+            onChange={(e) => setAcdAgentTn(e.currentTarget.value)}
+          >
+            {terminalEntries.map(([tn, term]) => (
+              <option key={`acd-${tn}`} value={tn}>
+                Agent Set: {tn} · {term.des}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => phoneActions?.acdLogin(acdAgentTn, acdSelectedQueue)}
+            disabled={!acdAgentTn || !acdSelectedQueue}
+          >
+            Login Ready
+          </button>
+        </div>
+
+        {pbxState.acdRuntime?.stats && (
+          <div className="muted-text" style={{ marginBottom: 6 }}>
+            Stats: <strong>{pbxState.acdRuntime.stats.offered}</strong> offered ·{' '}
+            <strong>{pbxState.acdRuntime.stats.answered}</strong> routed ·{' '}
+            <strong>{pbxState.acdRuntime.stats.overflowed}</strong> overflowed ·{' '}
+            <strong>{pbxState.acdRuntime.stats.abandoned}</strong> abandoned
+          </div>
+        )}
+
+        {Object.values(pbxState.acdRuntime?.agents || {}).filter((a) => a.status !== 'LOGGED_OUT').length > 0 && (
+          <div className="control-group" style={{ marginTop: 4 }}>
+            <div className="control-label">Logged-In Agents</div>
+            {Object.values(pbxState.acdRuntime?.agents || {})
+              .filter((a) => a.status !== 'LOGGED_OUT')
+              .map((ag) => (
+                <div key={ag.tn} className="active-call-row">
+                  <span>
+                    <strong>{ag.agentId}</strong> ({pbxState.terminals[ag.tn]?.des || ag.tn}) · Q {ag.acdn} ·{' '}
+                    <span className={`pill ${ag.status === 'READY' ? 'ok' : 'warn'}`}>{ag.status}</span> · {ag.callsHandled} handled
+                  </span>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {ag.status === 'READY' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        onClick={() => phoneActions?.acdSetStatus(ag.tn, 'NOT_READY')}
+                      >
+                        Make Busy
+                      </button>
+                    )}
+                    {ag.status === 'NOT_READY' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        onClick={() => phoneActions?.acdSetStatus(ag.tn, 'READY')}
+                      >
+                        Ready
+                      </button>
+                    )}
+                    {ag.status !== 'BUSY' && (
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        onClick={() => phoneActions?.acdLogout(ag.tn)}
+                      >
+                        Logout
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+
+        {(pbxState.acdRuntime?.queue || []).length > 0 && (
+          <div className="control-group" style={{ marginTop: 6 }}>
+            <div className="control-label">Queued Callers</div>
+            {(pbxState.acdRuntime?.queue || []).map((q, idx) => (
+              <div key={q.id} className="active-call-row">
+                <span>
+                  #{idx + 1} Caller <strong>{q.origDn}</strong> ({q.origTn}) waiting in ACD <strong>{q.acdn}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  onClick={() => phoneActions?.acdOverflow(q.id)}
+                >
+                  Overflow → NCFW
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 10. SIP Trunking & Live Signaling Trace (LD 117) */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">SIP Trunking &amp; Signaling Trace (LD 117)</span>
+          <span className={`pill ${pbxState.sipTrace?.enabled ? 'ok' : ''}`}>
+            SIPT {pbxState.sipTrace?.enabled ? 'ON' : 'OFF'}
+          </span>
+        </div>
+        <div className="muted-text" style={{ marginBottom: 8 }}>
+          Manage SIP trunks in <span className="code-inline">LD 117</span> (<span className="code-inline">PRT SIP</span>, <span className="code-inline">NEW SIP</span>, <span className="code-inline">ENL SIPT</span>, <span className="code-inline">PLOG SIP</span>) and watch live <span className="code-inline">INVITE / 180 / 200 OK / ACK / BYE</span> frames.
+        </div>
+
+        <div className="control-row" style={{ gap: 6, marginBottom: 6 }}>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => phoneActions?.toggleSipTrace()}
+          >
+            {pbxState.sipTrace?.enabled ? 'Disable SIPT Trace' : 'Enable SIPT Trace'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => onSendToTerminal?.('ld 117\nstat sip\n****\n')}
+          >
+            Run LD 117 STAT SIP
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => phoneActions?.clearSipLog()}
+          >
+            Clear Log
+          </button>
+        </div>
+
+        <div className="control-row" style={{ gap: 6, marginBottom: 6 }}>
+          <select
+            className="select flex-1"
+            value={sipTrunkId}
+            onChange={(e) => setSipTrunkId(e.currentTarget.value)}
+          >
+            {sipTrunkList.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.id} · {s.host}:{s.port} ({s.transport}, ROUT {s.route}, {s.enabled ? 'ENBL' : 'DSBL'})
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            value={String(sipFailCode)}
+            onChange={(e) => setSipFailCode(Number(e.currentTarget.value))}
+          >
+            <option value="0">200 OK</option>
+            <option value="404">404 Not Found</option>
+            <option value="486">486 Busy Here</option>
+            <option value="503">503 Unavailable</option>
+          </select>
+        </div>
+
+        <div className="control-row" style={{ gap: 6, marginBottom: 8 }}>
+          <select
+            className="select flex-1"
+            value={sipFromTn}
+            onChange={(e) => setSipFromTn(e.currentTarget.value)}
+          >
+            {terminalEntries.map(([tn, term]) => (
+              <option key={`sip-${tn}`} value={tn}>
+                From: {tn} · {term.des}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            className="input-search"
+            style={{ width: 120, marginBottom: 0 }}
+            value={sipDialed}
+            onInput={(e) => setSipDialed(e.currentTarget.value)}
+            placeholder="18005550199"
+          />
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => phoneActions?.placeSipCall(sipFromTn, sipDialed, sipTrunkId, sipFailCode)}
+            disabled={!sipFromTn || !sipTrunkId}
+          >
+            SIP Call
+          </button>
+        </div>
+
+        {(pbxState.sipTrace?.log || []).length > 0 ? (
+          <pre className="code-block" style={{ maxHeight: 160, overflowY: 'auto', fontSize: 11 }}>
+            {(pbxState.sipTrace?.log || [])
+              .slice(-14)
+              .map((entry) => entry.lines.join('\n'))
+              .join('\n')}
+          </pre>
+        ) : (
+          <div className="muted-text">No SIP trace frames yet. Place a SIP test call above to inspect signaling.</div>
         )}
       </div>
     </>
