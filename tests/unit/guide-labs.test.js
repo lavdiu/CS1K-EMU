@@ -12,6 +12,7 @@ import { HELPDESK_TICKETS } from '../../src/teach/labs/tickets.js';
 import { OVERLAY_DOCS, resolvePromptDoc } from '../../src/teach/explain/overlays.js';
 import {
   HARDWARE_MATRIX,
+  LESSON_LINKS,
   SET_KEY_MATRIX,
   TUTORIAL_LESSONS,
   WALKTHROUGH_SCRIPTS,
@@ -41,17 +42,25 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
     expect(resolvePromptDoc('ld57.code', 57, 'CODE')).not.toBeNull();
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
-    expect(TUTORIAL_LESSONS.length).toBe(22);
+    expect(TUTORIAL_LESSONS.length).toBe(27);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
-    expect(QUIZ_QUESTIONS.length).toBe(36);
+    expect(QUIZ_QUESTIONS.length).toBe(48);
     for (const q of QUIZ_QUESTIONS) {
       expect(q.options[q.answerIndex]).toBeDefined();
+    }
+    for (const links of Object.values(LESSON_LINKS)) {
+      if (links.walkthrough) {
+        expect(WALKTHROUGH_SCRIPTS.some((w) => w.id === links.walkthrough)).toBe(true);
+      }
+      for (const labId of links.labs || []) {
+        expect(LABS.some((l) => l.id === labId)).toBe(true);
+      }
     }
   });
 
   it('replays every walkthrough script cleanly through session without throwing', () => {
-    expect(WALKTHROUGH_SCRIPTS.length).toBe(12);
+    expect(WALKTHROUGH_SCRIPTS.length).toBe(16);
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';
@@ -95,9 +104,9 @@ describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', ()
   });
 });
 
-describe('Expanded 28 Guided Labs & 6 Break-Fix Tickets', () => {
+describe('Expanded 36 Guided Labs & 8 Break-Fix Tickets', () => {
   it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(28);
+    expect(LABS.length).toBe(36);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {
@@ -164,6 +173,33 @@ describe('Expanded 28 Guided Labs & 6 Break-Fix Tickets', () => {
     expect(LABS.find((l) => l.id === 'p2-rename-cpnd-des')?.check(store.getState(), persist).ok).toBe(true);
     expect(LABS.find((l) => l.id === 'p2-analog-add')?.check(store.getState(), persist).ok).toBe(true);
     expect(LABS.find((l) => l.id === 'p5-acd-ffc')?.check(store.getState(), persist).ok).toBe(true);
+
+    // Day-1 recon, CHGTYP upgrade, core health, security/clock, trunk build, ESN RLB/DGT, customer gate & audits
+    session.input('ld 43\rdat\r****\rld 21\rprt\rrdb\r0\r0\r****\r');
+    expect(LABS.find((l) => l.id === 'p1-day1-recon')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 11\rchgtyp\r1120\r96 0 0 1\r1140\ryes\r****\r');
+    session.input('ld 2\rttad\r****\rld 30\rloop 4\r****\rld 48\rstat elan\r****\rld 135\rstat health\r****\rld 137\rstat\r****\r');
+    expect(LABS.find((l) => l.id === 'p3-health-loop-clock')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 17\rchg\rpwd\r5\r\r\r****\r');
+    session.input('ld 16\rnew\rrdb\r0\r2\rTIE_BAK\rTIE\rYES\rNO\rNO\rIAO\rLIN\rYES\r7002\r1\r1\r****\r');
+    session.input('ld 14\rnew\rtie\r4 0 4 4\rTIE_01\r0\r0\r2 1\r1\runr dtn\r****\r');
+    session.input('ld 21\rltm\r0\r2\r****\r');
+    expect(LABS.find((l) => l.id === 'p4-create-route-trunk')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 86\rnew\r0\rdgt\r2\r1\r1800\r\rnew\r0\rrlb\r3\r0\r2\r2\r2\r7\r****\r');
+    expect(LABS.find((l) => l.id === 'p4-esn-rlb-route')?.check(store.getState(), persist).ok).toBe(true);
+
+    session.input('ld 15\rchg\rftr\r0\r\r\r\rYES\r****\r');
+    expect(LABS.find((l) => l.id === 'p5-customer-gate')?.check(store.getState(), persist).ok).toBe(true);
+
+    session.input('ld 81\rcnt\r0\rHFA\r****\rld 83\rlst\r0\rALL\r****\r');
+    expect(LABS.find((l) => l.id === 'p5-audit-directory')?.check(store.getState(), persist, study).ok).toBe(true);
+
+    session.input('ld 43\redd\r****\r');
+    expect(LABS.find((l) => l.id === 'p2-upgrade-ip-set')?.check(store.getState(), persist).ok).toBe(true);
+    expect(LABS.find((l) => l.id === 'p3-tty-lockout-tune')?.check(store.getState(), persist, study).ok).toBe(true);
   });
 
   it('validates Option 11C labs and Break-Fix Helpdesk Tickets', () => {
@@ -187,11 +223,16 @@ describe('Expanded 28 Guided Labs & 6 Break-Fix Tickets', () => {
     expect(LABS.find((l) => l.id === '11c-add-set')?.check(store.getState(), persist).ok).toBe(true);
 
     // Break-Fix Tickets: setup creates failing state, which fails check()
-    expect(HELPDESK_TICKETS.length).toBe(6);
+    expect(HELPDESK_TICKETS.length).toBe(8);
     for (const tkt of HELPDESK_TICKETS) {
       const broken = createSeedState();
       tkt.setup(broken);
       expect(tkt.check(broken, { hasUnsavedChanges: () => true }).ok, tkt.id).toBe(false);
     }
+    const opt11cBroken = createSeedState('OPT11C');
+    const tkt107 = HELPDESK_TICKETS.find((t) => t.id === 'tkt-107');
+    expect(tkt107).toBeDefined();
+    tkt107?.setup(opt11cBroken);
+    expect(tkt107?.check(opt11cBroken, { hasUnsavedChanges: () => true }).ok).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 // @ts-check
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { LABS } from '../teach/labs/labs.js';
 import { HELPDESK_TICKETS } from '../teach/labs/tickets.js';
 
@@ -9,13 +9,33 @@ import { HELPDESK_TICKETS } from '../teach/labs/tickets.js';
  *   pbxState: import('../store/schema.js').PbxState,
  *   unsavedChanges?: boolean,
  *   studyState?: import('../teach/study-log.js').StudyState,
+ *   requestedLabId?: string | null,
+ *   onClearRequestedLab?: () => void,
  *   onStartTicket?: (ticket: import('../teach/labs/tickets.js').HelpdeskTicket) => void,
  * }} props
  */
-export function Labs({ pbxState, unsavedChanges = false, studyState, onStartTicket }) {
+export function Labs({
+  pbxState,
+  unsavedChanges = false,
+  studyState,
+  requestedLabId = null,
+  onClearRequestedLab,
+  onStartTicket,
+}) {
   const [mode, setMode] = useState(/** @type {'labs' | 'tickets'} */ ('labs'));
   const [selectedId, setSelectedId] = useState(LABS[0].id);
   const [phaseFilter, setPhaseFilter] = useState(/** @type {'all' | 1 | 2 | 3 | 4 | 5 | '11c'} */ ('all'));
+
+  useEffect(() => {
+    if (!requestedLabId) return;
+    const found = LABS.find((l) => l.id === requestedLabId);
+    if (found) {
+      setMode('labs');
+      setPhaseFilter('all');
+      setSelectedId(found.id);
+    }
+    onClearRequestedLab?.();
+  }, [requestedLabId, onClearRequestedLab]);
 
   const [selectedTicketId, setSelectedTicketId] = useState(HELPDESK_TICKETS[0].id);
   const [startedTickets, setStartedTickets] = useState(/** @type {Record<string, boolean>} */ ({}));

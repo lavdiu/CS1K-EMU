@@ -6,7 +6,7 @@
  *
  * @typedef {Object} QuizQuestion
  * @property {string} id
- * @property {'overlays' | 'errors' | 'cls-keys'} category
+ * @property {'overlays' | 'errors' | 'cls-keys' | 'scenarios'} category
  * @property {string} question
  * @property {string[]} options
  * @property {number} answerIndex
@@ -402,5 +402,163 @@ export const QUIZ_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation: 'All appearances of a DN must agree on Single-Call (SCR/SCN) vs. Multi-Call (MCR/MCN); mixing them throws SCH0187.',
+  },
+
+  // ── Troubleshooting & Workflow Scenarios ──
+  {
+    id: 'scn-1',
+    category: 'scenarios',
+    question: 'You just logged into a switch you have never touched before. Which read-only sequence gives release, backup age, and disabled ports safely?',
+    options: [
+      'LD 43 EDD -> LD 32 DISC -> LD 11 OUT',
+      'LD 22 ISSP/SLT -> LD 43 DAT -> LD 32 STAT/LDIS -> LD 21 PRT RDB',
+      'LD 17 CHG CEQU -> LD 97 SUPL -> LD 14 NEW',
+      'LD 60 DISL 12 -> LD 96 STAT DCH',
+    ],
+    answerIndex: 1,
+    explanation: 'Always check platform/licences (LD 22), dump history (LD 43 DAT), pre-existing disabled units (LD 32 STAT/LDIS), and routes (LD 21) before editing anything.',
+  },
+  {
+    id: 'scn-2',
+    category: 'scenarios',
+    question: 'A user dials 9-1-800-555-1234 and gets fast busy. Which overlays trace the dial-9 routing decision from digits to trunk?',
+    options: [
+      'LD 11 -> LD 95 -> LD 32',
+      'LD 90 (AC1 -> RLI) -> LD 86 (RLB -> ROUT/FRL/DMI) -> LD 87 (NCTL NCOS -> FRL) -> LD 21 (LTM)',
+      'LD 135 -> LD 137 -> LD 48',
+      'LD 18 -> LD 23 -> LD 57',
+    ],
+    answerIndex: 1,
+    explanation: 'AC1 digits map to RLI in LD 90, RLI maps to ROUT/FRL/DMI in LD 86, station NCOS maps to caller FRL in LD 87, and LD 21 LTM lists route trunk members.',
+  },
+  {
+    id: 'scn-3',
+    category: 'scenarios',
+    question: 'A technician builds a new phone in LD 11, tests it, and then clicks Reload System (without running LD 43 EDD). What happens?',
+    options: [
+      'LD 11 auto-writes to disk after every transaction',
+      'The new phone disappears because Reload System restores from the last EDD backup',
+      'The terminal locks with OVL400',
+      'Only the CPND name is lost',
+    ],
+    answerIndex: 1,
+    explanation: 'All LD 10/11/14/15/16/17/86/87/90/95 edits live in working RAM only until LD 43 -> EDD writes them to disk.',
+  },
+  {
+    id: 'scn-4',
+    category: 'scenarios',
+    question: 'You need to bounce PRI Loop 12 cleanly for carrier maintenance. What is the correct shutdown and bring-up order?',
+    options: [
+      'LD 60 DISL 12 -> LD 96 DIS DCH 5 -> LD 96 ENL DCH 5 -> LD 60 ENLL 12',
+      'LD 96 DIS DCH 5 -> LD 60 DISL 12 -> LD 60 ENLL 12 -> LD 96 ENL DCH 5 & EST DCH 5',
+      'LD 32 DISL 12 -> LD 32 ENLL 12',
+      'LD 17 ADAN OUT DCH 5 -> LD 16 OUT RDB 0',
+    ],
+    answerIndex: 1,
+    explanation: 'Disable the D-channel first in LD 96 (otherwise DISL 12 throws PRI010), bounce Loop 12 in LD 60, then re-enable/establish the D-channel in LD 96.',
+  },
+  {
+    id: 'scn-5',
+    category: 'scenarios',
+    question: 'A user asks to upgrade their physical desk phone from an M2616 to an M3904 on the same port. Why must you NOT use REQ: CHGTYP?',
+    options: [
+      'CHGTYP only converts IP set models (1120/1140/2004P2); physical TDM sets return SCH0345 and require OUT then NEW',
+      'CHGTYP requires LD 10 instead of LD 11',
+      'M3904 uses virtual loop 096',
+      'CHGTYP erases the entire NT8D02 card',
+    ],
+    answerIndex: 0,
+    explanation: 'LD 11 CHGTYP works only between IP phone types. For physical 2616/3904 swaps, print TNB first, run OUT, and recreate with NEW.',
+  },
+  {
+    id: 'scn-6',
+    category: 'scenarios',
+    question: 'Users with TGAR 1 cannot dial ACOD 7002 directly even though Route 2 trunks are IDLE. What setting is blocking them?',
+    options: [
+      'ESN AC1 is missing',
+      'Route 2 TARG list in LD 16 includes 1, blocking direct ACOD access for callers with TGAR 1',
+      'Their NCOS is too high',
+      'LD 95 CPND has RESN YES',
+    ],
+    answerIndex: 1,
+    explanation: 'On direct ACOD trunk seizures, if the caller’s TGAR appears in the route’s TARG list (LD 16), the call is blocked.',
+  },
+  {
+    id: 'scn-7',
+    category: 'scenarios',
+    question: 'You added a new ADAN TTY in LD 17, then typed LD 22 right after without exiting the ADAN loop cleanly. Why did your ADAN edit stay uncommitted?',
+    options: [
+      'ADAN runs a repeating loop and saves changes only when you exit the ADAN loop (blank Enter / ****) before leaving LD 17',
+      'LD 17 requires LD 32 ENLC first',
+      'ADAN edits must be done inside LD 2',
+      'You forgot CHGTYP',
+    ],
+    answerIndex: 0,
+    explanation: 'Remember the LD 17 ADAN rule: finish the ADAN loop cleanly so the overlay commits the block, then run LD 43 EDD to save it.',
+  },
+  {
+    id: 'scn-8',
+    category: 'scenarios',
+    question: 'CTI applications report link loss and IP phones lose signaling. Which three diagnostic overlays check ELAN, Core I/O, and CP PM health?',
+    options: [
+      'LD 10, LD 11, LD 95',
+      'LD 48 (STAT ELAN), LD 137 (STAT / STAT ELNK / STAT HOST), and LD 135 (STAT CPU / STAT HEALTH)',
+      'LD 18, LD 23, LD 57',
+      'LD 20, LD 81, LD 83',
+    ],
+    answerIndex: 1,
+    explanation: 'LD 48 checks the ELAN LYR7 link, LD 137 checks Core I/O + ELNK/Host links, and LD 135 reports CPU/fan/temperature/memory health.',
+  },
+  {
+    id: 'scn-9',
+    category: 'scenarios',
+    question: 'On an Option 11C system, a technician runs STAT 004 0 02 02 in LD 32 and gets SCH0100. What is wrong?',
+    options: [
+      'Card 2 is analog-only',
+      'Option 11C physical cards use two-part c u / c addressing (e.g. STAT 2 or ENLU 2 2), not 4-part l s c u',
+      'Option 11C does not support LD 32',
+      'Unit 2 is reserved for DCH',
+    ],
+    answerIndex: 1,
+    explanation: 'Compact Option 11C cabinets address physical line/trunk slots as Card + Unit (e.g. 2 2), reserving 4-part TNs for virtual loop 096 IP sets.',
+  },
+  {
+    id: 'scn-10',
+    category: 'scenarios',
+    question: 'You need to know how many stations currently have MWA or HFA enabled, and get a printed list of every DN grouped by set type. Which overlays?',
+    options: [
+      'LD 32 IDC and LD 30 LOOP',
+      'LD 81 (CNT/LST by FEAT) and LD 83 (LST/PRT by TYPE: SL1/500/IP/ALL)',
+      'LD 22 ISSP and LD 43 DAT',
+      'LD 60 LCNT and LD 96 STAT DCH',
+    ],
+    answerIndex: 1,
+    explanation: 'LD 81 counts or lists stations matching a CLS/feature/type, while LD 83 prints a customer directory listing filtered by ALL, SL1, 500, or IP.',
+  },
+  {
+    id: 'scn-11',
+    category: 'scenarios',
+    question: 'Alarms and LD 43 DAT timestamps appear off by hours during an outage investigation. Which overlay checks and updates switch date/time?',
+    options: [
+      'LD 15 TIM_DATA',
+      'LD 2 (TTAD to print, STAD dd mm yyyy hh mm ss to set)',
+      'LD 22 TID',
+      'LD 135 STAT MEM',
+    ],
+    answerIndex: 1,
+    explanation: 'LD 2 (TFC000) prints switch time/date with TTAD and sets it with STAD dd mm yyyy hh mm ss (while LD 15 TIM_DATA controls telephony call timers).',
+  },
+  {
+    id: 'scn-12',
+    category: 'scenarios',
+    question: 'After equipping a brand-new NT8D14 analog trunk card on Loop 4 Shelf 0 Slot 5 in LD 17 (CEQU), what is required before trunks can seize it?',
+    options: [
+      'Ensure a Route exists in LD 16, add trunk circuits in LD 14, verify card status in LD 32, and save with LD 43 EDD',
+      'Run LD 97 SUPL V005',
+      'Run LD 95 TYPE NAME on each trunk',
+      'Only run LD 30 SHLF',
+    ],
+    answerIndex: 0,
+    explanation: 'Equipping the card in LD 17 creates the hardware slot; you then verify it in LD 32, ensure a route exists in LD 16, add trunk circuits in LD 14, and dump with LD 43 EDD.',
   },
 ];

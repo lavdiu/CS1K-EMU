@@ -41,6 +41,7 @@ export function Panel({
   onExportStudyLog,
 }) {
   const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ ('explain'));
+  const [requestedLabId, setRequestedLabId] = useState(/** @type {string | null} */ (null));
   const isDirty = Boolean(unsavedChanges ?? hasUnsaved);
 
   return (
@@ -89,7 +90,13 @@ export function Panel({
         )}
 
         {tab === 'guide' && (
-          <Guide onSendToTerminal={onSendToTerminal} />
+          <Guide
+            onSendToTerminal={onSendToTerminal}
+            onOpenLab={(labId) => {
+              setRequestedLabId(labId);
+              setTab('labs');
+            }}
+          />
         )}
 
         {tab === 'inspect' && (
@@ -108,6 +115,8 @@ export function Panel({
             pbxState={pbxState}
             unsavedChanges={isDirty}
             studyState={studyState}
+            requestedLabId={requestedLabId}
+            onClearRequestedLab={() => setRequestedLabId(null)}
             onStartTicket={onStartTicket}
           />
         )}

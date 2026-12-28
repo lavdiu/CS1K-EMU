@@ -646,4 +646,186 @@ export const LABS = [
       return { ok: true, detail: 'Station 004 0 02 03 (DN 4213) cloned from 004 0 02 00.' };
     },
   },
+  {
+    id: 'p1-day1-recon',
+    phase: 1,
+    title: '0d. Day-1 Read-Only Recon Sweep (LD 22 / 43 / 32 / 21)',
+    goal: 'Perform a safe read-only first-15-minutes audit across LD 22, LD 43 DAT, LD 32 STAT, and LD 21 PRT RDB/LTM.',
+    steps: [
+      'Load LD 22 -> run ISSP (or SLT) -> ****.',
+      'Load LD 43 -> run DAT -> ****.',
+      'Load LD 32 -> run STAT (or LDIS 4 0) -> ****.',
+      'Load LD 21 -> REQ: PRT -> TYPE: RDB -> CUST 0 -> ROUT 0 (or REQ: LTM) -> ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Sweep LD 22 ISSP, LD 43 DAT, LD 32 STAT, and LD 21 PRT/LTM.' };
+      if (!study.overlaysVisited.includes(22)) return { ok: false, detail: 'Inspect release/licences in LD 22 (ISSP / SLT).' };
+      if (!study.commands.some((c) => c === '43:DAT')) return { ok: false, detail: 'Check backup history with LD 43 -> DAT.' };
+      if (!study.overlaysVisited.includes(32)) return { ok: false, detail: 'Audit loop/card state in LD 32 (STAT / LDIS).' };
+      if (!study.overlaysVisited.includes(21)) return { ok: false, detail: 'Inspect routes/trunks in LD 21 (PRT RDB / LTM).' };
+      return { ok: true, detail: 'Read-only Day-1 recon completed across LD 22, LD 43, LD 32, and LD 21.' };
+    },
+  },
+  {
+    id: 'p2-upgrade-ip-set',
+    phase: 2,
+    title: '26. Upgrade an IP Phone Model In-Place (LD 11 CHGTYP)',
+    goal: 'Convert Grace (096 0 00 01, DN 4301) from 1120 to 1140 in place using LD 11 CHGTYP and save via EDD.',
+    steps: [
+      'Load LD 11 -> REQ: CHGTYP -> TYPE: 1120 -> TN 96 0 0 1.',
+      'At NEWTYP enter 1140, confirm yes at proceed, then exit with ****.',
+      'Run LD 43 -> EDD to persist the upgrade.',
+    ],
+    check(state, persist) {
+      const grace = state.terminals['096 0 00 01'];
+      if (!grace) return { ok: false, detail: 'Terminal 096 0 00 01 is missing.' };
+      if (grace.type !== '1140') {
+        return { ok: false, detail: `096 0 00 01 is currently ${grace.type}; upgrade to 1140 with LD 11 CHGTYP.` };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'Grace upgraded to 1140; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: 'Grace (096 0 00 01) upgraded to 1140 and saved via EDD.' };
+    },
+  },
+  {
+    id: 'p3-health-loop-clock',
+    phase: 3,
+    title: '27. Core Health, ELAN, Loop Test & Clock Audit (LD 2/30/48/135/137)',
+    goal: 'Sweep switch clock (LD 2), network loop continuity (LD 30), ELAN (LD 48), CPU health (LD 135), and Core I/O (LD 137).',
+    steps: [
+      'Load LD 2 -> run TTAD -> ****.',
+      'Load LD 30 -> run LOOP 4 (or LOOP ALL) -> ****.',
+      'Load LD 48 -> run STAT ELAN -> ****.',
+      'Load LD 135 -> run STAT HEALTH (or STAT CPU / STAT MEM) -> ****.',
+      'Load LD 137 -> run STAT (or STAT ELNK / STAT HOST) -> ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Sweep LD 2, LD 30, LD 48, LD 135, and LD 137.' };
+      const cmds = study.commands;
+      if (!cmds.some((c) => c === '2:TTAD' || c.startsWith('2:STAD '))) {
+        return { ok: false, detail: 'Check switch clock in LD 2 (TTAD).' };
+      }
+      if (!cmds.some((c) => c.startsWith('30:LOOP '))) {
+        return { ok: false, detail: 'Run a loop continuity test in LD 30 (LOOP 4 or LOOP ALL).' };
+      }
+      if (!cmds.some((c) => c === '48:STAT ELAN')) {
+        return { ok: false, detail: 'Verify ELAN status in LD 48 (STAT ELAN).' };
+      }
+      if (!cmds.some((c) => c.startsWith('135:STAT '))) {
+        return { ok: false, detail: 'Inspect Core CP PM status in LD 135 (STAT HEALTH / CPU / MEM).' };
+      }
+      if (!cmds.some((c) => c.startsWith('137:STAT'))) {
+        return { ok: false, detail: 'Inspect Core I/O and ELNK in LD 137 (STAT / STAT ELNK).' };
+      }
+      return { ok: true, detail: 'Full health sweep completed across LD 2, LD 30, LD 48, LD 135, and LD 137.' };
+    },
+  },
+  {
+    id: 'p3-tty-lockout-tune',
+    phase: 3,
+    title: '28. Tune TTY Security Thresholds & Verify Time (LD 17 PWD & LD 2)',
+    goal: 'Raise TTY failed-login lockout threshold (FLTH) to 5 in LD 17 (PWD), check clock time in LD 2, and save via EDD.',
+    steps: [
+      'Load LD 17 -> REQ: CHG -> TYPE: PWD -> enter 5 at FLTH -> Enter through LOCK/LOUT -> ****.',
+      'Load LD 2 -> run TTAD -> ****.',
+      'Run LD 43 -> EDD.',
+    ],
+    check(state, persist, study) {
+      if ((state.ttyPort?.flth ?? 0) < 5) {
+        return { ok: false, detail: `TTY FLTH is ${state.ttyPort?.flth ?? 3}; raise to 5 in LD 17 -> CHG -> PWD.` };
+      }
+      if (study && !study.overlaysVisited.includes(2)) {
+        return { ok: false, detail: 'FLTH updated; also verify switch time in LD 2 (TTAD).' };
+      }
+      if (!isSaved(state, persist)) {
+        return { ok: false, detail: 'FLTH updated; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: `TTY FLTH set to ${state.ttyPort.flth}, LD 2 clock verified, and EDD saved.` };
+    },
+  },
+  {
+    id: 'p4-create-route-trunk',
+    phase: 4,
+    title: '29. Build Route 2, Add Trunk Member & Audit (LD 16, LD 14 & LD 21)',
+    goal: 'Create TIE Route 2 in LD 16, bind free XTRK unit 004 0 04 04 in LD 14, and verify trunk membership with LD 21 LTM.',
+    steps: [
+      'Load LD 16 -> NEW -> RDB -> CUST 0 -> ROUT 2 -> DES TIE_BAK -> TKTP TIE -> ESN YES -> DTRK NO -> ISDN NO -> ICOG IAO -> SRCH LIN -> TRMB YES -> ACOD 7002 -> TARG 1 -> CLEN 1 -> ****.',
+      'Load LD 14 -> NEW -> TYPE: TIE -> TN 4 0 4 4 -> DES TIE_01 -> CUST 0 -> NCOS 0 -> RTMB 2 1 -> TGAR 1 -> CLS UNR DTN -> ****.',
+      'Load LD 21 -> REQ: LTM -> CUST 0 -> ROUT 2 -> ****.',
+    ],
+    check(state, _persist, study) {
+      const r2 = state.routes?.[2];
+      if (!r2) {
+        return { ok: false, detail: 'Route 2 is not defined yet (LD 16 -> NEW -> RDB -> CUST 0 -> ROUT 2).' };
+      }
+      const trk = state.trunks?.['004 0 04 04'];
+      if (!trk || trk.rtmb?.[0] !== 2) {
+        return { ok: false, detail: 'Add trunk TN 004 0 04 04 assigned to RTMB 2 1 in LD 14.' };
+      }
+      if (study && !study.overlaysVisited.includes(21)) {
+        return { ok: false, detail: 'Route 2 & trunk built; verify with LD 21 -> LTM -> CUST 0 -> ROUT 2.' };
+      }
+      return { ok: true, detail: `Route 2 (${r2.des || 'RDB'}) and trunk 004 0 04 04 (RTMB 2 1) configured and audited.` };
+    },
+  },
+  {
+    id: 'p4-esn-rlb-route',
+    phase: 4,
+    title: '30. Wire Route Into ESN RLI 3 & Digit Table (LD 86)',
+    goal: 'Create Digit Manipulation Index DMI 2 (DEL 1, INST 1800) and Route List Index RLI 3 (ROUT 2, DMI 2) in LD 86.',
+    steps: [
+      'Load LD 86 -> NEW -> CUST 0 -> FEAT DGT -> DMI 2 -> DEL 1 -> INST 1800 -> Enter at CTYP.',
+      'Stay in LD 86 -> NEW -> CUST 0 -> FEAT RLB -> RLI 3 -> ENTR 0 -> ROUT 2 -> FRL 2 -> DMI 2 -> MFRL 7 -> ****.',
+    ],
+    check(state) {
+      const dmi2 = state.esn?.[0]?.dmi?.[2];
+      if (!dmi2 || dmi2.del !== 1 || dmi2.inst !== '1800') {
+        return { ok: false, detail: 'Define DMI 2 (DEL 1, INST 1800) in LD 86 -> FEAT DGT.' };
+      }
+      const rli3 = state.esn?.[0]?.rli?.[3];
+      const hasEntry = (rli3 || []).some((e) => e.rout === 2 && e.dmi === 2);
+      if (!hasEntry) {
+        return { ok: false, detail: 'Add RLI 3 entry in LD 86 -> FEAT RLB pointing ROUT 2 with DMI 2.' };
+      }
+      return { ok: true, detail: 'ESN DMI 2 (DEL 1 / INST 1800) and RLI 3 -> ROUT 2 configured in LD 86.' };
+    },
+  },
+  {
+    id: 'p5-customer-gate',
+    phase: 5,
+    title: '31. Configure Customer Feature Gate (LD 15 FTR_DATA)',
+    goal: 'Enable Customer 0 Music option (MUS YES) in LD 15 FTR_DATA and confirm via LD 21 PRT FTR.',
+    steps: [
+      'Load LD 15 -> REQ: CHG -> TYPE: FTR_DATA -> CUST 0.',
+      'Press Enter through OPT, DGRP, and SPRE, then enter YES at MUS -> ****.',
+      'Optional: verify in LD 21 -> PRT -> TYPE: FTR -> CUST 0.',
+    ],
+    check(state) {
+      const mus = state.customers?.[0]?.gates?.FTR?.MUS;
+      if (mus !== 'YES') {
+        return { ok: false, detail: `Customer 0 FTR_DATA MUS is "${mus || 'empty'}"; set to YES in LD 15.` };
+      }
+      return { ok: true, detail: 'Customer 0 FTR_DATA MUS enabled (YES) in LD 15.' };
+    },
+  },
+  {
+    id: 'p5-audit-directory',
+    phase: 5,
+    title: '32. Audit Feature Counts & Station Directory (LD 81 & LD 83)',
+    goal: 'Count stations sharing a feature or CLS code in LD 81 and generate a directory listing in LD 83.',
+    steps: [
+      'Load LD 81 -> REQ: CNT -> CUST 0 -> FEAT HFA (or MWA) -> ****.',
+      'Load LD 83 -> REQ: LST -> CUST 0 -> TYPE: ALL (or SL1 / IP) -> ****.',
+    ],
+    check(_state, _persist, study) {
+      if (!study) return { ok: false, detail: 'Run feature count in LD 81 and directory listing in LD 83.' };
+      const cmds = study.commands;
+      const ran81 = study.overlaysVisited.includes(81) && cmds.some((c) => c === '81:CNT' || c === '81:LST');
+      const ran83 = study.overlaysVisited.includes(83) && cmds.some((c) => c === '83:LST' || c === '83:PRT');
+      if (!ran81) return { ok: false, detail: 'Run CNT or LST inside LD 81.' };
+      if (!ran83) return { ok: false, detail: 'LD 81 complete; now run LST or PRT inside LD 83.' };
+      return { ok: true, detail: 'Feature audit (LD 81) and DN directory listing (LD 83) completed.' };
+    },
+  },
 ];

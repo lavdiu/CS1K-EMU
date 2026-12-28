@@ -234,6 +234,90 @@ export const HELPDESK_TICKETS = [
       return { ok: true, detail: 'Analog Card 3, unit 02, and DN 4204 Caller ID (Dave,Miller) restored and saved.' };
     },
   },
+  {
+    id: 'tkt-107',
+    ticketNumber: 'Ticket #107',
+    title: 'Option 11C / Cabinet Card 2 Outage & Spare IP Phone Fault',
+    symptom:
+      'Works best in Option 11C (c u) profile (also compatible with CS 1000E): Digital Card 2 and unit 02 02 (DN 4212) are disabled, and IP set 096 0 00 03 was assigned to invalid Zone 9 and DSBL.',
+    hints: [
+      'In Option 11C mode run LD 32 -> ENLC 2 and ENLU 2 2 (in CS 1000E use ENLC 4 0 2 and ENLU 4 0 2 2). Also enable IP TN 96 0 0 3 (ENLU 96 0 0 3).',
+      'Fix 096 0 00 03 Zone in LD 11 (CHG 1140 -> 96 0 0 3 -> ECHG YES -> ZONE 1), then save with LD 43 -> EDD.',
+    ],
+    setup(draft) {
+      const loopIdx = draft.meta.profile === 'OPT11C' ? 0 : 4;
+      const card2 = draft.hardware.superloops?.[loopIdx]?.shelves?.[0]?.cards?.[2];
+      if (card2) card2.enabled = false;
+      const labKey = draft.meta.profile === 'OPT11C' ? '02 02' : '004 0 02 02';
+      if (draft.terminals[labKey]) draft.terminals[labKey].status = 'DSBL';
+      const spareIp = draft.terminals['096 0 00 03'];
+      if (spareIp) {
+        spareIp.status = 'DSBL';
+        spareIp.zone = 9;
+      }
+    },
+    check(state, persist) {
+      const is11c = state.meta.profile === 'OPT11C';
+      const loopIdx = is11c ? 0 : 4;
+      const card2 = state.hardware.superloops?.[loopIdx]?.shelves?.[0]?.cards?.[2];
+      const labKey = is11c ? '02 02' : '004 0 02 02';
+      const labTerm = state.terminals[labKey];
+      const spareIp = state.terminals['096 0 00 03'];
+      if (!card2?.enabled) {
+        return { ok: false, detail: `Card 2 is still disabled (LD 32 -> ENLC ${is11c ? '2' : '4 0 2'}).` };
+      }
+      if (!labTerm || labTerm.status === 'DSBL') {
+        return { ok: false, detail: `Unit ${labKey} is still DSBL (LD 32 -> ENLU ${is11c ? '2 2' : '4 0 2 2'}).` };
+      }
+      if (!spareIp || !state.zones?.[spareIp.zone ?? -1]) {
+        return { ok: false, detail: '096 0 00 03 still has invalid Zone; set ZONE 1 in LD 11 ECHG.' };
+      }
+      if (spareIp.status === 'DSBL') {
+        return { ok: false, detail: '096 0 00 03 is still DSBL (LD 32 -> ENLU 96 0 0 3).' };
+      }
+      if (persist && persist.hasUnsavedChanges(state)) {
+        return { ok: false, detail: 'Hardware and Zone restored; run LD 43 -> EDD to save.' };
+      }
+      return { ok: true, detail: `Card 2, unit ${labKey}, and IP 096 0 00 03 restored and saved.` };
+    },
+  },
+  {
+    id: 'tkt-108',
+    ticketNumber: 'Ticket #108',
+    title: 'Dial-9 ESN Permission Regression & Broken PRI Route Flag',
+    symptom:
+      'Staff on NCOS 5 (Bob, Carol, Grace) cannot dial 9-1-800 calls: Route 0 ISDN signaling was turned OFF in LD 16, NCOS 5 FRL was dropped to 0 in LD 87, and RLI 1 Entry 0 FRL was set to 6 in LD 86.',
+    hints: [
+      'Inspect Route 0 in LD 21 PRT RDB -> notice ISDN NO. Fix in LD 16 (CHG -> RDB -> CUST 0 -> ROUT 0 -> set ISDN YES -> MODE PRA -> DCH 5 -> NI2).',
+      'In LD 87 (CHG -> CUST 0 -> FEAT NCTL -> NCOS 5), restore FRL 5. In LD 86 (CHG -> CUST 0 -> FEAT RLB -> RLI 1 -> ENTR 0), lower FRL to 1.',
+    ],
+    setup(draft) {
+      if (draft.routes?.[0]) {
+        draft.routes[0].isdn = 'NO';
+      }
+      if (draft.esn?.[0]?.nctl) {
+        draft.esn[0].nctl[5] = 0;
+      }
+      if (draft.esn?.[0]?.rli?.[1]?.[0]) {
+        draft.esn[0].rli[1][0].frl = 6;
+      }
+    },
+    check(state) {
+      const r0 = state.routes?.[0];
+      if (!r0 || r0.isdn !== 'YES') {
+        return { ok: false, detail: 'Route 0 ISDN flag is still NO (restore ISDN YES in LD 16).' };
+      }
+      const nctl5 = state.esn?.[0]?.nctl?.[5] ?? 0;
+      if (nctl5 < 5) {
+        return { ok: false, detail: `NCOS 5 FRL is ${nctl5}; raise to 5 in LD 87 -> CHG -> NCTL.` };
+      }
+      const rliFrl = state.esn?.[0]?.rli?.[1]?.[0]?.frl ?? 7;
+      if (rliFrl > 3) {
+        return { ok: false, detail: `RLI 1 Entry 0 FRL is ${rliFrl}; lower to 1 in LD 86 -> CHG -> RLB.` };
+      }
+      return { ok: true, detail: 'Route 0 ISDN YES, NCOS 5 FRL 5, and RLI 1 FRL 1 restored.' };
+    },
+  },
 ];
 
 // Keep reference to LABS so callers can check counts if needed

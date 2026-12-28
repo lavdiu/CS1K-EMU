@@ -6,11 +6,13 @@ import {
   CHEAT_SHEET_LOADER,
   CHEAT_SHEET_OVERLAY,
   HARDWARE_MATRIX,
+  LESSON_LINKS,
   LESSON_TRACKS,
   SET_KEY_MATRIX,
   TUTORIAL_LESSONS,
   WALKTHROUGH_SCRIPTS,
 } from '../teach/guide/tutorials.js';
+import { LABS } from '../teach/labs/labs.js';
 import { QUIZ_QUESTIONS } from '../teach/guide/quizzes.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
@@ -31,9 +33,10 @@ function loadReadState() {
  *
  * @param {{
  *   onSendToTerminal?: (text: string) => void,
+ *   onOpenLab?: (labId: string) => void,
  * }} props
  */
-export function Guide({ onSendToTerminal }) {
+export function Guide({ onSendToTerminal, onOpenLab }) {
   const [subtab, setSubtab] = useState(/** @type {'lessons' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
   const [lessonTrack, setLessonTrack] = useState('all');
@@ -42,10 +45,11 @@ export function Guide({ onSendToTerminal }) {
   const [refFilter, setRefFilter] = useState('');
   const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors' | 'hardware'} */ ('all'));
   const [selectedWtId, setSelectedWtId] = useState(WALKTHROUGH_SCRIPTS[0].id);
+  const [wtStepIdx, setWtStepIdx] = useState(0);
   const [copiedId, setCopiedId] = useState('');
 
   // Quiz state
-  const [quizCat, setQuizCat] = useState(/** @type {'all' | 'overlays' | 'errors' | 'cls-keys' | 'missed'} */ ('all'));
+  const [quizCat, setQuizCat] = useState(/** @type {'all' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios' | 'missed'} */ ('all'));
   const [quizIdx, setQuizIdx] = useState(0);
   const [answers, setAnswers] = useState(/** @type {Record<string, number>} */ ({}));
 
@@ -232,6 +236,48 @@ export function Guide({ onSendToTerminal }) {
             <div className="lab-status-box ok" style={{ marginTop: 10 }}>
               <strong>Try it in the terminal:</strong> {activeLesson.tryIt}
             </div>
+
+            {(() => {
+              const links = LESSON_LINKS[activeLesson.id];
+              if (!links) return null;
+              const matchedLabs = (links.labs || [])
+                .map((id) => LABS.find((l) => l.id === id))
+                .filter(Boolean);
+              const matchedWt = links.walkthrough
+                ? WALKTHROUGH_SCRIPTS.find((w) => w.id === links.walkthrough)
+                : null;
+              if (matchedLabs.length === 0 && !matchedWt) return null;
+              return (
+                <div className="wt-actions" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                  {matchedWt && (
+                    <button
+                      type="button"
+                      className="btn btn-xs active"
+                      onClick={() => {
+                        setSelectedWtId(matchedWt.id);
+                        setWtStepIdx(0);
+                        setSubtab('walkthroughs');
+                      }}
+                    >
+                      Open Walkthrough
+                    </button>
+                  )}
+                  {onOpenLab &&
+                    matchedLabs.map((lab) =>
+                      lab ? (
+                        <button
+                          key={lab.id}
+                          type="button"
+                          className="btn btn-xs"
+                          onClick={() => onOpenLab(lab.id)}
+                        >
+                          Lab: {lab.title.split('(')[0].trim()}
+                        </button>
+                      ) : null,
+                    )}
+                </div>
+              );
+            })()}
           </div>
         </>
       )}
@@ -251,6 +297,7 @@ export function Guide({ onSendToTerminal }) {
               { id: 'overlays', label: 'Overlays' },
               { id: 'errors', label: 'Errors' },
               { id: 'cls-keys', label: 'CLS & Keys' },
+              { id: 'scenarios', label: 'Scenarios' },
               { id: 'missed', label: `Missed (${missedQuestions.length})` },
             ].map((cat) => (
               <button
@@ -492,7 +539,10 @@ export function Guide({ onSendToTerminal }) {
                   key={wt.id}
                   type="button"
                   className={`lab-item ${activeWt.id === wt.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedWtId(wt.id)}
+                  onClick={() => {
+                    setSelectedWtId(wt.id);
+                    setWtStepIdx(0);
+                  }}
                 >
                   <span className="lab-item-title">{wt.title}</span>
                 </button>
@@ -503,18 +553,50 @@ export function Guide({ onSendToTerminal }) {
           <div className="card">
             <div className="card-header">
               <span className="card-title">{activeWt.title}</span>
+              <span className="pill">
+                Step {Math.min(wtStepIdx + 1, activeWt.steps.length)} / {activeWt.steps.length}
+              </span>
             </div>
             <div className="explain-text">{activeWt.goal}</div>
 
-            <div className="wt-actions">
+            <div className="wt-actions" style={{ flexWrap: 'wrap' }}>
               {onSendToTerminal && (
-                <button
-                  type="button"
-                  className="btn active"
-                  onClick={() => onSendToTerminal(activeWt.pasteText)}
-                >
-                  Paste &amp; Run in Terminal
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn active"
+                    disabled={wtStepIdx >= activeWt.steps.length}
+                    onClick={() => {
+                      const step = activeWt.steps[wtStepIdx];
+                      if (!step) return;
+                      onSendToTerminal(`${step.input}\n`);
+                      setWtStepIdx((i) => Math.min(activeWt.steps.length, i + 1));
+                    }}
+                  >
+                    {wtStepIdx >= activeWt.steps.length
+                      ? 'Walkthrough Complete ✓'
+                      : `Send Next Step (${wtStepIdx + 1}/${activeWt.steps.length}) →`}
+                  </button>
+                  {wtStepIdx > 0 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setWtStepIdx(0)}
+                    >
+                      Reset Steps
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      onSendToTerminal(activeWt.pasteText);
+                      setWtStepIdx(activeWt.steps.length);
+                    }}
+                  >
+                    Paste &amp; Run All
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -526,12 +608,19 @@ export function Guide({ onSendToTerminal }) {
             </div>
 
             <div className="wt-table">
-              {activeWt.steps.map((s, idx) => (
-                <div key={idx} className="wt-row">
-                  <span className="code-inline wt-input">{s.input === '' ? '<Enter>' : s.input}</span>
-                  <span className="wt-note">{s.note}</span>
-                </div>
-              ))}
+              {activeWt.steps.map((s, idx) => {
+                const isDone = idx < wtStepIdx;
+                const isCurrent = idx === wtStepIdx;
+                return (
+                  <div
+                    key={idx}
+                    className={`wt-row${isCurrent ? ' active-step' : ''}${isDone ? ' done-step' : ''}`}
+                  >
+                    <span className="code-inline wt-input">{s.input === '' ? '<Enter>' : s.input}</span>
+                    <span className="wt-note">{s.note}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </>
