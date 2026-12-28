@@ -71,15 +71,15 @@ export const ld135 = {
       }
       const prev = cpu.activeCpu;
       const next = /** @type {0 | 1} */ (prev === 0 ? 1 : 0);
-      ctx.update((draft) => {
-        if (!draft.cpu) draft.cpu = getCpu(draft);
-        draft.cpu.activeCpu = next;
-        draft.cpu.switchoverCount = (draft.cpu.switchoverCount || 0) + 1;
-        draft.events.push({
-          timestamp: ctx.now().toISOString(),
-          text: `CCED: CPU switchover complete (CPU ${prev} -> CPU ${next})`,
-        });
+      const draft = ctx.draft();
+      if (!draft.cpu) draft.cpu = getCpu(draft);
+      draft.cpu.activeCpu = next;
+      draft.cpu.switchoverCount = (draft.cpu.switchoverCount || 0) + 1;
+      draft.events.push({
+        timestamp: ctx.now().toISOString(),
+        text: `CCED: CPU switchover complete (CPU ${prev} -> CPU ${next})`,
       });
+      ctx.commit();
       ctx.print(`SWITCHING ACTIVE CALL PROCESSOR: CPU ${prev} -> CPU ${next}`);
       ctx.print('ACTIVE CALLS PRESERVED (HITLESS SWITCHOVER)');
       ctx.print(`CPU ${next} IS NOW ACTIVE  (CPU ${prev} STANDBY)`);
@@ -92,15 +92,15 @@ export const ld135 = {
         ctx.print('SYSTEM ALREADY IN SPLIT MODE');
         return { fidelity: 'approx' };
       }
-      ctx.update((draft) => {
-        if (!draft.cpu) draft.cpu = getCpu(draft);
-        draft.cpu.systemState = 'SPLIT';
-        draft.cpu.diskState = 'NOT REDUNDANT';
-        draft.events.push({
-          timestamp: ctx.now().toISOString(),
-          text: `CCED: Dual-CPU SPLIT mode entered (Active CPU ${draft.cpu.activeCpu})`,
-        });
+      const draft = ctx.draft();
+      if (!draft.cpu) draft.cpu = getCpu(draft);
+      draft.cpu.systemState = 'SPLIT';
+      draft.cpu.diskState = 'NOT REDUNDANT';
+      draft.events.push({
+        timestamp: ctx.now().toISOString(),
+        text: `CCED: Dual-CPU SPLIT mode entered (Active CPU ${draft.cpu.activeCpu})`,
       });
+      ctx.commit();
       ctx.print(`CPU ${cpu.activeCpu === 0 ? 1 : 0} ISOLATED — SYSTEM STATE: SPLIT`);
       ctx.print('DISK STATE: NOT REDUNDANT');
       return { fidelity: 'approx' };
@@ -111,15 +111,15 @@ export const ld135 = {
         ctx.print('SYSTEM ALREADY REDUNDANT');
         return { fidelity: 'approx' };
       }
-      ctx.update((draft) => {
-        if (!draft.cpu) draft.cpu = getCpu(draft);
-        draft.cpu.systemState = 'REDUNDANT';
-        draft.cpu.diskState = 'REDUNDANT';
-        draft.events.push({
-          timestamp: ctx.now().toISOString(),
-          text: 'CCED: Dual-CPU JOIN complete — SYSTEM REDUNDANT',
-        });
+      const draft = ctx.draft();
+      if (!draft.cpu) draft.cpu = getCpu(draft);
+      draft.cpu.systemState = 'REDUNDANT';
+      draft.cpu.diskState = 'REDUNDANT';
+      draft.events.push({
+        timestamp: ctx.now().toISOString(),
+        text: 'CCED: Dual-CPU JOIN complete — SYSTEM REDUNDANT',
       });
+      ctx.commit();
       ctx.print('MEMORY SYNCHRONIZATION COMPLETE');
       ctx.print('SYSTEM STATE: REDUNDANT');
       ctx.print('DISK STATE: REDUNDANT');

@@ -167,10 +167,10 @@ export const ld02 = {
         ctx.print('SCH0101');
         return { error: 'SCH0101', fidelity: 'approx' };
       }
-      ctx.update((draft) => {
-        if (!draft.dst) draft.dst = getDst(draft);
-        draft.dst.enabled = arg === 'ON';
-      });
+      const draft = ctx.draft();
+      if (!draft.dst) draft.dst = getDst(draft);
+      draft.dst.enabled = arg === 'ON';
+      ctx.commit();
       ctx.print(`SDST ${arg}`);
       return { fidelity: 'approx' };
     }
@@ -190,11 +190,11 @@ export const ld02 = {
       }
       /** @type {DstRule} */
       const rule = { month, week, day, hour };
-      ctx.update((draft) => {
-        if (!draft.dst) draft.dst = getDst(draft);
-        if (verb === 'FWTM') draft.dst.fwtm = rule;
-        else draft.dst.bwtm = rule;
-      });
+      const draft = ctx.draft();
+      if (!draft.dst) draft.dst = getDst(draft);
+      if (verb === 'FWTM') draft.dst.fwtm = rule;
+      else draft.dst.bwtm = rule;
+      ctx.commit();
       ctx.print(`${verb} ${formatDstRule(rule)}`);
       return { fidelity: 'approx' };
     }
@@ -220,11 +220,11 @@ export const ld02 = {
         ctx.print('SCH0600');
         return { error: 'SCH0600', fidelity: 'approx' };
       }
-      ctx.update((draft) => {
-        if (!draft.dst) draft.dst = getDst(draft);
-        draft.dst.driftDir = /** @type {0 | 1} */ (dir);
-        draft.dst.driftMs = ms;
-      });
+      const draft = ctx.draft();
+      if (!draft.dst) draft.dst = getDst(draft);
+      draft.dst.driftDir = /** @type {0 | 1} */ (dir);
+      draft.dst.driftMs = ms;
+      ctx.commit();
       ctx.print(`SDTA ${dir} ${ms}`);
       return { fidelity: 'approx' };
     }
