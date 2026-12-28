@@ -234,7 +234,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                     <span className="lesson-level">{lesson.level}</span> — {lesson.title}
                   </span>
                   <span className={`status-pill ${readMap[lesson.id] ? 'ok' : 'muted'}`}>
-                    {readMap[lesson.id] ? 'READ' : 'NEW'}
+                    {readMap[lesson.id] ? 'READ' : 'UNREAD'}
                   </span>
                 </button>
               ))}
