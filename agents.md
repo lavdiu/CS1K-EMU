@@ -25,6 +25,7 @@ A browser-based interactive practice lab and guided tutorial for CS 1000-style P
 - Do not run the test suite unless the owner asks in the current conversation. Give them the command: `npx vitest run`.
 - Do not commit, push, or otherwise write to git unless asked.
 - Stay inside `D:\www\CS1000`.
+- Whenever adding features, content, or fixes, bump `"version"` in `package.json` (semver: patch for fixes, minor for features). `vite.config.js` injects it into [src/version.js](src/version.js) (`APP_VERSION`), which is displayed in the toolbar (`vX.Y.Z`).
 
 ## 4. Open Items (Real Switch)
 

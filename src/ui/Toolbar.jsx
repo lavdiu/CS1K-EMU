@@ -1,5 +1,6 @@
 // @ts-check
 import { useRef } from 'preact/hooks';
+import { APP_VERSION } from '../version.js';
 
 /**
  * Top workbench toolbar.
@@ -29,6 +30,9 @@ export function Toolbar(props) {
       <div className="toolbar-group">
         <span className="brand">
           PBX Practice Lab · {props.profile === 'OPT11C' ? 'Option 11C' : 'CS 1000E'} · TTY 00
+        </span>
+        <span className="pill" title={`Practice Lab v${APP_VERSION}`}>
+          v{APP_VERSION}
         </span>
         <select
           aria-label="System profile"

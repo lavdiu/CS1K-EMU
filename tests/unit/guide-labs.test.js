@@ -1,5 +1,7 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { APP_VERSION } from '../../src/version.js';
 import { createSeedState } from '../../src/store/seed.js';
 import { createStore } from '../../src/store/store.js';
 import { createPersistence } from '../../src/store/persist.js';
@@ -28,6 +30,9 @@ function createMemoryStorage() {
 
 describe('Guide tutorials, quizzes, matrices, walkthroughs, and prompt docs', () => {
   it('provides overlay docs for all 30 registered overlays and Phase 5 prompt docs', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect(APP_VERSION).toBe(pkg.version);
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     for (const id of Object.keys(OVERLAYS)) {
       expect(OVERLAY_DOCS[Number(id)]).toBeDefined();
     }
