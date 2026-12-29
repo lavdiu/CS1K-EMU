@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Undo, Backup and Import in the Lab | CS 1000 PBX Lesson</title>
+<meta name="description" content="How to go back after a mistake, how to keep your lab, and how to practise with your own phones.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/db-recovery-import.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Undo, Backup and Import in the Lab | CS 1000 PBX Lesson">
+<meta property="og:description" content="How to go back after a mistake, how to keep your lab, and how to practise with your own phones.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/db-recovery-import.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Undo, Backup and Import in the Lab | CS 1000 PBX Lesson","description":"How to go back after a mistake, how to keep your lab, and how to practise with your own phones.","url":"https://lavdiu.github.io/CS1K-EMU/guide/db-recovery-import.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Undo, Backup and Import in the Lab</nav>
+<main>
+<h1>Undo, Backup and Import in the Lab</h1><p>How to go back after a mistake, how to keep your lab, and how to practise with your own phones.</p>
+<h2>What have I changed?</h2><p>Inspect shows the difference between working memory and the saved copy. Look at it before every EDD. If it lists something you did not expect, do not save.</p>
+<h2>Going back</h2><p>Three levels, from small to large:</p>
+<ul><li>Reload system: back to the last EDD.</li><li>Import JSON: back to a file you exported earlier.</li><li>Reset lab: back to the starting database.</li></ul>
+<h2>On a real switch</h2><p>There is no diff. Your protection is the printout you made before the change, and the backup from LD 43. Make an EDD before a big job, so the saved copy is a good starting point. Then do not save again until everything is tested.</p>
+<h2>Practise with your own phones</h2><p>Import TNB reads the text of a PRT TNB printout and builds those phones in the lab. Remove real names and numbers from the file first. The file stays in your browser.</p>
+<h2>Try it</h2><p>Change a phone, look at the diff in Inspect, then click Reload system and see it disappear.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

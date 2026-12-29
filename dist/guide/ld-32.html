@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 32 Network &amp; Peripheral Equipment Maintenance | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 32 is the repair bench for phones, cards, shelves and superloops. It shows whether a port is idle, busy or disabled, and lets you switch it off…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-32.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 32 Network &amp; Peripheral Equipment Maintenance | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 32 is the repair bench for phones, cards, shelves and superloops. It shows whether a port is idle, busy or disabled, and lets you switch it off…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-32.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 32 Network & Peripheral Equipment Maintenance | CS 1000 Commands","description":"CS 1000 LD 32 is the repair bench for phones, cards, shelves and superloops. It shows whether a port is idle, busy or disabled, and lets you switch it off…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-32.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 32</nav>
+<main>
+<h1>LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</h1><p>LD 32 is the repair bench for phones, cards, shelves and superloops. It shows whether a port is idle, busy or disabled, and lets you switch it off and on.</p><p>The commands follow a pattern. The first letters say what to do (DIS, ENL, STAT). The last letter says how much: U for unit, C for card, S for shelf, L for loop.</p>
+<h2>When you use LD 32</h2><ul><li>A phone is dead or frozen</li><li>An XMI001 card alarm</li><li>Before pulling a card</li><li>Checking that a new phone or card is in service</li></ul>
+<h2>LD 32 commands</h2><dl><dt><code>STAT</code></dt><dd>All loops with disabled and busy counts.</dd><dt><code>STAT l | l s | l s c | l s c u</code></dt><dd>A loop, the cards on a shelf, the units on a card, or one unit.</dd><dt><code>LDIS l s</code></dt><dd>List disabled units.</dd><dt><code>LBSY l s</code></dt><dd>List busy units.</dd><dt><code>LIDL l s</code></dt><dd>List idle units.</dd><dt><code>DISU / ENLU l s c u</code></dt><dd>Disable or enable one unit.</dd><dt><code>DISC / ENLC l s c</code></dt><dd>Disable or enable a card. DISC drops calls.</dd><dt><code>DISI l s c</code></dt><dd>Disable a card only when it is idle.</dd><dt><code>DISS / ENLS l s</code></dt><dd>Disable or enable all cards on a shelf.</dd><dt><code>DISL / ENLL l</code></dt><dd>Disable or enable a superloop.</dd><dt><code>IDC l s c</code></dt><dd>Read the card’s part number and serial number.</dd><dt><code>IDU l s c u</code></dt><dd>Ask the phone to identify itself.</dd><dt><code>ECNT CARD | ZONE | NODE n</code></dt><dd>Error counts.</dd></dl>
+<h2>Example: Find what is disabled and bring it back</h2><pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat</b>
+
+004 = SUPER LOOP
+002 DSBL     000 BUSY
+096 = SUPER LOOP
+000 DSBL     000 BUSY
+012 = DTI TRK LOOP
+00 DSBL     00 BUSY  NPR301
+.<b>ldis 4 0</b>
+<i>  ↳ Two units are off on this shelf.</i>
+
+CARD 02 UNIT 02
+CARD 03 UNIT 02
+.<b>stat 4 0 2 2</b>
+02 = UNIT 02 = DSBL  (3904)
+.<b>enlu 4 0 2 2</b>
+.<b>stat 4 0 2 2</b>
+<i>  ↳ IDLE: ready for calls.</i>
+02 = UNIT 02 = IDLE  (3904)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Recover a card after an alarm</h2><pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0</b>
+<i>  ↳ Card 2 is disabled.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 DSBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>enlu 4 0 2 0</b>
+<i>  ↳ A unit cannot come up before its card.</i>
+CARD DSBL
+.<b>enlc 4 0 2</b>
+.<b>idc 4 0 2</b>
+<i>  ↳ The card answers with its part number.</i>
+=&gt; NT8D02GA 06 NNTM60G3AC02 0000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: The switch refuses</h2><pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 12</b>
+<i>  ↳ A PRI loop. Use LD 60.</i>
+NPR301 12
+.<b>idu 96 0 0 3</b>
+<i>  ↳ The IP phone is not registered.</i>
+NPR048
+.<b>disu 4 0 1</b>
+<i>  ↳ One number short.</i>
+NPR002
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>NPR002</code></dt><dd>Too few or too many numbers. U commands need four, C commands three.</dd><dt><code>NPR003</code></dt><dd>Unknown command.</dd><dt><code>NPR301</code></dt><dd>That loop is a digital trunk. Go to LD 60.</dd><dt><code>NPR047</code></dt><dd>The command does not work on IP phones. STAT, DISU, ENLU and IDU do.</dd><dt><code>NPR048</code></dt><dd>The IP phone is not registered. Check it in LD 117.</dd><dt><code>NPR503</code></dt><dd>A wired phone did not answer. It is unplugged, broken or disabled.</dd><dt><code>UNEQ</code></dt><dd>Nothing is programmed there. Not a fault.</dd></dl>
+<h2>Check your work</h2><p>STAT on the unit should read IDLE, or BUSY during a call.</p><h2>Undo</h2><p>Each DIS command has an ENL partner. Work from large to small: loop, shelf, card, unit.</p>
+<p class="muted">Approximated: STAT, LDIS and IDC follow real output. The replies CARD DSBL and UNIT BUSY, the ECNT layout and the full IDU layout are lab guesses.</p>
+<h2>Read next</h2><ul><li><a href="card-disable-enable.html">Turning Equipment Off and On</a></li><li><a href="card-troubleshooting.html">Finding a Faulty Card, Port or Phone</a></li><li><a href="phone-reset-desk-swap.html">Two Common Tickets: Frozen Phone and Desk Swap</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-30.html">LD 30: Network &amp; Signaling Diagnostics (NWS000)</a></li><li><a href="ld-60.html">LD 60: Digital Trunk Interface / PRI Diagnostics (DTI000)</a></li><li><a href="ld-80.html">LD 80: Call Trace (TRA000)</a></li><li><a href="ld-117.html">LD 117: IP Line &amp; OAM Administration (OAM000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

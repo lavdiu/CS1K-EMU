@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 11 Digital &amp; IP Telephones | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 11 is where most phone work happens. It builds and changes every phone with programmable buttons: wired digital sets such as the 2616 and 3904,…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-11.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 11 Digital &amp; IP Telephones | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 11 is where most phone work happens. It builds and changes every phone with programmable buttons: wired digital sets such as the 2616 and 3904,…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-11.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 11 Digital & IP Telephones | CS 1000 Commands","description":"CS 1000 LD 11 is where most phone work happens. It builds and changes every phone with programmable buttons: wired digital sets such as the 2616 and 3904,…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-11.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 11</nav>
+<main>
+<h1>LD 11: Digital &amp; IP Telephones (SL1000)</h1><p>LD 11 is where most phone work happens. It builds and changes every phone with programmable buttons: wired digital sets such as the 2616 and 3904, and IP phones such as the 1120, 1140 and 2004.</p><p>A phone here is a port (TN), a few settings that apply to the whole set, and a list of keys. Key 0 is normally the user’s own extension. The other keys hold more lines or features such as Transfer and Park.</p>
+<h2>When you use LD 11</h2><ul><li>Add, move, copy or remove a digital or IP phone</li><li>Change an extension, a button or a permission</li><li>Set where unanswered and busy calls go</li><li>Swap an IP phone for a different model</li></ul>
+<h2>LD 11 commands</h2><dl><dt><code>NEW</code></dt><dd>Build a set. The lab also takes NEW n for consecutive units; that form is only confirmed for LD 10.</dd><dt><code>CHG</code></dt><dd>Change a set. Answer YES at ECHG to edit single fields.</dd><dt><code>OUT</code></dt><dd>Remove a set.</dd><dt><code>MOV</code></dt><dd>Move a wired set to a free port. Not for IP phones.</dd><dt><code>MOV PAIR</code></dt><dd>Move a unit and the one after it together.</dd><dt><code>CPY n</code></dt><dd>Copy a template set to n free ports (1 to 32), asking a TN and DN for each.</dd><dt><code>CHGTYP</code></dt><dd>Change the model of an IP phone and keep its keys.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>NEW, in order (common part)</h2><dl><dt><code>TYPE</code></dt><dd>Telephone model mnemonic. Digital sets include 2616, 3904, 2008; IP sets include 1120, 1140, 2004P2 (do not append E to 1140).</dd><dt><code>TN</code></dt><dd>CS 1000E large-system address in 4 space-separated numbers: Superloop (multiple of 4), Shelf (0-1), Card (1-10 physical, 0-15 virtual), Unit (0-31).</dd><dt><code>DES</code></dt><dd>Short alphanumeric label printed on reports and station blocks (1-6 characters). Mandatory when creating a new set.</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>ZONE</code></dt><dd>IP phones only. Bandwidth zone; it must already exist in LD 117.</dd><dt><code>FDN</code></dt><dd>Where unanswered calls go. Needs CLS FNA.</dd><dt><code>TGAR</code></dt><dd>0-31 restriction group checked against route TARG lists on direct ACOD dialing (and ESN calls when ESN TGAR is YES).</dd><dt><code>LDN</code></dt><dd>Whether this set answers the listed directory number. YES or NO.</dd><dt><code>NCOS</code></dt><dd>0-99 index mapped via LD 87 NCTL to a Facility Restriction Level (FRL) controlling which trunk routes a caller may use.</dd><dt><code>RNPG</code></dt><dd>Ringing number pickup group. 0 means none.</dd><dt><code>SSU</code></dt><dd>System speed call list this user may dial from.</dd><dt><code>SGRP</code></dt><dd>Scheduled access restriction group. Enter keeps 0.</dd><dt><code>CLS</code></dt><dd>Space-separated capability/restriction mnemonics (e.g. UNR, MWA, FNA, HTA, HFA). Note: FWD is not valid; use a CFW key.</dd><dt><code>HUNT</code></dt><dd>Destination extension when all appearances on the set are busy (often voicemail pilot 5555). Requires CLS HTA.</dd><dt><code>PLEV</code></dt><dd>Priority level. Enter keeps 2.</dd><dt><code>KEY</code></dt><dd>Assigns line or feature functions to key slots. Repeats until bare Enter. Use NUL (not NULL) to clear a key.</dd><dt><code>MARP</code></dt><dd>Every DN with multiple appearances has exactly one Multiple Appearance Redirection Prime (MARP). Answer YES to move MARP to this set.</dd><dt><code>CPND</code></dt><dd>Optional Calling Party Name Display entry right after adding a DN key. Type NEW to add a name or press Enter to skip.</dd><dt><code>VMB</code></dt><dd>Voice mailbox, asked after a DN key on an IP phone. Enter to skip.</dd></dl>
+<h2>Asked for some models only</h2><dl><dt><code>NUID / NHTN</code></dt><dd>IP: home system and TN for a phone that can register elsewhere. Enter to skip.</dd><dt><code>KEM</code></dt><dd>IP: number of key expansion modules.</dd><dt><code>ERL / ECL</code></dt><dd>IP: emergency response location. Enter to skip.</dd><dt><code>AOM</code></dt><dd>2616: number of add-on modules.</dd><dt><code>KBA / DBA</code></dt><dd>3904: key-based and display-based accessories.</dd><dt><code>LHK / LPK</code></dt><dd>Digital: last key searched when hunting, and last programmable key.</dd><dt><code>MLNG</code></dt><dd>Display language on 39xx and IP phones.</dd></dl>
+<h2>CHG, MOV, CPY and CHGTYP</h2><dl><dt><code>ECHG</code></dt><dd>Enter YES to jump straight to an ITEM prompt for targeted edits; press Enter or NO to step sequentially through every prompt.</dd><dt><code>ITEM</code></dt><dd>Enter any station prompt mnemonic followed by its new value. Repeats until bare Enter commits the change.</dd><dt><code>TOTN</code></dt><dd>Target Terminal Number when moving a physical station with MOV.</dd><dt><code>CFTN</code></dt><dd>Existing Terminal Number whose configuration is cloned during CPY.</dd><dt><code>NEWTYP</code></dt><dd>Target IP telephone model when running CHGTYP.</dd><dt><code>PROCEED</code></dt><dd>Confirms the CHGTYP conversion of an IP set.</dd></dl>
+<h2>Example: Add a 3904 with voicemail</h2><pre>&gt;<b>ld 11</b>
+SL1000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>3904</b>
+<i>  ↳ The model of the phone on the desk.</i>
+TN   <b>4 0 1 6</b>
+<i>  ↳ A free voice unit (0 to 15) on a digital card.</i>
+DES  <b>NEWUSR</b>
+<i>  ↳ Label, up to 6 characters. Mandatory.</i>
+CUST <b>0</b>
+KBA  <b>⏎</b>
+DBA  <b>⏎</b>
+FDN  <b>5555</b>
+<i>  ↳ FDN: unanswered calls go to voicemail.</i>
+TGAR <b>⏎</b>
+<i>  ↳ TGAR: Enter takes the default, 1.</i>
+LDN  <b>⏎</b>
+NCOS <b>5</b>
+<i>  ↳ NCOS 5: the normal office level in this database.</i>
+RNPG <b>⏎</b>
+SSU  <b>⏎</b>
+XLST <b>⏎</b>
+SCPW <b>⏎</b>
+SGRP <b>⏎</b>
+CLS  <b>unr mwa fna hta</b>
+<i>  ↳ Unrestricted, message lamp, forward on no answer, hunt on busy.</i>
+RCO  <b>⏎</b>
+HUNT <b>5555</b>
+<i>  ↳ HUNT: busy calls go to voicemail.</i>
+LHK  <b>⏎</b>
+LPK  <b>⏎</b>
+PLEV <b>⏎</b>
+AST  <b>⏎</b>
+IAPG <b>⏎</b>
+MLWU_LANG <b>⏎</b>
+MLNG <b>⏎</b>
+DNDR <b>⏎</b>
+KEY  <b>0 scr 4220</b>
+<i>  ↳ Key 0 is the user’s own line.</i>
+  CPND <b>new</b>
+<i>  ↳ Adds the caller name straight away.</i>
+    NAME <b>New,User</b>
+    XPLN <b>⏎</b>
+    DISPLAY_FMT <b>⏎</b>
+KEY  <b>16 mwk 5555</b>
+<i>  ↳ Message key. It must be on key 16 on this model.</i>
+KEY  <b>17 trn</b>
+KEY  <b>⏎</b>
+<i>  ↳ Enter at KEY stores the phone.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Change two things on an existing phone</h2><pre>&gt;<b>ld 11</b>
+SL1000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>chg</b>
+TYPE: <b>3904</b>
+TN   <b>4 0 1 2</b>
+ECHG <b>yes</b>
+<i>  ↳ Without YES you walk every prompt.</i>
+ITEM <b>cls hfa</b>
+ITEM <b>key 21 prk</b>
+<i>  ↳ Park belongs on soft key 21.</i>
+ITEM <b>⏎</b>
+<i>  ↳ Enter at ITEM stores the change.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Upgrade an IP phone and keep its buttons</h2><pre>&gt;<b>ld 11</b>
+SL1000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>chgtyp</b>
+TYPE: <b>1120</b>
+TN   <b>96 0 0 1</b>
+NEWTYP <b>1140</b>
+PROCEED <b>yes</b>
+<i>  ↳ Anything else leaves the phone as it was.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0127</code></dt><dd>NEW or MOV: another phone is already on that TN. Find a free one with LUVU in LD 20.</dd><dt><code>SCH0128</code></dt><dd>CHG or OUT: nothing is programmed on that TN.</dd><dt><code>SCH0101</code></dt><dd>The model was not recognized. Type 1140, not 1140E, and 2004P2, not I2004.</dd><dt><code>SCH0126</code></dt><dd>The TN is on an analog or trunk card. Digital sets need an NT8D02.</dd><dt><code>SCH1966</code></dt><dd>An IP phone was put on a physical loop. Use a virtual superloop such as 96.</dd><dt><code>SCH1967</code></dt><dd>A digital set was put on a virtual superloop, or MOV was used on an IP phone.</dd><dt><code>SCH1968</code></dt><dd>Key 0 of an IP phone has no extension. Add 0 SCR dn.</dd><dt><code>SCH0187</code></dt><dd>The DN already exists as the other kind of line. Do not mix SCR/SCN with MCR/MCN.</dd><dt><code>SCH0361</code></dt><dd>That key does not exist on the model. The 3904 has no keys 12 to 15.</dd><dt><code>SCH0362</code></dt><dd>The feature name is wrong. The word to empty a key is NUL, not NULL.</dd><dt><code>SCH1510</code></dt><dd>Not a class of service. Call forwarding is a key (CFW), not CLS FWD.</dd></dl>
+<h2>Check your work</h2><p>Print the set in LD 20 with PRT, TNB, and the extension with PRT, DNB. The DNB also shows which phone holds the MARP.</p><h2>Undo</h2><p>OUT removes a new set. ITEM KEY n NUL empties a key, ITEM XFDN and ITEM XHUNT clear those fields. Save good changes with LD 43 EDD.</p>
+<p class="muted">Approximated: The IP prompt order comes from a real session. The digital order comes from the manual; which optional prompts appear depends on the system’s packages.</p>
+<h2>Read next</h2><ul><li><a href="adding-digital-ip-lines.html">Adding a Digital or IP Phone (LD 11)</a></li><li><a href="editing-moving-copying.html">Changing, Moving, Copying and Removing Phones</a></li><li><a href="keys-cls-marp.html">Keys, Shared Numbers and MARP</a></li><li><a href="forwarding-voicemail-hunt.html">Forwarding, Hunting and Voicemail</a></li><li><a href="ld-10.html">LD 10: Analog (500/2500-Type) Stations (PBX000)</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-95.html">LD 95: Calling Party Name Display / CPND (ESN/CPND)</a></li><li><a href="ld-97.html">LD 97: Superloop &amp; Virtual Superloop Configuration</a></li><li><a href="ld-117.html">LD 117: IP Line &amp; OAM Administration (OAM000)</a></li><li><a href="ld-43.html">LD 43: Save the Database: Data Dump (EDD000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

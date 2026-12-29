@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lists and Counts: Who Has What? | CS 1000 PBX Lesson</title>
+<meta name="description" content="Answer questions such as &quot;which phones have a park key?&quot; without reading every phone.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/auditing-stations-reports.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lists and Counts: Who Has What? | CS 1000 PBX Lesson">
+<meta property="og:description" content="Answer questions such as &quot;which phones have a park key?&quot; without reading every phone.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/auditing-stations-reports.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Lists and Counts: Who Has What? | CS 1000 PBX Lesson","description":"Answer questions such as \"which phones have a park key?\" without reading every phone.","url":"https://lavdiu.github.io/CS1K-EMU/guide/auditing-stations-reports.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Lists and Counts: Who Has What?</nav>
+<main>
+<h1>Lists and Counts: Who Has What?</h1><p>Answer questions such as &quot;which phones have a park key?&quot; without reading every phone.</p>
+<h2>Print a group in LD 20</h2><p>At TN you can give a loop, a shelf, a card or a unit. The shorter the address, the longer the printout. TYPE also takes a model, such as 3904, to print only those phones.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>hnt</b>
+CUST <b>0</b>
+<i>  ↳ HNT lists where each phone hunts to when it is busy.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+TN 004 0 01 00  TYPE 2616  HUNT 5555
+TN 004 0 01 01  TYPE 3904  HUNT 5555
+TN 004 0 01 02  TYPE 3904  HUNT 5555
+TN 096 0 00 00  TYPE 1140  HUNT 5555
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Search for a feature (LD 81)</h2><p>LST gives the phones, CNT only the number. FEAT can be a key function, a class of service or a model.</p>
+<pre>&gt;<b>ld 81</b>
+LST000
+REQ  <b>lst</b>
+CUST <b>0</b>
+FEAT <b>prk</b>
+<i>  ↳ Everyone with a park key.</i>
+TN   004 0 01 00  TYPE 2616   DES RECEPT
+TN   004 0 01 01  TYPE 3904   DES ALICE
+TOTAL 2
+REQ  <b>cnt</b>
+CUST <b>0</b>
+FEAT <b>hfa</b>
+<i>  ↳ How many have hands-free?</i>
+CUST 0 FEAT HFA: COUNT = 9
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: LD 81 is a real load. Its questions and output here are guesses.</p>
+<h2>A phone list by number (LD 83)</h2><p>One line per number, with TN, key and name. Good for a directory, or to find numbers without a name.</p>
+<pre>&gt;<b>ld 83</b>
+DNL000
+REQ  <b>lst</b>
+CUST <b>0</b>
+TYPE <b>500</b>
+DN 4100   TN 004 0 03 00  KEY 00 MARP Lobby,Phone
+DN 4101   TN 004 0 03 01  KEY 00 MARP Fax,Main
+DN 4102   TN 004 0 03 02  KEY 00 MARP Warehouse,Dock
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: LD 83 is a real load. Its questions and output here are guesses.</p>
+<h2>Try it</h2><p>Count the phones with HFA, then list all IP phones with LD 83.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

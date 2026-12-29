@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adding a Digital or IP Phone (LD 11) | CS 1000 PBX Lesson</title>
+<meta name="description" content="LD 11 asks about 30 questions. You answer ten and press Enter for the rest.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/adding-digital-ip-lines.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Adding a Digital or IP Phone (LD 11) | CS 1000 PBX Lesson">
+<meta property="og:description" content="LD 11 asks about 30 questions. You answer ten and press Enter for the rest.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/adding-digital-ip-lines.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Adding a Digital or IP Phone (LD 11) | CS 1000 PBX Lesson","description":"LD 11 asks about 30 questions. You answer ten and press Enter for the rest.","url":"https://lavdiu.github.io/CS1K-EMU/guide/adding-digital-ip-lines.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Adding a Digital or IP Phone (LD 11)</nav>
+<main>
+<h1>Adding a Digital or IP Phone (LD 11)</h1><p>LD 11 asks about 30 questions. You answer ten and press Enter for the rest.</p>
+<h2>A digital phone from start to finish</h2><p>DES is a label of up to 6 characters, and it is mandatory. The keys come last. Each key is one line: key number, function, target. Enter at KEY stores the phone. Until then nothing is stored.</p>
+<pre>&gt;<b>ld 11</b>
+SL1000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>3904</b>
+TN   <b>4 0 2 3</b>
+<i>  ↳ A free voice port from LUVU.</i>
+DES  <b>NEWUSR</b>
+<i>  ↳ The label.</i>
+CUST <b>0</b>
+KBA  <b>⏎</b>
+DBA  <b>⏎</b>
+FDN  <b>5555</b>
+<i>  ↳ FDN: no answer goes to voicemail.</i>
+TGAR <b>⏎</b>
+LDN  <b>⏎</b>
+NCOS <b>5</b>
+<i>  ↳ NCOS: how far this phone may call.</i>
+RNPG <b>⏎</b>
+SSU  <b>⏎</b>
+XLST <b>⏎</b>
+SCPW <b>⏎</b>
+SGRP <b>⏎</b>
+CLS  <b>unr mwa fna hta</b>
+<i>  ↳ The class of service: dial out, message lamp, forward on no answer, hunt when busy.</i>
+RCO  <b>⏎</b>
+HUNT <b>5555</b>
+<i>  ↳ HUNT: busy goes to voicemail.</i>
+LHK  <b>⏎</b>
+LPK  <b>⏎</b>
+PLEV <b>⏎</b>
+AST  <b>⏎</b>
+IAPG <b>⏎</b>
+MLWU_LANG <b>⏎</b>
+MLNG <b>⏎</b>
+DNDR <b>⏎</b>
+KEY  <b>0 scr 4213</b>
+<i>  ↳ Key 0: the user’s own line.</i>
+  CPND <b>new</b>
+<i>  ↳ Add the display name now.</i>
+    NAME <b>New,User</b>
+<i>  ↳ First name, comma, last name.</i>
+    XPLN <b>⏎</b>
+    DISPLAY_FMT <b>⏎</b>
+KEY  <b>16 mwk 5555</b>
+<i>  ↳ The message key.</i>
+KEY  <b>⏎</b>
+<i>  ↳ Enter stores the phone.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>What is different for an IP phone</h2><p>The questions are almost the same, with these exceptions:</p>
+<ul><li>TYPE is 1120, 1140 or 2004P2. The letters on the label (1140E, i2004) are not accepted.</li><li>The TN must be on a virtual loop. A real card gives SCH1966. A digital phone on a virtual loop gives SCH1967.</li><li>ZONE is mandatory. The zone must exist in LD 117, or you get SCH1550.</li><li>Key 0 must be a line. Anything else gives SCH1968.</li><li>After this, the phone must register over the network. Check it with STIP or STAT ISET ALL in LD 117.</li></ul>
+<h2>Several phones at once</h2><p>NEW 5 creates five phones on the next five ports, with numbers that count up. Check first that all five ports and numbers are free.</p>
+<p class="muted">Approximated: NEW with a number is documented for LD 10. In LD 11 it is not confirmed.</p>
+<h2>Always finish the same way</h2><p>Print the phone in LD 20, check that it is IDLE in LD 32, make a test call, then save with EDD.</p>
+<h2>Try it</h2><p>Add a 3904 on 4 0 2 3 with number 4213. Check it with PRT TNB, then save.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

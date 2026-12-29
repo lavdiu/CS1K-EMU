@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 73 Digital Trunk Interface &amp; Clock Data | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 73 sets the timing of digital trunks. Both ends of a T1 or E1 must send bits at exactly the same speed. The phone company has the good clock, so…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-73.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 73 Digital Trunk Interface &amp; Clock Data | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 73 sets the timing of digital trunks. Both ends of a T1 or E1 must send bits at exactly the same speed. The phone company has the good clock, so…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-73.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 73 Digital Trunk Interface & Clock Data | CS 1000 Commands","description":"CS 1000 LD 73 sets the timing of digital trunks. Both ends of a T1 or E1 must send bits at exactly the same speed. The phone company has the good clock, so…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-73.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 73</nav>
+<main>
+<h1>LD 73: Digital Trunk Interface &amp; Clock Data (DDB000, approx)</h1><p>LD 73 sets the timing of digital trunks. Both ends of a T1 or E1 must send bits at exactly the same speed. The phone company has the good clock, so the switch follows it. LD 73 says which span to follow and which one to use as a backup.</p><p>With the wrong or no reference the two clocks drift apart. Now and then a piece of data is lost or repeated. That is a slip: a click in a call, a broken fax, and in the end a loop taken out of service.</p>
+<h2>When you use LD 73</h2><ul><li>After adding a second PRI</li><li>Slips on a span that otherwise works</li><li>Before disabling the span that the clock follows</li></ul>
+<h2>LD 73 commands</h2><dl><dt><code>CHG</code></dt><dd>Change the references, thresholds or clock controller.</dd><dt><code>PRT</code></dt><dd>Print the current values.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>TYPE DDB</h2><dl><dt><code>TYPE</code></dt><dd>DDB configures primary/secondary clock loops and alarm thresholds; PRI2 configures Media Gateway clock controllers.</dd><dt><code>PREF</code></dt><dd>Digital PRI loop number providing the Primary clock reference (seeded: 12), or X to clear.</dd><dt><code>SREF</code></dt><dd>Backup PRI loop number for clock sync, or X to clear.</dd><dt><code>RALM</code></dt><dd>24-hour yellow alarm threshold count before manual restore is required (1–255).</dd><dt><code>LALM</code></dt><dd>Local red alarm threshold count (1–255).</dd><dt><code>SLIP</code></dt><dd>Maximum clock slips allowed before switching reference or raising an alarm (1–255).</dd></dl>
+<h2>TYPE PRI2, FEAT SYTI</h2><dl><dt><code>FEAT</code></dt><dd>Enter SYTI for System Timers &amp; Media Gateway Clock Controller data.</dd><dt><code>MGCLK</code></dt><dd>Superloop, shelf, and card slot hosting the UDT clock controller daughterboard.</dd><dt><code>PREF</code></dt><dd>Digital PRI loop number providing the Primary clock reference (seeded: 12), or X to clear.</dd><dt><code>SREF</code></dt><dd>Backup PRI loop number for clock sync, or X to clear.</dd><dt><code>CCGD</code></dt><dd>Minutes to wait before switching back from free-run (0–60).</dd><dt><code>CCAR</code></dt><dd>Minutes between automatic clock-controller health checks (0–60).</dd></dl>
+<h2>Example: Read the settings and lower the slip limit</h2><pre>&gt;<b>ld 73</b>
+DDB000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>prt</b>
+TYPE <b>ddb</b>
+TYPE DDB
+PREF 12
+SREF
+RALM 10
+LALM 10
+SLIP 255
+REQ  <b>chg</b>
+TYPE <b>ddb</b>
+PREF <b>⏎</b>
+<i>  ↳ PREF stays on loop 12.</i>
+SREF <b>⏎</b>
+<i>  ↳ No second span, so no SREF.</i>
+RALM <b>⏎</b>
+LALM <b>⏎</b>
+SLIP <b>30</b>
+<i>  ↳ Raise an alarm after 30 slips.</i>
+REQ  <b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+<i>  ↳ See what the clock is doing now.</i>
+DTI000
+.<b>ssck</b>
+ENBL
+CLOCK ACTIVE
+CLOCK CONTROLLER - LOCKED TO LOOP 12
+PREF - 12
+SREF - NONE
+AUTO SWREF CLK - ENBL
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0122</code></dt><dd>PREF or SREF is not an existing digital loop.</dd><dt><code>SCH0600</code></dt><dd>The threshold is out of range.</dd></dl>
+<h2>Check your work</h2><p>LD 60 SSCK shows whether the clock is locked and on which loop.</p><h2>Undo</h2><p>Change the value back. X clears PREF or SREF.</p>
+<p class="muted">Approximated: Clock references and thresholds are real settings. The banner, prompt order and defaults are not confirmed.</p>
+<h2>Read next</h2><ul><li><a href="clock-sync.html">The Clock Behind Digital Lines (LD 73 and LD 60)</a></li><li><a href="ld-60.html">LD 60: Digital Trunk Interface / PRI Diagnostics (DTI000)</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li><li><a href="ld-96.html">LD 96: D-Channel Diagnostics &amp; Live Q.931 Trace (DCH000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

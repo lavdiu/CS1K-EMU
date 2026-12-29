@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 12 Attendant Console Administration | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 12 builds attendant consoles: the large operator positions a receptionist uses to answer and extend calls. Common models are the 2250 and 1250.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-12.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 12 Attendant Console Administration | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 12 builds attendant consoles: the large operator positions a receptionist uses to answer and extend calls. Common models are the 2250 and 1250.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-12.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 12 Attendant Console Administration | CS 1000 Commands","description":"CS 1000 LD 12 builds attendant consoles: the large operator positions a receptionist uses to answer and extend calls. Common models are the 2250 and 1250.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-12.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 12</nav>
+<main>
+<h1>LD 12: Attendant Console Administration (ATT000, approx)</h1><p>LD 12 builds attendant consoles: the large operator positions a receptionist uses to answer and extend calls. Common models are the 2250 and 1250.</p><p>A console is not a phone. It has an attendant number (ANUM) instead of an ordinary extension, and its keys do operator jobs such as busy verify, night service and time and date.</p>
+<h2>When you use LD 12</h2><ul><li>Add or replace a reception console</li><li>Change a console’s label or keys</li><li>Find out which ports a console uses</li></ul>
+<h2>LD 12 commands</h2><dl><dt><code>NEW</code></dt><dd>Build a console, or a power TN with TYPE PWR.</dd><dt><code>CHG</code></dt><dd>Change the label, individual number, class of service or keys.</dd><dt><code>OUT</code></dt><dd>Remove a console.</dd><dt><code>PRT</code></dt><dd>Print one console, or all of them with TYPE ATT and Enter at TN.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>NEW, in order</h2><dl><dt><code>TYPE</code></dt><dd>Select console hardware model: 2250 (standard M2250), 1250, ATT (all consoles on PRT), or PWR (auxiliary power TN).</dd><dt><code>TN</code></dt><dd>CS 1000E large-system address in 4 space-separated numbers: Superloop (multiple of 4), Shelf (0-1), Card (1-10 physical, 0-15 virtual), Unit (0-31).</dd><dt><code>SETN</code></dt><dd>Optional second digital line-card port paired with an M2250 console.</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>DES</code></dt><dd>Short alphanumeric label printed on reports and station blocks (1-6 characters). Mandatory when creating a new set.</dd><dt><code>ANUM</code></dt><dd>Unique attendant console ID (1–63) used to route operator calls.</dd><dt><code>IADN</code></dt><dd>Direct extension number that rings this specific console.</dd><dt><code>CLS</code></dt><dd>Space-separated console options (CNDA/DNDA caller display, ICDA/ABDA CDR, NITE night service).</dd><dt><code>KEY</code></dt><dd>Program keys 00–19 (e.g. 00 BVR, 02 DCW, 03 MTM, 04 MDT, or &lt;n&gt; NUL to clear). Press Enter when done.</dd></dl>
+<h2>Example: Print the console, then give it a night key</h2><pre>&gt;<b>ld 12</b>
+ATT000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>prt</b>
+TYPE: <b>2250</b>
+TN   <b>⏎</b>
+<i>  ↳ Enter prints all consoles of this type.</i>
+DES  ATT1
+TN   004 0 02 04
+SETN 004 0 02 05
+TYPE 2250
+CUST 0
+ANUM 1
+IADN 4000
+CLS  CNDA DNDA ICDA ABDA
+NITE NO
+KEY  00 BVR
+     01 BGN
+     02 DCW
+     03 MTM
+     04 MDT
+REQ: <b>chg</b>
+TYPE: <b>2250</b>
+TN   <b>4 0 2 4</b>
+DES  <b>⏎</b>
+IADN <b>⏎</b>
+CLS  <b>⏎</b>
+KEY  <b>5 nite</b>
+<i>  ↳ Key 5 becomes the night key.</i>
+KEY  <b>⏎</b>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Add a second console</h2><pre>&gt;<b>ld 12</b>
+ATT000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>2250</b>
+TN   <b>4 0 2 6</b>
+<i>  ↳ The console plugs into a digital line card.</i>
+SETN <b>4 0 2 7</b>
+<i>  ↳ Second port for the same console.</i>
+CUST <b>0</b>
+DES  <b>ATT2</b>
+ANUM <b>⏎</b>
+<i>  ↳ Enter takes the next free attendant number.</i>
+IADN <b>4001</b>
+<i>  ↳ A number that rings this console only.</i>
+CLS  <b>⏎</b>
+KEY  <b>0 bvr</b>
+KEY  <b>1 bgn</b>
+KEY  <b>⏎</b>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0126</code></dt><dd>The TN is not on a digital line card.</dd><dt><code>SCH0127</code></dt><dd>A phone or console already uses that TN. Remember that a console may use two.</dd><dt><code>SCH0461</code></dt><dd>The key number is above 19.</dd><dt><code>SCH0362</code></dt><dd>The key feature was not recognized.</dd></dl>
+<h2>Check your work</h2><p>Print it here with PRT, or in LD 20 with PRT, TYPE 2250.</p><h2>Undo</h2><p>OUT removes a new console. A key goes back to empty with n NUL.</p>
+<p class="muted">Approximated: The purpose of this load is documented, but no source was found for its banner, prompt order or printout. Treat the screens as a stand-in.</p>
+<h2>Read next</h2><ul><li><a href="consoles-night-tenants.html">Reception: Consoles, Night Service, Tones and Tenants</a></li><li><a href="ld-15.html">LD 15: Customer Data Block (CDB000)</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-93.html">LD 93: Multi-Tenant Service (MTS000, approx)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

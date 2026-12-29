@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Small Systems: Option 11C and Two-Part TNs | CS 1000 PBX Lesson</title>
+<meta name="description" content="On a small cabinet there is no loop or shelf to name. A TN is just card and unit.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/option-11c-compact.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Small Systems: Option 11C and Two-Part TNs | CS 1000 PBX Lesson">
+<meta property="og:description" content="On a small cabinet there is no loop or shelf to name. A TN is just card and unit.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/option-11c-compact.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Small Systems: Option 11C and Two-Part TNs | CS 1000 PBX Lesson","description":"On a small cabinet there is no loop or shelf to name. A TN is just card and unit.","url":"https://lavdiu.github.io/CS1K-EMU/guide/option-11c-compact.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Small Systems: Option 11C and Two-Part TNs</nav>
+<main>
+<h1>Small Systems: Option 11C and Two-Part TNs</h1><p>On a small cabinet there is no loop or shelf to name. A TN is just card and unit.</p>
+<h2>The difference</h2><p>A small cabinet has one row of slots, so 004 0 02 02 becomes 2 2: card 2, unit 2. IP phones still have four numbers, because their virtual loop does have a number.</p>
+<p class="muted">Approximated: The reference covers the CS 1000E. Option 11C screens in the lab are adapted from it.</p>
+<h2>Find out which kind you have</h2><p>Run ISSP first on any switch you do not know. The system type tells you how to write a TN.</p>
+<pre>&gt;<b>ld 22</b>
+PT2000
+REQ  <b>issp</b>
+<i>  ↳ Option 11C: two-part TNs.</i>
+27/12/26 11:00:00
+TID: 178829037
+VERSION 4121
+System type is - Meridian 1 Option 11C / SSC
+RELEASE 7
+ISSUE 50 Q +
+IDLE_SET_DISPLAY ACME-11C
+SYSTEM HAS NO IN-SERVICE DEPLISTS
+SYSTEM HAS NO IN-SERVICE PEPS
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>The same commands, shorter addresses</h2><p>Everything you know still works. A four-part TN for a normal phone gives LOOP UNEQ.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0 2 2</b>
+<i>  ↳ Habit from the big system.</i>
+LOOP UNEQ
+.<b>stat 2 2</b>
+<i>  ↳ Card 2, unit 2.</i>
+02 = UNIT 02 = DSBL  (3904)
+.<b>enlu 2 2</b>
+.<b>stat 2 2</b>
+02 = UNIT 02 = IDLE  (3904)
+.<b>idc 2</b>
+<i>  ↳ The card.</i>
+=&gt; NT8D02GA 06 NNTM60G3AC02 0000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: Adapted from the CS 1000E.</p>
+<h2>Instructions from the internet</h2><p>Most examples you find are for one of the two. Look at the TN in the example before you copy it. If it has four parts and your switch uses two, drop the first two numbers.</p>
+<h2>Try it</h2><p>Switch the toolbar to Option 11C, run ISSP, then enable unit 2 2.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

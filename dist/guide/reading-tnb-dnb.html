@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading a Phone Printout (DNB and TNB) | CS 1000 PBX Lesson</title>
+<meta name="description" content="LD 20 prints a wall of short codes. Learn which lines matter, and ignore the rest.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/reading-tnb-dnb.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Reading a Phone Printout (DNB and TNB) | CS 1000 PBX Lesson">
+<meta property="og:description" content="LD 20 prints a wall of short codes. Learn which lines matter, and ignore the rest.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/reading-tnb-dnb.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Reading a Phone Printout (DNB and TNB) | CS 1000 PBX Lesson","description":"LD 20 prints a wall of short codes. Learn which lines matter, and ignore the rest.","url":"https://lavdiu.github.io/CS1K-EMU/guide/reading-tnb-dnb.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Reading a Phone Printout (DNB and TNB)</nav>
+<main>
+<h1>Reading a Phone Printout (DNB and TNB)</h1><p>LD 20 prints a wall of short codes. Learn which lines matter, and ignore the rest.</p>
+<h2>Step 1: from extension to socket (DNB)</h2><p>The user says &quot;my extension is 4201&quot;. PRT DNB answers four things: the name, the TN, the button that holds the number, and the model in brackets.</p>
+<ul><li>KEY 00 is the button. Key 0 is normally the user’s own line.</li><li>MARP marks the phone whose forwarding rules count, when several phones share the number.</li><li>If the same DN prints more than one TN, the number is shared.</li></ul>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+<i>  ↳ Customer 0.</i>
+DN   <b>4201</b>
+DATE <b>⏎</b>
+<i>  ↳ DATE, PAGE and DES are filters. Enter skips them.</i>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4201
+     CPND
+       NAME Alice,Smith
+       XPLN 11
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 01    KEY 00 H MARP  DES ALICE     27 DEC 2026
+     (3904  )
+REQ: </pre>
+<h2>Step 2: the full setup (TNB)</h2><p>PRT TNB prints everything about one TN. Read these lines first:</p>
+<ul><li>TYPE: the model. LD 11 asks for it when you change the phone.</li><li>FDN and HUNT: where the call goes when nobody answers, and when the line is busy. 5555 is voicemail here.</li><li>NCOS: how far the phone may call. A higher number may usually call further.</li><li>CLS: the list of switches (see below).</li><li>KEY: what each button does.</li></ul>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>4 0 1 1</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+DES  ALICE
+TN   004 0 01 01
+TYPE 3904
+CDEN 8D
+CTYP XDLC
+CUST 0
+FDN  5555
+TGAR 1
+LDN  NO
+NCOS 7
+SGRP 0
+RNPG 0
+SCI  0
+SSU
+LNRS 16
+XLST
+SCPW
+CLS  UNR FBD WTA LPR PUA MTA FNA HTA TDD HFA GRLD CRPD STSA
+     MWA LMPN RMMD SMWD AAD IMD XHD IRA NID OLD VCE DRG1
+     POD DSX VMD CMSD SLKD CCSD SWD LNA CNDA
+     CFTD SFD MRD DDV CNID CDCD MSID DAPA BFED RCBD
+     ICDD CDMD LLCN MCTA CLBD AUTU
+     GPUA DPUD DNDA CFXA ARHA FITA CLTD ASCD
+     CPFA CPTA ABDD CFHD FICA NAID RNGI AGRD MOAD AHD
+     DDGA NAMA
+     DRDD EXR0
+     USMD USRD ULAD RTDD RBDD RBHD PGND OCBD FLXD FTTC DNDY DNO3 MCBN
+CPND_LANG ENG
+RCO  0
+HUNT 5555
+LHK  0
+LPK  10
+PLEV 02
+AST
+IAPG 0
+AACS NO
+ITNA NO
+DGRP
+MLWU_LANG 0
+MLNG ENG
+DNDR 0
+KEY  00 SCR 4201 0     MARP
+        CPND
+          NAME Alice,Smith
+          XPLN 11
+          DISPLAY_FMT FIRST,LAST
+     01 SCR 4200 0
+        CPND
+          NAME Reception,Desk
+          XPLN 14
+          DISPLAY_FMT FIRST,LAST
+     02
+     03
+     04
+     05
+     06
+     07
+     08
+     09
+     10
+     11
+     12
+     13
+     14
+     15
+     16 MWK 5555
+     17 TRN
+     18
+     19 CFW 16
+     20
+     21 PRK
+     22
+     23
+     24
+     25
+     26
+     27
+     28
+     29
+     30
+     31
+DATE 27 DEC 2026
+REQ: </pre>
+<h2>How to read the CLS block</h2><p>Class of service (CLS) is a list of about 90 on/off switches. Each switch always sits in the same place, and it prints one of two codes: one for allowed, one for denied. You only need a few:</p>
+<ul><li>UNR or TLD: may dial everything, or no toll calls.</li><li>HFA or HFD: hands-free speaker on or off.</li><li>MWA or MWD: message lamp on or off.</li><li>FNA or FND: forward on no answer, on or off.</li><li>HTA or HTD: hunt when busy, on or off.</li><li>PUA or PUD: may pick up other people’s calls, or not.</li></ul>
+<h2>Try it</h2><p>Print DN 4200 with DNB. It is on two phones. Which one has MARP?</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

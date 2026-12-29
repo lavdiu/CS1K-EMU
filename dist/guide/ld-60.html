@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 60 Digital Trunk Interface / PRI Diagnostics | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 60 looks after digital trunk loops: T1 and E1 spans, their voice channels and the clock that keeps them in step. When outside calls fail on a…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-60.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 60 Digital Trunk Interface / PRI Diagnostics | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 60 looks after digital trunk loops: T1 and E1 spans, their voice channels and the clock that keeps them in step. When outside calls fail on a…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-60.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 60 Digital Trunk Interface / PRI Diagnostics | CS 1000 Commands","description":"CS 1000 LD 60 looks after digital trunk loops: T1 and E1 spans, their voice channels and the clock that keeps them in step. When outside calls fail on a…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-60.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 60</nav>
+<main>
+<h1>LD 60: Digital Trunk Interface / PRI Diagnostics (DTI000)</h1><p>LD 60 looks after digital trunk loops: T1 and E1 spans, their voice channels and the clock that keeps them in step. When outside calls fail on a PRI, this and LD 96 are the two loads you need.</p><p>LD 60 owns the pipe and the voice channels. LD 96 owns the D-channel, which carries the call signaling. Both must be up before calls work.</p>
+<h2>When you use LD 60</h2><ul><li>A DTA021 alarm, or all outside calls fail</li><li>The carrier asks you to take the span down or loop it</li><li>Clicks, fax errors or slips on a span</li></ul>
+<h2>LD 60 commands</h2><dl><dt><code>STAT</code></dt><dd>All digital loops with counts.</dd><dt><code>STAT loop</code></dt><dd>Loop state, alarm and every channel.</dd><dt><code>STAT loop ch</code></dt><dd>One channel.</dd><dt><code>LCNT loop</code></dt><dd>List the error counters.</dd><dt><code>RCNT loop</code></dt><dd>Reset the error counters.</dd><dt><code>DISL loop / ENLL loop</code></dt><dd>Disable or enable the whole loop.</dd><dt><code>DSCH loop ch / ENCH loop ch</code></dt><dd>Disable or enable one channel.</dd><dt><code>SLFT loop</code></dt><dd>Self-test of the loop. Disable the loop first on a real system.</dd><dt><code>RLBK loop / DLBK loop</code></dt><dd>Turn remote loopback on or off, for a carrier test.</dd><dt><code>SSCK</code></dt><dd>Clock status: which loop it follows and whether it is locked.</dd><dt><code>ENL CC / DIS CC</code></dt><dd>Enable or disable the clock controller.</dd><dt><code>TRCK PCK | SCLK | FRUN</code></dt><dd>Follow the primary reference, the secondary, or run free.</dd></dl>
+<h2>Example: Check a healthy span</h2><pre>&gt;<b>ld 60</b>
+DTI000
+.<b>stat</b>
+PRI* TRK LOOP 12 - ENBL
+.<b>stat 12</b>
+<i>  ↳ Read ALARM STATUS first, then the channels.</i>
+PRI* TRK LOOP 12 - ENBL
+SERVICE RESTORE: YES
+YEL ALM PROCESS: YES
+ALARM STATUS: NO ALARM
+CH 01 - IDLE DID   VOD  *           CH 02 - IDLE DID   VOD  *
+CH 03 - IDLE DID   VOD  *           CH 04 - IDLE DID   VOD  *
+CH 05 - IDLE DID   VOD  *           CH 06 - IDLE DID   VOD  *
+CH 07 - IDLE DID   VOD  *           CH 08 - IDLE DID   VOD  *
+CH 09 - IDLE DID   VOD  *           CH 10 - IDLE DID   VOD  *
+<i>… 8 more lines</i>
+.<b>lcnt 12</b>
+<i>  ↳ Zero is what you want.</i>
+LCNT LOOP 12: BPV 0000  CRC 0000  SLIP 0000
+.<b>ssck</b>
+<i>  ↳ The clock should be locked to the carrier.</i>
+ENBL
+CLOCK ACTIVE
+CLOCK CONTROLLER - LOCKED TO LOOP 12
+PREF - 12
+SREF - NONE
+AUTO SWREF CLK - ENBL
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Take the span down and bring it back</h2><pre>&gt;<b>ld 60</b>
+DTI000
+.<b>disl 12</b>
+<i>  ↳ Refused: the D-channel is still up.</i>
+PRI010
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+DCH000
+.<b>dis dch 5</b>
+.<b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+DTI000
+.<b>disl 12</b>
+.<b>enll 12</b>
+<i>  ↳ Work done: loop first.</i>
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+<i>  ↳ Then the D-channel.</i>
+DCH000
+.<b>enl dch 5</b>
+.<b>est dch 5</b>
+.<b>stat dch</b>
+DCH 005 : OPER EST ACTV AUTO DES :PSTN_PRI
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>PRI010</code></dt><dd>The D-channel is still enabled. Run DIS DCH in LD 96 first.</dd><dt><code>NPR301</code></dt><dd>You used LD 32 on a digital loop. Those belong here.</dd><dt><code>SCH0231</code></dt><dd>TRCK SCLK without a secondary reference. Set SREF in LD 73.</dd></dl>
+<h2>Check your work</h2><p>STAT loop should read ENBL and NO ALARM, and LD 96 STAT DCH should read OPER EST ACTV. Then make a test call.</p><h2>Undo</h2><p>ENLL and ENCH reverse DISL and DSCH. RCNT cannot be undone, so note the counters first.</p>
+<p class="muted">Approximated: STAT and the loop commands are documented. The channel list is adapted from an E1 printout. The clock commands, counters and test results are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="pri-dch-troubleshooting.html">The Digital Line to the Carrier Is Down (PRI and D-Channel)</a></li><li><a href="clock-sync.html">The Clock Behind Digital Lines (LD 73 and LD 60)</a></li><li><a href="ld-96.html">LD 96: D-Channel Diagnostics &amp; Live Q.931 Trace (DCH000)</a></li><li><a href="ld-73.html">LD 73: Digital Trunk Interface &amp; Clock Data (DDB000, approx)</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li><li><a href="ld-14.html">LD 14: Trunk Administration (TRK000)</a></li><li><a href="ld-80.html">LD 80: Call Trace (TRA000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

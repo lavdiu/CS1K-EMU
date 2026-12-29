@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 81 Feature &amp; Station Listing | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 81 searches phones by what they have: a model, a class of service or a key feature. Use it when the question is &quot;which phones&quot;, not &quot;what about…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-81.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 81 Feature &amp; Station Listing | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 81 searches phones by what they have: a model, a class of service or a key feature. Use it when the question is &quot;which phones&quot;, not &quot;what about…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-81.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 81 Feature & Station Listing | CS 1000 Commands","description":"CS 1000 LD 81 searches phones by what they have: a model, a class of service or a key feature. Use it when the question is \"which phones\", not \"what about…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-81.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 81</nav>
+<main>
+<h1>LD 81: Feature &amp; Station Listing (approx)</h1><p>LD 81 searches phones by what they have: a model, a class of service or a key feature. Use it when the question is &quot;which phones&quot;, not &quot;what about this phone&quot;.</p>
+<h2>When you use LD 81</h2><ul><li>Count phones of an old model before a replacement</li><li>Find every phone that has handsfree or message waiting</li><li>Check that a bulk change reached everyone</li></ul>
+<h2>LD 81 commands</h2><dl><dt><code>LST</code></dt><dd>List every matching phone and a total.</dd><dt><code>CNT</code></dt><dd>Print only the total.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>LST and CNT</h2><dl><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>FEAT</code></dt><dd>Enter a set model (3904), CLS flag (HFA, MWA), or key feature (MWK, PRK).</dd></dl>
+<h2>Example: Who has a Park key, and how many 3904s are there?</h2><pre>&gt;<b>ld 81</b>
+LST000
+REQ  <b>lst</b>
+CUST <b>0</b>
+FEAT <b>prk</b>
+<i>  ↳ A key feature.</i>
+TN   004 0 01 00  TYPE 2616   DES RECEPT
+TN   004 0 01 01  TYPE 3904   DES ALICE
+TOTAL 2
+REQ  <b>cnt</b>
+CUST <b>0</b>
+FEAT <b>3904</b>
+<i>  ↳ A model.</i>
+CUST 0 FEAT 3904: COUNT = 6
+REQ  <b>cnt</b>
+CUST <b>0</b>
+FEAT <b>mwa</b>
+<i>  ↳ A class of service.</i>
+CUST 0 FEAT MWA: COUNT = 13
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0152</code></dt><dd>That customer does not exist.</dd><dt><code>SCH0274</code></dt><dd>FEAT was left empty. This load needs something to search for.</dd></dl>
+<h2>Check your work</h2><p>Compare the total with the licence count in LD 22 SLT.</p><h2>Undo</h2><p>Nothing to undo: this load only reads.</p>
+<p class="muted">Approximated: LD 81 is a real load for listing features and stations. Its banner, prompts and printout here are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="auditing-stations-reports.html">Lists and Counts: Who Has What?</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li><li><a href="ld-83.html">LD 83: Directory Number Listing (approx)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

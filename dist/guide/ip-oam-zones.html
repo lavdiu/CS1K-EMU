@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP Phones, Registration and Zones (LD 117) | CS 1000 PBX Lesson</title>
+<meta name="description" content="An IP phone can be programmed perfectly and still be dead. LD 117 shows why.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ip-oam-zones.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IP Phones, Registration and Zones (LD 117) | CS 1000 PBX Lesson">
+<meta property="og:description" content="An IP phone can be programmed perfectly and still be dead. LD 117 shows why.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ip-oam-zones.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"IP Phones, Registration and Zones (LD 117) | CS 1000 PBX Lesson","description":"An IP phone can be programmed perfectly and still be dead. LD 117 shows why.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ip-oam-zones.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › IP Phones, Registration and Zones (LD 117)</nav>
+<main>
+<h1>IP Phones, Registration and Zones (LD 117)</h1><p>An IP phone can be programmed perfectly and still be dead. LD 117 shows why.</p>
+<h2>LD 117 is different</h2><p>It does not ask questions. You type a whole command after =&gt;. Commands can be shortened as long as they stay unique. An unknown command gives SCH0099.</p>
+<h2>Is the phone on the network?</h2><p>REG means the phone found the switch and works. UNREG with address 0.0.0.0 means the switch has never heard from it.</p>
+<pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>stat iset all</b>
+ISET REGISTERED: 3  UNREGISTERED: 1
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 0 1140 MAC:001122334400 REG 10.10.20.10 10.10.20.2:5000
+96 0 0 1 1120 MAC:001122334401 REG 10.10.20.11 10.10.20.2:5000
+96 0 0 2 i2004 MAC:001122334402 REG 10.10.20.12 10.10.20.2:5000
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>prt dnip 4300 0</b>
+<i>  ↳ From number to address.</i>
+CUST 00 DN 4300
+TN Type Key IP Address Zone Status
+096-00 1140 00 SCR 10.10.20.10 001 REG
+=&gt; <b>prt ipdn 10.10.20.11</b>
+<i>  ↳ From address to number.</i>
+IP 10.10.20.11
+TN Type Key DN Zone Status
+096 0 00 01 1120 00 4301 001 REG
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The commands are documented. Most output layouts are guesses.</p>
+<h2>Why a phone does not register</h2><p>Check in this order:</p>
+<ul><li>1. Does the phone have power and a network cable?</li><li>2. Does it have an IP address, in the right voice network?</li><li>3. Does it have the right server address and node?</li><li>4. Is the TN typed into the phone the same as in LD 11, with the right model?</li><li>5. Is the signalling server up? Use STAT SERV. If all phones are gone, start here.</li></ul>
+<h2>Zones: how much bandwidth for speech?</h2><p>A zone is a place, such as an office. It has a limit for calls inside and a limit for calls to other zones. BQ means best quality, BB means less bandwidth. When the limit is reached, no more calls are allowed, so the ones going on stay good.</p>
+<pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>new zone 3 4096 bq 1024 bb bmg</b>
+<i>  ↳ Inside: best quality. To other places: save bandwidth. BMG means branch.</i>
+=&gt; <b>prt zone all</b>
+ZONE 001 DES MAIN_OFFICE INTRA 10000 BQ INTER 2048 BQ INTENT MO
+ZONE 002 DES BRANCH_OFFICE INTRA 5000 BQ INTER 1024 BB INTENT BMG
+ZONE 003 DES ZONE_3 INTRA 4096 BQ INTER 1024 BB INTENT BMG
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: NEW ZONE is documented. The PRT ZONE layout is a guess.</p>
+<h2>Try it</h2><p>Find the phone that is not registered. Register it in Inspect, and look again with STIP.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

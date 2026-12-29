@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PBX 101: The Five Ideas Behind Everything | CS 1000 PBX Lesson</title>
+<meta name="description" content="Never touched a phone switch? These five ideas make the rest of the course easy to follow.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/pbx-101-non-tech.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PBX 101: The Five Ideas Behind Everything | CS 1000 PBX Lesson">
+<meta property="og:description" content="Never touched a phone switch? These five ideas make the rest of the course easy to follow.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/pbx-101-non-tech.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PBX 101: The Five Ideas Behind Everything | CS 1000 PBX Lesson","description":"Never touched a phone switch? These five ideas make the rest of the course easy to follow.","url":"https://lavdiu.github.io/CS1K-EMU/guide/pbx-101-non-tech.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › PBX 101: The Five Ideas Behind Everything</nav>
+<main>
+<h1>PBX 101: The Five Ideas Behind Everything</h1><p>Never touched a phone switch? These five ideas make the rest of the course easy to follow.</p>
+<h2>1. A PBX is the company’s own phone exchange</h2><p>All desk phones connect to the PBX. The PBX connects calls between them, and it shares a small number of outside lines (trunks) between everybody. The CS 1000 is a PBX made by Nortel, later Avaya. You manage it by typing commands.</p>
+<h2>2. A load (LD) is a small program</h2><p>After login you see &gt;. Nothing is open yet. You open one program at a time by typing LD and a number. The program asks questions, you answer, and **** closes it. The manuals call these programs overlays; most people say &quot;loads&quot;.</p>
+<ul><li>LD 20 shows phones. It cannot change anything.</li><li>LD 11 changes digital and IP phones. LD 10 does the same for analog phones.</li><li>LD 95 changes the names on the display.</li><li>LD 32 turns phones, cards and loops off and on.</li><li>LD 43 saves.</li></ul>
+<pre>&gt;<b>ld 20</b>
+<i>  ↳ Open the program that shows phones. PT0000 means it is ready.</i>
+PT0000
+REQ: <b>****</b>
+<i>  ↳ Close it. This works from any question.</i>
+OVL000
+&gt;</pre>
+<h2>3. TN is the socket, DN is the number</h2><p>A TN (terminal number) is the socket a phone is wired to, such as 004 0 01 01. A DN (directory number) is the extension people dial, such as 4201. A user tells you the DN. Most commands need the TN. So nearly every job starts in LD 20, turning one into the other.</p>
+<h2>4. A change works at once, but it is not saved</h2><p>The switch runs from working memory. Your change is active as soon as you finish the questions. It is only on disk after LD 43 and EDD. If the switch restarts before that, the change is gone. The badge in the toolbar shows when you have unsaved work.</p>
+<h2>5. You can always get out</h2><p>You cannot break anything by looking. If a question confuses you, leave:</p>
+<ul><li>? lists the valid answers, at questions that end with a colon.</li><li>** throws away the current entry and goes back to REQ.</li><li>**** closes the load and goes back to &gt;.</li><li>! gives you a &gt; in the middle of a question, so you can look up an error with ERR.</li></ul>
+<h2>Try it</h2><p>Run the walkthrough below. It logs in, looks up a phone and leaves. It changes nothing.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

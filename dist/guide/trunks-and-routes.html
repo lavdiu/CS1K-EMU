@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trunks and Routes: How They Fit Together | CS 1000 PBX Lesson</title>
+<meta name="description" content="A trunk is one outside line. A route is a group of them. Learn to read both.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/trunks-and-routes.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Trunks and Routes: How They Fit Together | CS 1000 PBX Lesson">
+<meta property="og:description" content="A trunk is one outside line. A route is a group of them. Learn to read both.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/trunks-and-routes.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Trunks and Routes: How They Fit Together | CS 1000 PBX Lesson","description":"A trunk is one outside line. A route is a group of them. Learn to read both.","url":"https://lavdiu.github.io/CS1K-EMU/guide/trunks-and-routes.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Trunks and Routes: How They Fit Together</nav>
+<main>
+<h1>Trunks and Routes: How They Fit Together</h1><p>A trunk is one outside line. A route is a group of them. Learn to read both.</p>
+<h2>Trunk, route, dial plan</h2><p>One trunk carries one call. Trunks that do the same job are put in a route. The dial plan sends a call to a route, and the route picks a free trunk. So users never choose a trunk.</p>
+<ul><li>LD 16: the route and how it behaves.</li><li>LD 14: the trunks. RTMB says which route a trunk belongs to, and its place in it.</li><li>LD 21: prints both. It cannot change anything.</li></ul>
+<h2>Read a route</h2><p>These are the lines to look at:</p>
+<ul><li>TKTP: the kind of trunk. COT is a plain outside line, DID also lets callers dial an extension directly, TIE goes to another PBX.</li><li>ISDN and DCH: a digital route, and the D-channel it needs.</li><li>ICOG: incoming, outgoing or both (IAO).</li><li>SRCH: LIN always starts at the first trunk, RR takes turns.</li><li>ACOD: a code to reach this route directly. For testing.</li><li>TARG: the phone groups (TGAR) that may not use that code.</li></ul>
+<pre>&gt;<b>ld 21</b>
+PT1000
+REQ: <b>prt</b>
+TYPE: <b>rdb</b>
+CUST <b>0</b>
+ROUT <b>0</b>
+
+TYPE RDB
+CUST 00
+ROUT 0
+DES PSTN_PRI
+TKTP DID
+ESN YES
+DTRK YES
+DGTP PRI
+ISDN YES
+MODE PRA
+DCH 5
+IFC NI2
+ICOG IAO
+SRCH LIN
+TRMB YES
+ACOD 7000
+TARG 01
+CLEN 1
+CDR  YES
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Count its trunks</h2><p>LTM lists the members of a route. The number of members is the number of calls that fit at the same time.</p>
+<pre>&gt;<b>ld 21</b>
+PT1000
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>1</b>
+<i>  ↳ Four analog lines, so four calls.</i>
+
+TYPE TLST
+TKTP COT
+ROUT 1
+DES LOCAL_COT
+TN 004 0 04 00 MBER 1 LOCAL_COT
+TN 004 0 04 01 MBER 2 LOCAL_COT
+TN 004 0 04 02 MBER 3 LOCAL_COT
+TN 004 0 04 03 MBER 4 LOCAL_COT
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Trunk addresses</h2><p>An analog trunk has a normal TN on an NT8D14 or NT8D15 card, such as 4 0 4 0. A digital trunk has a loop and a channel, such as 12 1. Channel 24 of a T1 is the D-channel, so it cannot be a trunk (SCH0125).</p>
+<h2>Try it</h2><p>Print route 0 and list its members. How many calls to the outside can this company make at once?</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

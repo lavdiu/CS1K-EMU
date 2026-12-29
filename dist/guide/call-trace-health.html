@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Following a Live Call (LD 80) | CS 1000 PBX Lesson</title>
+<meta name="description" content="See who is talking to whom, on which trunk, while the call is still going on.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/call-trace-health.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Following a Live Call (LD 80) | CS 1000 PBX Lesson">
+<meta property="og:description" content="See who is talking to whom, on which trunk, while the call is still going on.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/call-trace-health.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Following a Live Call (LD 80) | CS 1000 PBX Lesson","description":"See who is talking to whom, on which trunk, while the call is still going on.","url":"https://lavdiu.github.io/CS1K-EMU/guide/call-trace-health.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Following a Live Call (LD 80)</nav>
+<main>
+<h1>Following a Live Call (LD 80)</h1><p>See who is talking to whom, on which trunk, while the call is still going on.</p>
+<h2>Four ways to find the call</h2><p>Use whatever you know about it:</p>
+<ul><li>TRAC 0 4201: by customer and number.</li><li>TRAC 4 0 1 1: by TN.</li><li>TRAD 12 1: by digital channel.</li><li>TRIP 10.10.20.10: by the IP address of an IP phone.</li></ul>
+<h2>Reading the answer</h2><p>ORIG is the caller, TERM the other side. DIAL DN is what was dialled. ESTD means the two are connected. IDLE TN means no call at this moment.</p>
+<pre>&gt;<b>ld 80</b>
+TRA000
+.<b>trac 0 4201</b>
+<i>  ↳ Alice is calling Reception.</i>
+ACTIVE TN 004 0 01 01
+ORIG 004 0 01 01 0 SCR 0 4201 3904
+TERM 004 0 01 00       0 4200 2616
+DIAL DN 4200
+MAIN PM ESTD
+TALKSLOT ORIG 22 TERM 22
+QUEUE NONE
+.<b>trac 4 0 1 2</b>
+<i>  ↳ Bob is not in a call.</i>
+IDLE TN 004 0 01 02
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>What it is good for</h2><p>It only helps while the call is up, so keep the user on the phone.</p>
+<ul><li>Noise on outside calls: trace a few of them. If it is always the same trunk, disable that trunk.</li><li>A trunk that is always busy: trace it. If there is no real call, the trunk hangs.</li><li>A strange number on the display: find out where the call comes from.</li></ul>
+<h2>Try it</h2><p>Start a call in the call simulator in Inspect, then find it once by number and once by TN.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Date, Time and Summer Time (LD 2) | CS 1000 PBX Lesson</title>
+<meta name="description" content="A wrong clock makes every call record, alarm and backup time wrong. It takes one minute to check.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/clock-dst.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Date, Time and Summer Time (LD 2) | CS 1000 PBX Lesson">
+<meta property="og:description" content="A wrong clock makes every call record, alarm and backup time wrong. It takes one minute to check.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/clock-dst.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Date, Time and Summer Time (LD 2) | CS 1000 PBX Lesson","description":"A wrong clock makes every call record, alarm and backup time wrong. It takes one minute to check.","url":"https://lavdiu.github.io/CS1K-EMU/guide/clock-dst.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Date, Time and Summer Time (LD 2)</nav>
+<main>
+<h1>Date, Time and Summer Time (LD 2)</h1><p>A wrong clock makes every call record, alarm and backup time wrong. It takes one minute to check.</p>
+<h2>Read and set</h2><p>TTAD prints day, date and time. STAD sets them: day, month, year, hour, minute, second. The day comes first, also in the United States. STAD 12 28 is refused with SCH0600.</p>
+<pre>&gt;<b>ld 2</b>
+TFC000
+.<b>ttad</b>
+SUN 27 12 2026 11 00 00
+.<b>stad 28 12 2026 08 30 00</b>
+<i>  ↳ 28 December 2026, 08:30.</i>
+.<b>ttad</b>
+MON 28 12 2026 08 30 00
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Summer time</h2><p>FWTM is when the clock goes forward and BWTM when it goes back: month, week, day, hour. L means the last week of the month. SDST turns the automatic change on or off.</p>
+<ul><li>United States: second Sunday in March, first Sunday in November. This is the setting in the lab.</li><li>European Union: last Sunday in March, last Sunday in October.</li></ul>
+<pre>&gt;<b>ld 2</b>
+TFC000
+.<b>tdst</b>
+<i>  ↳ The present rule.</i>
+SDST ON
+FWTM MAR 2 SUN 2 (AT 02:00)
+BWTM NOV 1 SUN 2 (AT 02:00)
+.<b>fwtm mar l sun 2</b>
+<i>  ↳ Europe: forward.</i>
+FWTM MAR LAST SUN 2 (AT 02:00)
+.<b>bwtm oct l sun 3</b>
+<i>  ↳ Europe: back.</i>
+BWTM OCT LAST SUN 3 (AT 03:00)
+.<b>tdst</b>
+SDST ON
+FWTM MAR LAST SUN 2 (AT 02:00)
+BWTM OCT LAST SUN 3 (AT 03:00)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: These commands are not confirmed for your release.</p>
+<h2>If the time is wrong again next week</h2><p>Then something else sets it, or the hardware clock drifts. Phones and voicemail can also have their own clock. Compare them before you blame the switch.</p>
+<h2>Try it</h2><p>Print the time and the summer-time rule. Set the rule for where you live, then save.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

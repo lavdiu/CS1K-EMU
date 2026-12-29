@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logging In, Lockout and the Escape Keys | CS 1000 PBX Lesson</title>
+<meta name="description" content="How a session starts, what happens after wrong passwords, and the keys that work inside every load.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/tty-basics.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Logging In, Lockout and the Escape Keys | CS 1000 PBX Lesson">
+<meta property="og:description" content="How a session starts, what happens after wrong passwords, and the keys that work inside every load.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/tty-basics.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Logging In, Lockout and the Escape Keys | CS 1000 PBX Lesson","description":"How a session starts, what happens after wrong passwords, and the keys that work inside every load.","url":"https://lavdiu.github.io/CS1K-EMU/guide/tty-basics.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Logging In, Lockout and the Escape Keys</nav>
+<main>
+<h1>Logging In, Lockout and the Escape Keys</h1><p>How a session starts, what happens after wrong passwords, and the keys that work inside every load.</p>
+<h2>Starting a session</h2><p>Press Enter to wake the port. It prints a header with the time and the port number. Type LOGI and your user name, then the password at PASS?. Nothing shows while you type the password. That is normal. When you are done, LOGO logs you out.</p>
+<pre>&gt;logi admin1
+PASS?
+&gt;</pre>
+<h2>Wrong passwords</h2><p>Each failed login prints OVL428. After too many in a row, the port locks and prints OVL400. The limit is FLTH in LD 17 (3 by default) and the lock time is LOCK. In the lab a lock lasts 60 seconds, or use the clear-lock button in the toolbar.</p>
+<h2>Keys that work inside a load</h2><p>Learn these before anything else:</p>
+<ul><li>Enter: take the default, keep the old value, or skip.</li><li>?: list valid answers. Only at questions that end with a colon.</li><li>*: ask the same question again.</li><li>**: drop this entry and go back to REQ.</li><li>****: close the load. An unfinished entry is thrown away.</li><li>!: get a &gt; for WHO or ERR, then come back to the same question.</li></ul>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>?</b>
+<i>  ↳ REQ ends with a colon, so ? works.</i>
+PRT LTN LUC LUDU LUU LUVU END NEW CHG OUT MOV CPY CHGTYP
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>*</b>
+<i>  ↳ Asks TN again.</i>
+TN   <b>**</b>
+<i>  ↳ Back to REQ.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>One exception: ADAN in LD 17</h2><p>In LD 17 you can edit several ports in a row. After each one the question ADAN comes back. **** at that question saves the ports you finished. In the middle of a port, **** still throws that port away.</p>
+<h2>Only one person per load</h2><p>The switch does not let two terminals work in the same load at once. The second one gets OVL429. WHO shows who is logged in and where.</p>
+<pre>&gt;<b>who</b>
+PORT ID  OVERLAY  NAME       SPRT  MONITOR
+ TTY 00      0    ADMIN1
+&gt;</pre>
+<h2>Try it</h2><p>Log in, open LD 20, try ?, * and **, and leave with ****.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

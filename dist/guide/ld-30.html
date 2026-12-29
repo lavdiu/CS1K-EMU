@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 30 Network &amp; Signaling Diagnostics | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 30 tests the path between the switch and its loops, shelves and phones. LD 32 tells you whether something is enabled. LD 30 tells you whether it…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-30.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 30 Network &amp; Signaling Diagnostics | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 30 tests the path between the switch and its loops, shelves and phones. LD 32 tells you whether something is enabled. LD 30 tells you whether it…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-30.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 30 Network & Signaling Diagnostics | CS 1000 Commands","description":"CS 1000 LD 30 tests the path between the switch and its loops, shelves and phones. LD 32 tells you whether something is enabled. LD 30 tells you whether it…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-30.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 30</nav>
+<main>
+<h1>LD 30: Network &amp; Signaling Diagnostics (NWS000)</h1><p>LD 30 tests the path between the switch and its loops, shelves and phones. LD 32 tells you whether something is enabled. LD 30 tells you whether it answers.</p>
+<h2>When you use LD 30</h2><ul><li>After replacing or enabling a card</li><li>A whole shelf or loop behaves strangely</li><li>To prove that the switch side is fine</li></ul>
+<h2>LD 30 commands</h2><dl><dt><code>STAT</code></dt><dd>Count of enabled and disabled loops.</dd><dt><code>STAT loop</code></dt><dd>State of one loop, with busy and disabled counts.</dd><dt><code>LOOP loop | ALL</code></dt><dd>Test one loop or all of them.</dd><dt><code>SHLF loop shelf</code></dt><dd>Test one shelf.</dd><dt><code>UNTT l s c [u]</code></dt><dd>Test a card or one unit.</dd><dt><code>LDIS</code></dt><dd>List disabled loops.</dd><dt><code>LENL</code></dt><dd>List enabled loops.</dd><dt><code>DISL loop / ENLL loop</code></dt><dd>Disable or enable a loop. DISL drops every phone on it.</dd><dt><code>END</code></dt><dd>Stop a running test.</dd></dl>
+<h2>Example: Test from the outside in</h2><pre>&gt;<b>ld 30</b>
+NWS000
+.<b>stat</b>
+2 ENBL, 0 DSBL
+.<b>stat 4</b>
+0 BUSY, 2 DSBL
+.<b>loop 4</b>
+<i>  ↳ The whole loop.</i>
+OK
+.<b>shlf 4 0</b>
+<i>  ↳ One shelf.</i>
+OK
+.<b>untt 4 0 1 0</b>
+<i>  ↳ One phone.</i>
+OK
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>NWS002</code></dt><dd>END was typed while no test was running. Leave with ****.</dd></dl>
+<h2>Check your work</h2><p>OK means the test passed. If LD 30 is fine and the phone is still dead, look at the cable or the phone.</p><h2>Undo</h2><p>ENLL reverses DISL. The tests change nothing.</p>
+<p class="muted">Approximated: The banner, STAT and LOOP are documented. Some result texts are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="card-troubleshooting.html">Finding a Faulty Card, Port or Phone</a></li><li><a href="io-background-tests.html">Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-45.html">LD 45: Background Signaling &amp; Switching Diagnostics (BSD000)</a></li><li><a href="ld-60.html">LD 60: Digital Trunk Interface / PRI Diagnostics (DTI000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

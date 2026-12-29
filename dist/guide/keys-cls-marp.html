@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keys, Shared Numbers and MARP | CS 1000 PBX Lesson</title>
+<meta name="description" content="What the key functions mean, what happens when two phones share a number, and which one is in charge.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/keys-cls-marp.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Keys, Shared Numbers and MARP | CS 1000 PBX Lesson">
+<meta property="og:description" content="What the key functions mean, what happens when two phones share a number, and which one is in charge.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/keys-cls-marp.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Keys, Shared Numbers and MARP | CS 1000 PBX Lesson","description":"What the key functions mean, what happens when two phones share a number, and which one is in charge.","url":"https://lavdiu.github.io/CS1K-EMU/guide/keys-cls-marp.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Keys, Shared Numbers and MARP</nav>
+<main>
+<h1>Keys, Shared Numbers and MARP</h1><p>What the key functions mean, what happens when two phones share a number, and which one is in charge.</p>
+<h2>Four kinds of line key</h2><p>The first letters say how many calls, the last letter says whether it rings.</p>
+<ul><li>SCR: one call at a time, rings.</li><li>SCN: one call at a time, only flashes.</li><li>MCR: several calls at once, rings.</li><li>MCN: several calls at once, only flashes.</li><li>All phones that share a number must use the same kind, S or M. Mixing gives SCH0187.</li></ul>
+<h2>One phone is in charge: MARP</h2><p>When a number is on several phones, one of them holds MARP. Its FDN and HUNT decide where an unanswered or busy call goes. When you add the number to another phone, the switch shows the present owner and asks MARP. Answer NO, or voicemail may stop working for the real owner. SCH5524 tells you that the owner changed.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4200</b>
+<i>  ↳ Three keys on two phones.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4200
+     CPND
+       NAME Reception,Desk
+       XPLN 14
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 00    KEY 00 H MARP  DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 00    KEY 01 H       DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 01    KEY 01 H       DES ALICE     27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Key numbers depend on the model</h2><p>A key that the model does not have gives SCH0361.</p>
+<ul><li>2616: keys 0 to 15.</li><li>3904, 1120, 1140: keys 0 to 11, then fixed keys: 16 message, 17 transfer, 19 forward, 21 park.</li><li>A message key on key 0 gives SCH0655. A second message key gives SCH0659.</li></ul>
+<h2>Four codes people misread</h2><p>These cause wrong changes again and again:</p>
+<ul><li>DNDA is dialed name display allowed. It is not do-not-disturb.</li><li>MTD is maintenance phone denied. It has nothing to do with tenants.</li><li>HFA allows hands-free. HFD denies it.</li><li>FWD does not exist (SCH1510). Forwarding is a CFW key, or FTR CFW on an analog phone.</li></ul>
+<h2>Try it</h2><p>Print DN 4200. Find both phones, their keys, and which one has MARP.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

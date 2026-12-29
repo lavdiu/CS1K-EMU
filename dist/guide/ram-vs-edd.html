@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Working Memory and the Saved Database (EDD) | CS 1000 PBX Lesson</title>
+<meta name="description" content="Why a change can work all day and be gone after a restart, and how to be sure it is saved.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ram-vs-edd.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Working Memory and the Saved Database (EDD) | CS 1000 PBX Lesson">
+<meta property="og:description" content="Why a change can work all day and be gone after a restart, and how to be sure it is saved.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ram-vs-edd.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Working Memory and the Saved Database (EDD) | CS 1000 PBX Lesson","description":"Why a change can work all day and be gone after a restart, and how to be sure it is saved.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ram-vs-edd.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Working Memory and the Saved Database (EDD)</nav>
+<main>
+<h1>Working Memory and the Saved Database (EDD)</h1><p>Why a change can work all day and be gone after a restart, and how to be sure it is saved.</p>
+<h2>Two copies</h2><p>The switch works from memory. Every change goes there and is active at once. The disk holds a second copy, which is read only when the switch starts. Until you save, the two are different.</p>
+<h2>Save with EDD, prove it with DAT</h2><p>EDD in LD 43 writes memory to disk. This is called a data dump. DAT lists the saved copies with a time and a sequence number. After a good EDD the number of Main is one higher.</p>
+<pre>&gt;<b>ld 43</b>
+EDD000
+.<b>dat</b>
+<i>  ↳ Main is number 5742.</i>
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 01:00:14 345088 5742
+Secondary 750Q 26/12/2026 at 01:00:14 345088 5741
+Backup 750Q 27/12/2026 at 01:00:14 345088 5742
+.<b>edd</b>
+<i>  ↳ Wait for DATADUMP COMPLETE.</i>
+DB SEQ NUM = 5743
+CONFIG
+PHYSICAL MAP
+BCS TEMPLATE
+PBX TEMPLATE
+SUPER
+CUST
+ROUTE
+LTN TN
+CHECKING
+SIZE (KBYTES) = 877
+DATADUMP COMPLETE
+Starting database backup
+Database backup Complete!
+.<b>dat</b>
+<i>  ↳ Main is now 5743. The old one moved to Secondary.</i>
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 11:00:00 345088 5743
+Secondary 750Q 27/12/2026 at 01:00:14 345088 5742
+Backup 750Q 27/12/2026 at 11:00:00 345088 5743
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>When not to save</h2><p>Not saving is your undo. If a change goes wrong, do not run EDD. In the lab, &quot;Reload system&quot; restarts from the saved copy and your change is gone. On a real switch a restart drops calls, so it is a last resort: undo the change by hand instead.</p>
+<h2>Turning equipment on is a change too</h2><p>It is not only LD 10 and LD 11. In the lab, a phone you enable with LD 32 is disabled again after a reload if you did not save.</p>
+<h2>Try it</h2><p>Enable 4 0 2 2 in LD 32, click Reload system, and look again. Then repeat it with an EDD in between.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

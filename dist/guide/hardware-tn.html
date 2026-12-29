@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Addresses: Loops, Shelves, Cards and Units | CS 1000 PBX Lesson</title>
+<meta name="description" content="Read any TN at a glance: four numbers for phones, two for digital trunks, and a virtual loop for IP phones.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/hardware-tn.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Addresses: Loops, Shelves, Cards and Units | CS 1000 PBX Lesson">
+<meta property="og:description" content="Read any TN at a glance: four numbers for phones, two for digital trunks, and a virtual loop for IP phones.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/hardware-tn.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Addresses: Loops, Shelves, Cards and Units | CS 1000 PBX Lesson","description":"Read any TN at a glance: four numbers for phones, two for digital trunks, and a virtual loop for IP phones.","url":"https://lavdiu.github.io/CS1K-EMU/guide/hardware-tn.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Addresses: Loops, Shelves, Cards and Units</nav>
+<main>
+<h1>Addresses: Loops, Shelves, Cards and Units</h1><p>Read any TN at a glance: four numbers for phones, two for digital trunks, and a virtual loop for IP phones.</p>
+<h2>Four numbers for a phone</h2><p>A TN goes from big to small: loop, shelf, card, unit. You can leave out the zeros in front. The switch prints them anyway.</p>
+<pre>004 0 01 03
+ |  |  |  unit: the port on the card (0 to 31)
+ |  |  card: the slot (1 to 10)
+ |  shelf (0 or 1)
+ loop: a multiple of 4</pre>
+<h2>The cards in this lab</h2><p>The card decides what can be connected. The wrong kind of phone gives SCH0126.</p>
+<ul><li>NT8D02: digital phones. Units 0 to 15 are voice, 16 to 31 are data.</li><li>NT8D09: analog phones, 16 units.</li><li>NT8D14: analog trunks, 8 units.</li><li>NT8D15: E&amp;M trunks (lines between two switches), 4 units.</li></ul>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0</b>
+<i>  ↳ The cards on loop 4, shelf 0.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 ENBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>stat 4 0 1</b>
+<i>  ↳ The units on card 1.</i>
+00 = UNIT 00 = IDLE  (2616)
+01 = UNIT 01 = IDLE  (3904)
+02 = UNIT 02 = IDLE  (3904)
+03 = UNIT 03 = IDLE  (3904)
+04 = UNIT 04 = IDLE  (2616)
+05 = UNIT 05 = IDLE  (2616)
+06 = UNIT 06 = UNEQ
+07 = UNIT 07 = UNEQ
+<i>… 24 more lines</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>IP phones: a loop that is not there</h2><p>An IP phone is on the network, not on a card. It still needs a TN, so the switch keeps a virtual loop for them. In this lab that is loop 96. The status word is different too: an IP phone can be programmed and still not be registered.</p>
+<h2>Digital trunks: loop and channel</h2><p>A digital line to the carrier is a loop of its own, with channels in place of cards and units. So its TN has two numbers: 12 1 is channel 1 on loop 12. On a T1 line, channels 1 to 23 carry calls and channel 24 carries the signalling.</p>
+<h2>Try it</h2><p>Open the hardware tree in Inspect. Find a phone, an IP phone and a trunk channel, and say each TN out loud.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

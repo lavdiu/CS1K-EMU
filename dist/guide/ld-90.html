@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 90 ESN Network Translation Tables | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 90 is the lookup table of the outside dial plan. After the access code is removed, the switch compares the remaining digits with three lists:…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-90.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 90 ESN Network Translation Tables | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 90 is the lookup table of the outside dial plan. After the access code is removed, the switch compares the remaining digits with three lists:…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-90.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 90 ESN Network Translation Tables | CS 1000 Commands","description":"CS 1000 LD 90 is the lookup table of the outside dial plan. After the access code is removed, the switch compares the remaining digits with three lists:…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-90.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 90</nav>
+<main>
+<h1>LD 90: ESN Network Translation Tables (ESN000)</h1><p>LD 90 is the lookup table of the outside dial plan. After the access code is removed, the switch compares the remaining digits with three lists: area codes (NPA), local exchanges (NXX) and special numbers (SPN) such as 911 or 011. The match gives a route list number (RLI) for LD 86.</p><p>If nothing matches, the call fails, however free the trunks are and however senior the caller is.</p>
+<h2>When you use LD 90</h2><ul><li>Users get an error for one area code or service number</li><li>Send some numbers over a cheaper route</li><li>Emergency numbers: check these after every dial plan change</li></ul>
+<h2>LD 90 commands</h2><dl><dt><code>NEW</code></dt><dd>Add a number.</dd><dt><code>CHG</code></dt><dd>Change where a number goes.</dd><dt><code>OUT</code></dt><dd>Remove a number.</dd><dt><code>PRT</code></dt><dd>Print a list. Enter at the number prints all.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>All types</h2><dl><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>FEAT</code></dt><dd>NET is the network translation table.</dd><dt><code>TRAN</code></dt><dd>Which access code these numbers follow. AC1 is the &quot;dial 9&quot; table.</dd><dt><code>TYPE</code></dt><dd>NPA is an area code, NXX a local exchange, SPN any special number such as 911 or 011.</dd></dl>
+<h2>TYPE SPN</h2><dl><dt><code>SPN</code></dt><dd>Leading digits to match after the access code.</dd><dt><code>FLEN</code></dt><dd>How many digits to expect for this special number before the call is sent.</dd><dt><code>INPL</code></dt><dd>Setting stored with a special number. Real printouts show YES; its effect is not simulated.</dd><dt><code>RLI</code></dt><dd>The LD 86 route list that carries these calls.</dd><dt><code>SDRR</code></dt><dd>Shown as NONE in real printouts. The lab does not simulate it.</dd><dt><code>ITEI</code></dt><dd>Shown as NONE in real printouts. The lab does not simulate it.</dd></dl>
+<h2>TYPE NPA and NXX</h2><dl><dt><code>NPA</code></dt><dd>Three-digit area code to route.</dd><dt><code>NXX</code></dt><dd>Three-digit local exchange to route.</dd><dt><code>RLI</code></dt><dd>The LD 86 route list that carries these calls.</dd></dl>
+<h2>Example: Add an area code</h2><pre>&gt;<b>ld 90</b>
+ESN000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>prt</b>
+CUST <b>0</b>
+FEAT <b>net</b>
+TRAN <b>ac1</b>
+TYPE <b>npa</b>
+NPA  <b>⏎</b>
+<i>  ↳ Enter lists all area codes.</i>
+NPA  212
+RLI  2
+NPA  800
+RLI  1
+REQ  <b>new</b>
+CUST <b>0</b>
+FEAT <b>net</b>
+TRAN <b>ac1</b>
+<i>  ↳ The table behind &quot;dial 9&quot;.</i>
+TYPE <b>npa</b>
+NPA  <b>415</b>
+RLI  <b>2</b>
+<i>  ↳ Same route list as the other long-distance code.</i>
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0274</code></dt><dd>The number was left empty on a change.</dd><dt><code>SCH0101</code></dt><dd>FEAT, TRAN or TYPE was not recognized. This load has no colon prompts, so ? does not help here.</dd></dl>
+<h2>Check your work</h2><p>Route tracer in Inspect, with the full number as a user would dial it.</p><h2>Undo</h2><p>OUT removes the entry.</p>
+<p class="muted">Approximated: The special-number prompts and printout follow a real session. NPA and NXX are simplified, and the lab has no AC2 table.</p>
+<h2>Read next</h2><ul><li><a href="dial-plan-esn.html">What Happens When Someone Dials 9</a></li><li><a href="ld-86.html">LD 86: ESN Access, Route Lists &amp; Digit Manipulation (ESN000)</a></li><li><a href="ld-87.html">LD 87: ESN NCOS-to-FRL &amp; CDP Tables (ESN000)</a></li><li><a href="ld-16.html">LD 16: Route Data Block (RDB000)</a></li><li><a href="ld-49.html">LD 49: Flexible Code Restriction &amp; Digit Conversion (DGT000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

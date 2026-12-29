@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 14 Trunk Administration | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 14 builds trunks: the individual circuits that carry calls to and from the outside. One trunk carries one call.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-14.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 14 Trunk Administration | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 14 builds trunks: the individual circuits that carry calls to and from the outside. One trunk carries one call.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-14.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 14 Trunk Administration | CS 1000 Commands","description":"CS 1000 LD 14 builds trunks: the individual circuits that carry calls to and from the outside. One trunk carries one call.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-14.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 14</nav>
+<main>
+<h1>LD 14: Trunk Administration (TRK000)</h1><p>LD 14 builds trunks: the individual circuits that carry calls to and from the outside. One trunk carries one call.</p><p>A trunk is useless alone. RTMB ties it to a route built in LD 16, and callers reach the route, never the single trunk. So always build in this order: loop or card in LD 17, route in LD 16, trunks in LD 14.</p>
+<h2>When you use LD 14</h2><ul><li>Add capacity to a route</li><li>Turn on the channels of a new PRI</li><li>Move a trunk to another port</li><li>Take a dead circuit out of the search order</li></ul>
+<h2>LD 14 commands</h2><dl><dt><code>NEW [n]</code></dt><dd>Build one trunk, or n in a row. NEW 23 builds a whole T1.</dd><dt><code>CHG</code></dt><dd>Change a trunk.</dd><dt><code>OUT [n]</code></dt><dd>Remove one trunk, or n in a row.</dd><dt><code>MOV</code></dt><dd>Move a trunk to a free port.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>NEW, in order</h2><dl><dt><code>TYPE</code></dt><dd>The kind of trunk. It should match TKTP on the route it joins.</dd><dt><code>TN</code></dt><dd>PRI channels: loop and channel, such as 12 1. Trunk cards: loop shelf card unit.</dd><dt><code>DES</code></dt><dd>Short alphanumeric label printed on reports and station blocks (1-6 characters). Mandatory when creating a new set.</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>NCOS</code></dt><dd>0-99 index mapped via LD 87 NCTL to a Facility Restriction Level (FRL) controlling which trunk routes a caller may use.</dd><dt><code>RTMB</code></dt><dd>Ties this trunk to a route: route number, then member number within it. The route must already exist in LD 16.</dd><dt><code>TGAR</code></dt><dd>0-31 restriction group checked against route TARG lists on direct ACOD dialing (and ESN calls when ESN TGAR is YES).</dd><dt><code>CLS</code></dt><dd>Restriction and dialing codes for the trunk, separated by spaces.</dd></dl>
+<h2>MOV</h2><dl><dt><code>TOTN</code></dt><dd>The free trunk port the member moves to.</dd></dl>
+<h2>Example: Add an analog trunk to route 1</h2><pre>&gt;<b>ld 14</b>
+TRK000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>cot</b>
+<i>  ↳ Must match TKTP on the route.</i>
+TN   <b>4 0 4 4</b>
+<i>  ↳ Units 0 to 3 of this NT8D14 are in use, 4 to 7 are free.</i>
+DES  <b>COT_05</b>
+CUST <b>0</b>
+NCOS <b>0</b>
+RTMB <b>1 5</b>
+<i>  ↳ Route 1, member 5.</i>
+TGAR <b>1</b>
+CLS  <b>unr dtn</b>
+<i>  ↳ Unrestricted, touch-tone.</i>
+REQ: <b>****</b>
+OVL000
+&gt;<b>ld 21</b>
+<i>  ↳ Check it: the new member is listed under its route.</i>
+PT1000
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>1</b>
+
+TYPE TLST
+TKTP COT
+ROUT 1
+DES LOCAL_COT
+TN 004 0 04 00 MBER 1 LOCAL_COT
+TN 004 0 04 01 MBER 2 LOCAL_COT
+TN 004 0 04 02 MBER 3 LOCAL_COT
+TN 004 0 04 03 MBER 4 LOCAL_COT
+TN 004 0 04 04 MBER 5 COT_05
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0101</code></dt><dd>The route in RTMB does not exist yet. Build it in LD 16 first.</dd><dt><code>SCH0122</code></dt><dd>That digital loop does not exist. Add it in LD 17 CEQU.</dd><dt><code>SCH0125</code></dt><dd>The channel is out of range. A T1 has 1 to 23, an E1 has 1 to 30; the rest is signaling.</dd><dt><code>SCH0126</code></dt><dd>The TN is on a phone card, not a trunk card.</dd><dt><code>SCH0127</code></dt><dd>That port or channel already has a trunk.</dd></dl>
+<h2>Check your work</h2><p>LD 21 LTM lists the members of a route. LD 32 STAT shows an analog trunk, LD 60 STAT a PRI channel.</p><h2>Undo</h2><p>OUT removes the trunk. Do this before you delete its route.</p>
+<p class="muted">Approximated: Real systems ask more questions, such as signaling type and start arrangement, depending on the trunk type. The lab asks the ones listed here.</p>
+<h2>Read next</h2><ul><li><a href="trunks-and-routes.html">Trunks and Routes: How They Fit Together</a></li><li><a href="trunk-route-build.html">Building a Route, From Nothing to the First Call</a></li><li><a href="e1-multi-customer.html">E1 Lines and a Second Customer</a></li><li><a href="ld-16.html">LD 16: Route Data Block (RDB000)</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li><li><a href="ld-21.html">LD 21: Print Customer &amp; Route Data (PT1000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-60.html">LD 60: Digital Trunk Interface / PRI Diagnostics (DTI000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

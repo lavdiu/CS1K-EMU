@@ -52,6 +52,7 @@ Progress (passed labs, quiz answers, walkthrough position, study log) is kept in
   * **Quiz (80 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
   * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **37 overlays** and error codes.
   * **Walkthroughs (24 annotated scripts):** Step-by-step terminal workflows with **Send Next Step**, **Paste & Run All**, and **Copy Script**.
+  * **Web pages:** the build also writes every lesson and load as a plain page under `guide/`, plus `sitemap.xml`, so search engines can index them.
 * **Inspect:**
   * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, T1/E1 `PRI` loops, `D-Channels`).
   * **Interactive Desk Phone Simulator (`PhoneKeymap`):** Click phone keys to test live calls, Transfer (`TRN`), Call Park (`PRK`), Call Forward (`CFW`), Voicemail lamp (`MWK`/`MWA`), Call Pickup (`PUA`/`RNP`), and Ringing vs. Silent shared lines (`SCR` vs. `SCN`).

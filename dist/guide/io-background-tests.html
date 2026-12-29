@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137) | CS 1000 PBX Lesson</title>
+<meta name="description" content="Five small maintenance loads. You need them rarely, but then you need to know which one.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/io-background-tests.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137) | CS 1000 PBX Lesson">
+<meta property="og:description" content="Five small maintenance loads. You need them rarely, but then you need to know which one.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/io-background-tests.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137) | CS 1000 PBX Lesson","description":"Five small maintenance loads. You need them rarely, but then you need to know which one.","url":"https://lavdiu.github.io/CS1K-EMU/guide/io-background-tests.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137)</nav>
+<main>
+<h1>Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137)</h1><p>Five small maintenance loads. You need them rarely, but then you need to know which one.</p>
+<h2>Which one for which problem?</h2><p>Start from the complaint:</p>
+<ul><li>A terminal or the call-record printer is dead: LD 37.</li><li>A phone sounds bad or fails although it is IDLE: LD 30.</li><li>Did the switch test itself last night? LD 45.</li><li>A computer application lost the switch: LD 48, then LD 137.</li></ul>
+<h2>Ports (LD 37)</h2><p>Each terminal, printer or network session uses a port (TTY). STAT lists them. You cannot disable the port you are using.</p>
+<pre>&gt;<b>ld 37</b>
+IOD000
+.<b>stat</b>
+<i>  ↳ Port 1 is disabled.</i>
+TTY  0 : ENBL  DES: LOCAL      (SDI)
+TTY  1 : DSBL  DES: REMOTE     (SDI)
+TTY  2 : ENBL  DES: CDR        (SDI)
+TTY 14 : ENBL  DES: ELAN_PTY   (PTY)
+.<b>enl tty 1</b>
+OK
+.<b>tty 1</b>
+<i>  ↳ Send a test pattern.</i>
+ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789&quot;#$ %*!&amp;()&lt;&gt;=:,.?
+OK
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The output is a guess.</p>
+<h2>Test the speech path (LD 30)</h2><p>Go from large to small until a test fails. That is where the fault is.</p>
+<pre>&gt;<b>ld 30</b>
+NWS000
+.<b>loop 4</b>
+<i>  ↳ The loop.</i>
+OK
+.<b>shlf 4 0</b>
+<i>  ↳ The shelf.</i>
+OK
+.<b>untt 4 0 1 0</b>
+<i>  ↳ One phone.</i>
+OK
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Background tests (LD 45)</h2><p>The switch tests itself at night. AUD000 means it found nothing. You can also start a test by hand.</p>
+<pre>&gt;<b>ld 45</b>
+BSD000
+.<b>stat</b>
+BSD SCHEDULE: ENBL
+SUPERLOOPS: 2 ENBL, 0 DSBL
+LAST AUDIT: AUD000
+.<b>test 4</b>
+INTERLOOP TEST START
+LOOP 004 OK
+.<b>aud</b>
+AUD000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The commands and output are partly guesses.</p>
+<h2>Links to computers (LD 48 and LD 137)</h2><p>The ELAN is the management network of the switch. Voicemail and call-center software use it. If LD 48 is not ACTIVE, check the network link in LD 137.</p>
+<pre>&gt;<b>ld 48</b>
+LNK000
+.<b>stat elan</b>
+
+SERVER TASK: ENABLED
+ELAN #: 016
+APPL_IP_ID: 10 .0 .74 .5 LYR7: ACTIVE EMPTY APPL ACTIVE
+.<b>****</b>
+OVL000
+&gt;<b>ld 137</b>
+CIOD000
+.<b>stat elnk</b>
+ELNK 016: ACTIVE  IP 10.0.74.5
+.<b>stat host</b>
+HOST ACME: CONNECTED  10.10.20.2
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: STAT ELAN follows a real capture. The LD 137 output is a guess.</p>
+<h2>Try it</h2><p>Enable port 1, send a test pattern, then check the ELAN.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

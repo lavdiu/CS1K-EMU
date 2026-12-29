@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 93 Multi-Tenant Service | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 93 divides one customer into tenants: companies or departments that share a switch but should be separate. Each tenant can have its own operator,…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-93.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 93 Multi-Tenant Service | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 93 divides one customer into tenants: companies or departments that share a switch but should be separate. Each tenant can have its own operator,…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-93.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 93 Multi-Tenant Service | CS 1000 Commands","description":"CS 1000 LD 93 divides one customer into tenants: companies or departments that share a switch but should be separate. Each tenant can have its own operator,…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-93.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 93</nav>
+<main>
+<h1>LD 93: Multi-Tenant Service (MTS000, approx)</h1><p>LD 93 divides one customer into tenants: companies or departments that share a switch but should be separate. Each tenant can have its own operator, and an access list says which tenants it may call.</p>
+<h2>When you use LD 93</h2><ul><li>A shared building with several companies</li><li>A department that others may not call directly</li></ul>
+<h2>LD 93 commands</h2><dl><dt><code>NEW</code></dt><dd>Create a tenant.</dd><dt><code>CHG</code></dt><dd>Change its label, operator or access list.</dd><dt><code>OUT</code></dt><dd>Remove a tenant.</dd><dt><code>PRT</code></dt><dd>Print one, or all with Enter at TEN.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>NEW, in order</h2><dl><dt><code>TYPE</code></dt><dd>Enter TEN to manage tenant partitions.</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>TEN</code></dt><dd>Tenant partition ID (1–511). On PRT, press Enter to list all tenants (seeded: 1, 2).</dd><dt><code>DES</code></dt><dd>Short alphanumeric label printed on reports and station blocks (1-6 characters). Mandatory when creating a new set.</dd><dt><code>ATDN</code></dt><dd>Reception/operator extension for calls dialed to 0 inside this tenant.</dd><dt><code>ACCS</code></dt><dd>Space-separated tenant numbers that this tenant is permitted to call.</dd></dl>
+<h2>Example: Add a tenant that may call the head office</h2><pre>&gt;<b>ld 93</b>
+MTS000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>prt</b>
+TYPE <b>ten</b>
+CUST <b>0</b>
+TEN  <b>⏎</b>
+<i>  ↳ Enter lists all tenants.</i>
+TYPE TEN
+CUST 0
+TEN  1
+DES  CORP_HQ
+ATDN 4200
+ACCS 1 2
+TYPE TEN
+CUST 0
+TEN  2
+DES  TENANT_B
+ATDN 4300
+ACCS 2
+REQ  <b>new</b>
+TYPE <b>ten</b>
+CUST <b>0</b>
+TEN  <b>3</b>
+DES  <b>TENANT_C</b>
+ATDN <b>4301</b>
+<i>  ↳ Who answers for this tenant.</i>
+ACCS <b>1 3</b>
+<i>  ↳ May call tenant 1 and itself.</i>
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0231</code></dt><dd>The tenant does not exist.</dd><dt><code>SCH0181</code></dt><dd>NEW on a tenant number that is taken.</dd><dt><code>One-way access</code></dt><dd>ACCS works in one direction. Tenant 1 must also list 3 to call back.</dd></dl>
+<h2>Check your work</h2><p>PRT and compare the access lists on both sides.</p><h2>Undo</h2><p>OUT removes the tenant. Change ACCS back with CHG.</p>
+<p class="muted">Approximated: Multi-tenant service is real. The banner, prompts and printout are not confirmed, and lab calls do not check tenant access.</p>
+<h2>Read next</h2><ul><li><a href="consoles-night-tenants.html">Reception: Consoles, Night Service, Tones and Tenants</a></li><li><a href="ld-12.html">LD 12: Attendant Console Administration (ATT000, approx)</a></li><li><a href="ld-15.html">LD 15: Customer Data Block (CDB000)</a></li><li><a href="ld-11.html">LD 11: Digital &amp; IP Telephones (SL1000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Before You Add a Phone: Licence, Port and Number | CS 1000 PBX Lesson</title>
+<meta name="description" content="Three quick checks that prevent most errors in LD 10 and LD 11.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/pre-provision-audit.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Before You Add a Phone: Licence, Port and Number | CS 1000 PBX Lesson">
+<meta property="og:description" content="Three quick checks that prevent most errors in LD 10 and LD 11.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/pre-provision-audit.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Before You Add a Phone: Licence, Port and Number | CS 1000 PBX Lesson","description":"Three quick checks that prevent most errors in LD 10 and LD 11.","url":"https://lavdiu.github.io/CS1K-EMU/guide/pre-provision-audit.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Before You Add a Phone: Licence, Port and Number</nav>
+<main>
+<h1>Before You Add a Phone: Licence, Port and Number</h1><p>Three quick checks that prevent most errors in LD 10 and LD 11.</p>
+<h2>1. Is there a licence left?</h2><p>Each kind of phone has its own licence count. Look at LEFT.</p>
+<pre>&gt;<b>ld 22</b>
+PT2000
+REQ  <b>slt</b>
+ANALOGUE TELEPHONES 88 LEFT 85 USED 3
+DIGITAL TELEPHONES 336 LEFT 327 USED 9
+INTERNET TELEPHONES 64 LEFT 60 USED 4
+ACD AGENTS 80 LEFT 80 USED 0
+AST 120 LEFT 120 USED 0
+TNS 32760 LEFT 32717 USED 43
+TRADITIONAL TRUNKS 32760 LEFT 32733 USED 27
+DCH 255 LEFT 254 USED 1
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>2. Which port is free?</h2><p>LUVU lists free voice ports for the model you name. It only shows ports where that model fits, so you cannot pick the wrong card.</p>
+<ul><li>LUDU: free data ports only.</li><li>LUU: all free ports, voice and data.</li><li>For an IP phone, search on loop 96.</li></ul>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>luvu</b>
+TYPE: <b>500</b>
+<i>  ↳ An analog phone.</i>
+TN   <b>4 0 3</b>
+TYPE 500 TN   004 0 03 03  4D VCE
+TYPE 500 TN   004 0 03 04  4D VCE
+TYPE 500 TN   004 0 03 05  4D VCE
+TYPE 500 TN   004 0 03 06  4D VCE
+TYPE 500 TN   004 0 03 07  4D VCE
+TYPE 500 TN   004 0 03 08  4D VCE
+TYPE 500 TN   004 0 03 09  4D VCE
+TYPE 500 TN   004 0 03 10  4D VCE
+TYPE 500 TN   004 0 03 11  4D VCE
+TYPE 500 TN   004 0 03 12  4D VCE
+TYPE 500 TN   004 0 03 13  4D VCE
+TYPE 500 TN   004 0 03 14  4D VCE
+TYPE 500 TN   004 0 03 15  4D VCE
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: LUVU follows a real capture. LUU and LUDU are assumed to look the same.</p>
+<h2>3. Which number is free?</h2><p>LUDN lists unused numbers in a range. A new number may not be the start of an existing one, or the other way round. Otherwise the switch cannot know when the caller has finished dialling. If 4210 exists, 421 gives SCH0185 and 42105 gives SCH0183.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>ludn</b>
+CUST <b>0</b>
+DN   <b>4200 4225</b>
+CUSTOMER 00  - UNUSED DNS:
+4206    4207    4208    4209    4213    4214    4215    4216    4217    4218
+4219    4220    4221    4222    4223    4224    4225
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Try it</h2><p>Find a free port for a 3904 on card 4 0 2 and a free number between 4200 and 4225. Write both down for the next lesson.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

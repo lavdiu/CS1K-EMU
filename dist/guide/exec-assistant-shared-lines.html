@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Manager’s Line on the Assistant’s Phone | CS 1000 PBX Lesson</title>
+<meta name="description" content="Add a shared line without breaking the manager’s voicemail, and add a one-touch dial key.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/exec-assistant-shared-lines.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A Manager’s Line on the Assistant’s Phone | CS 1000 PBX Lesson">
+<meta property="og:description" content="Add a shared line without breaking the manager’s voicemail, and add a one-touch dial key.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/exec-assistant-shared-lines.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"A Manager’s Line on the Assistant’s Phone | CS 1000 PBX Lesson","description":"Add a shared line without breaking the manager’s voicemail, and add a one-touch dial key.","url":"https://lavdiu.github.io/CS1K-EMU/guide/exec-assistant-shared-lines.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › A Manager’s Line on the Assistant’s Phone</nav>
+<main>
+<h1>A Manager’s Line on the Assistant’s Phone</h1><p>Add a shared line without breaking the manager’s voicemail, and add a one-touch dial key.</p>
+<h2>Add the line</h2><p>Decide first: should the assistant’s phone ring (SCR) or only flash (SCN)? The switch sees that 4201 already exists, shows the owner and asks MARP. Answer NO.</p>
+<pre>&gt;<b>ld 11</b>
+SL1000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>chg</b>
+TYPE: <b>3904</b>
+TN   <b>4 0 1 2</b>
+<i>  ↳ Bob, the assistant.</i>
+ECHG <b>yes</b>
+ITEM <b>key 1 scn 4201</b>
+<i>  ↳ Alice’s number, flashing only.</i>
+MARP on TN 004 0 01 01
+MARP <b>no</b>
+<i>  ↳ Alice stays in charge.</i>
+ITEM <b>key 2 adl 4 4200</b>
+<i>  ↳ One touch dials Reception. 4 is the maximum length.</i>
+ITEM <b>⏎</b>
+<i>  ↳ Store.</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Why NO matters</h2><p>With YES, Bob’s phone would own the number. Calls Alice misses would follow Bob’s forwarding, and her callers would end up in the wrong place. The owner is always the person whose voicemail should answer.</p>
+<h2>Check and repair</h2><p>PRT DNB must show two TNs, with MARP on Alice. If it is wrong, change the key on the right phone again and answer YES there.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4201</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4201
+     CPND
+       NAME Alice,Smith
+       XPLN 11
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 01    KEY 00 H MARP  DES ALICE     27 DEC 2026
+     (3904  )
+TN   004 0 01 02    KEY 01 H       DES BOB       27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Useful extra keys</h2><p>For someone who handles calls for others, add transfer and park. On a 3904 these are fixed: KEY 17 TRN and KEY 21 PRK. For an outside number on an ADL key, allow 16 digits and include the 9.</p>
+<h2>Try it</h2><p>Add Alice’s line to Bob, then call 4201 from the desk phone in Inspect and watch both phones.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

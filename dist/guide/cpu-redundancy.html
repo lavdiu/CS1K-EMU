@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two Processors: Checking and Switching (LD 135) | CS 1000 PBX Lesson</title>
+<meta name="description" content="A large system has a spare processor. Learn how to see that it is ready, and how to switch to it.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/cpu-redundancy.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Two Processors: Checking and Switching (LD 135) | CS 1000 PBX Lesson">
+<meta property="og:description" content="A large system has a spare processor. Learn how to see that it is ready, and how to switch to it.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/cpu-redundancy.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Two Processors: Checking and Switching (LD 135) | CS 1000 PBX Lesson","description":"A large system has a spare processor. Learn how to see that it is ready, and how to switch to it.","url":"https://lavdiu.github.io/CS1K-EMU/guide/cpu-redundancy.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Two Processors: Checking and Switching (LD 135)</nav>
+<main>
+<h1>Two Processors: Checking and Switching (LD 135)</h1><p>A large system has a spare processor. Learn how to see that it is ready, and how to switch to it.</p>
+<h2>One works, one follows</h2><p>The active processor runs the switch. The standby one keeps a copy of the memory. If the active one fails, the standby takes over. This only works when both are in step, and then the state is REDUNDANT.</p>
+<h2>Check before anything else</h2><p>Look for REDUNDANT twice: system and disk. The health numbers should be equal.</p>
+<pre>&gt;<b>ld 135</b>
+CCED000
+.<b>stat cpu</b>
+CPU 0: CP PM - ACTIVE  (PASS -- ENBL)
+CPU 1: CP PM - STDBY   (PASS -- STDBY)
+SYSTEM STATE : REDUNDANT
+DISK STATE   : REDUNDANT
+HEALTH       : CPU 0 = 14  CPU 1 = 14
+SYSTEM       : CS 1000E Rls 7.5
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The commands exist. The output in the lab is a guess.</p>
+<h2>A planned switchover</h2><p>Save first (EDD). SCPU makes the standby processor active. Check afterwards that the other number is active.</p>
+<pre>&gt;<b>ld 43</b>
+EDD000
+.<b>edd</b>
+<i>  ↳ Save first.</i>
+DB SEQ NUM = 5743
+<i>… 13 more lines</i>
+.<b>****</b>
+OVL000
+&gt;<b>ld 135</b>
+CCED000
+.<b>scpu</b>
+SWITCHING ACTIVE CALL PROCESSOR: CPU 0 -&gt; CPU 1
+ACTIVE CALLS PRESERVED (HITLESS SWITCHOVER)
+CPU 1 IS NOW ACTIVE  (CPU 0 STANDBY)
+OK
+.<b>stat cpu</b>
+<i>  ↳ CPU 1 is active now.</i>
+CPU 1: CP PM - ACTIVE  (PASS -- ENBL)
+CPU 0: CP PM - STDBY   (PASS -- STDBY)
+SYSTEM STATE : REDUNDANT
+<i>… 3 more lines</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The output is a guess, and so is &quot;calls preserved&quot;. Plan it outside working hours.</p>
+<h2>Split and join</h2><p>SPLIT separates the two processors for maintenance. As long as they are split you have no spare, and SCPU is refused with CCED014. JOIN puts them together again. Never leave the site while they are split.</p>
+<pre>&gt;<b>ld 135</b>
+CCED000
+.<b>split</b>
+CPU 1 ISOLATED — SYSTEM STATE: SPLIT
+DISK STATE: NOT REDUNDANT
+.<b>scpu</b>
+<i>  ↳ Refused.</i>
+CCED014
+.<b>join</b>
+MEMORY SYNCHRONIZATION COMPLETE
+SYSTEM STATE: REDUNDANT
+DISK STATE: REDUNDANT
+.<b>stat cpu</b>
+<i>  ↳ Redundant again.</i>
+CPU 0: CP PM - ACTIVE  (PASS -- ENBL)
+CPU 1: CP PM - STDBY   (PASS -- STDBY)
+SYSTEM STATE : REDUNDANT
+<i>… 3 more lines</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The replies in the lab are guesses.</p>
+<h2>Try it</h2><p>Check the state, switch to the other processor, check again, and switch back.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

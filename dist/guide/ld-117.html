@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 117 IP Line &amp; OAM Administration | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 117 manages the IP side: phones, bandwidth zones, servers, gateways and SIP trunks. It looks different from other loads. You type whole commands…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-117.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 117 IP Line &amp; OAM Administration | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 117 manages the IP side: phones, bandwidth zones, servers, gateways and SIP trunks. It looks different from other loads. You type whole commands…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-117.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 117 IP Line & OAM Administration | CS 1000 Commands","description":"CS 1000 LD 117 manages the IP side: phones, bandwidth zones, servers, gateways and SIP trunks. It looks different from other loads. You type whole commands…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-117.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 117</nav>
+<main>
+<h1>LD 117: IP Line &amp; OAM Administration (OAM000)</h1><p>LD 117 manages the IP side: phones, bandwidth zones, servers, gateways and SIP trunks. It looks different from other loads. You type whole commands at =&gt; instead of answering prompts.</p><p>Every command starts with what to do (NEW, CHG, OUT, PRT, STAT, ENL, DIS) and then the object. Type ? for help.</p>
+<h2>When you use LD 117</h2><ul><li>An IP phone will not register</li><li>A new site needs a bandwidth zone</li><li>A SIP trunk is down or needs a trace</li></ul>
+<h2>LD 117 commands</h2><dl><dt><code>STIP TN l s c u</code></dt><dd>Registration, address and MAC of an IP phone. Also STIP TYPE, ZONE, NODE and TERMIP.</dd><dt><code>PRT DNIP dn cust</code></dt><dd>Which IP address an extension uses.</dd><dt><code>PRT IPDN ip</code></dt><dd>Which extension an IP address belongs to.</dd><dt><code>STAT ISET ALL</code></dt><dd>All IP phones, registered or not.</dd><dt><code>STAT SS | SERV | HOST | IPMG</code></dt><dd>Signaling server, terminal server, hosts and media gateways.</dd><dt><code>PRT ZONE ALL | n</code></dt><dd>Bandwidth zones.</dd><dt><code>NEW ZONE n intraBW BQ|BB interBW BQ|BB type</code></dt><dd>Create a zone. BQ prefers quality, BB saves bandwidth. Type is MO, BMG or VTRK.</dd><dt><code>CHG ZONE … / OUT ZONE n</code></dt><dd>Change or remove a zone.</dd><dt><code>PRT SIP / STAT SIP</code></dt><dd>SIP trunks: settings and state.</dd><dt><code>NEW SIP id host [port] [UDP|TCP|TLS] [route]</code></dt><dd>Create a SIP trunk. CHG SIP and OUT SIP change or remove it.</dd><dt><code>ENL SIP id / DIS SIP id</code></dt><dd>Enable or disable a SIP trunk.</dd><dt><code>ENL SIPT / DIS SIPT</code></dt><dd>Live SIP trace on or off. PLOG SIP prints the log.</dd><dt><code>PRT HOST | ELNK</code></dt><dd>Host table and network link.</dd><dt><code>INV GENERATE | PRT SETS</code></dt><dd>Build and print an inventory of phones.</dd></dl>
+<h2>Example: Find an IP phone that will not register</h2><pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>stat iset all</b>
+<i>  ↳ UNREG stands out.</i>
+ISET REGISTERED: 3  UNREGISTERED: 1
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 0 1140 MAC:001122334400 REG 10.10.20.10 10.10.20.2:5000
+96 0 0 1 1120 MAC:001122334401 REG 10.10.20.11 10.10.20.2:5000
+96 0 0 2 i2004 MAC:001122334402 REG 10.10.20.12 10.10.20.2:5000
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>stip tn 96 0 0 3</b>
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>prt dnip 4300 0</b>
+<i>  ↳ Compare with a phone that works.</i>
+CUST 00 DN 4300
+TN Type Key IP Address Zone Status
+096-00 1140 00 SCR 10.10.20.10 001 REG
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Add a zone for a branch</h2><pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>new zone 3 4096 bq 1024 bb bmg</b>
+<i>  ↳ Good sound inside the branch, saved bandwidth on the way out.</i>
+=&gt; <b>prt zone all</b>
+ZONE 001 DES MAIN_OFFICE INTRA 10000 BQ INTER 2048 BQ INTENT MO
+ZONE 002 DES BRANCH_OFFICE INTRA 5000 BQ INTER 1024 BB INTENT BMG
+ZONE 003 DES ZONE_3 INTRA 4096 BQ INTER 1024 BB INTENT BMG
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Look at the SIP trunk</h2><pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>prt sip</b>
+ID     DES           HOST:PORT            PROTO  ROUT  STATE
+SIP01  ITSP_PRIMARY  203.0.113.10:5060    UDP      10  ENBL REG
+=&gt; <b>stat sip</b>
+NRS DOMAIN: pbx.acme.local  SIP GATEWAY: ACTIVE
+SIP TRUNKS: 1  ACTIVE/REG: 1  SIP TRACE (SIPT): OFF
+  SIP01 (ITSP_PRIMARY) 203.0.113.10:5060 UDP ROUT 10 : ENBL REG
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0099</code></dt><dd>The command was not recognized.</dd><dt><code>SCH0105</code></dt><dd>A value is missing or wrong, or the zone you want to remove is still used by phones.</dd></dl>
+<h2>Check your work</h2><p>STIP TN reads REGISTERED, and the phone can make a call.</p><h2>Undo</h2><p>OUT removes a zone or SIP trunk. DIS SIPT stops the trace.</p>
+<p class="muted">Approximated: The banner, the =&gt; prompt, STIP, PRT DNIP and the zone commands are documented. Most layouts and all SIP commands are lab guesses; real SIP trunks are mainly set up in the web manager.</p>
+<h2>Read next</h2><ul><li><a href="ip-oam-zones.html">IP Phones, Registration and Zones (LD 117)</a></li><li><a href="sip-trunks.html">SIP Trunks: Outside Lines Over the Network (LD 117)</a></li><li><a href="ld-11.html">LD 11: Digital &amp; IP Telephones (SL1000)</a></li><li><a href="ld-97.html">LD 97: Superloop &amp; Virtual Superloop Configuration</a></li><li><a href="ld-48.html">LD 48: Link Diagnostics (LNK000)</a></li><li><a href="ld-137.html">LD 137: Core I/O Diagnostics (CIOD000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

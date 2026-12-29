@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 20 Print Stations &amp; Directory Numbers | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 20 looks things up and changes nothing. It answers the three questions behind nearly every phone ticket: which port is this extension on, how is…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-20.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 20 Print Stations &amp; Directory Numbers | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 20 looks things up and changes nothing. It answers the three questions behind nearly every phone ticket: which port is this extension on, how is…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-20.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 20 Print Stations & Directory Numbers | CS 1000 Commands","description":"CS 1000 LD 20 looks things up and changes nothing. It answers the three questions behind nearly every phone ticket: which port is this extension on, how is…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-20.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 20</nav>
+<main>
+<h1>LD 20: Print Stations &amp; Directory Numbers (PT0000)</h1><p>LD 20 looks things up and changes nothing. It answers the three questions behind nearly every phone ticket: which port is this extension on, how is that phone set up, and what is free.</p><p>It works from both ends. DNB starts with an extension and gives the ports. TNB starts with a port and gives the full setup.</p>
+<h2>When you use LD 20</h2><ul><li>Any phone ticket, before you touch anything</li><li>Finding a free port or a free extension</li><li>Keeping a copy of a phone’s setup before you remove it</li></ul>
+<h2>LD 20 commands</h2><dl><dt><code>PRT</code></dt><dd>Print the report chosen at TYPE.</dd><dt><code>LUVU</code></dt><dd>List unused voice units for a phone type.</dd><dt><code>LUDU</code></dt><dd>List unused data units.</dd><dt><code>LUU</code></dt><dd>List all unused units, voice and data.</dd><dt><code>LUC</code></dt><dd>List unused card slots.</dd><dt><code>LTN</code></dt><dd>List the TNs in use for a type.</dd><dt><code>NEW, CHG, OUT, MOV, CPY, CHGTYP</code></dt><dd>Handed over to LD 10 or LD 11, so you can fix what you just looked up.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>TYPE answers under PRT</h2><dl><dt><code>TNB</code></dt><dd>Everything about the phone on a TN, card, shelf or loop.</dd><dt><code>DNB</code></dt><dd>Every phone and key that carries an extension, with name and MARP.</dd><dt><code>LUDN</code></dt><dd>Unused extensions, all or in a range.</dd><dt><code>2616, 3904, 1140 …</code></dt><dd>TNB for one model only. 2000 is all digital sets, BCS all sets with keys.</dd><dt><code>HNT</code></dt><dd>Sets with a hunt number.</dd><dt><code>HTL</code></dt><dd>Sets with a hotline key.</dd><dt><code>SCL / GHT</code></dt><dd>Speed call lists and group hunt lists.</dd><dt><code>2250 / ATT</code></dt><dd>Attendant consoles.</dd><dt><code>COT / DID / TIE</code></dt><dd>Trunks of that type.</dd><dt><code>LSNO</code></dt><dd>SCL and GHT: list number, or Enter for all.</dd></dl>
+<h2>Filters</h2><dl><dt><code>TN</code></dt><dd>CS 1000E large-system address in 4 space-separated numbers: Superloop (multiple of 4), Shelf (0-1), Card (1-10 physical, 0-15 virtual), Unit (0-31).</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>DN</code></dt><dd>Internal extension number (4 digits in this lab, e.g. 4100-4399).</dd><dt><code>DATE</code></dt><dd>Optional date filter when printing TNB/DNB reports. Press Enter to skip.</dd><dt><code>PAGE</code></dt><dd>Optional pagination control for long printouts. Press Enter for continuous output.</dd><dt><code>DES</code></dt><dd>Only sets with this label. Enter for all.</dd></dl>
+<h2>Example: From extension to port to full setup</h2><pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+<i>  ↳ Start with what the user knows: the extension.</i>
+CUST <b>0</b>
+DN   <b>4201</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ The answer gives the TN and the model.</i>
+
+DN   4201
+     CPND
+       NAME Alice,Smith
+       XPLN 11
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 01    KEY 00 H MARP  DES ALICE     27 DEC 2026
+     (3904  )
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+<i>  ↳ Now everything about that port.</i>
+TN   <b>4 0 1 1</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ First lines only. The full block lists every class and key.</i>
+DES  ALICE
+TN   004 0 01 01
+TYPE 3904
+CDEN 8D
+CTYP XDLC
+CUST 0
+FDN  5555
+TGAR 1
+LDN  NO
+NCOS 7
+SGRP 0
+RNPG 0
+SCI  0
+SSU
+<i>… 68 more lines</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Find a free port and a free extension</h2><pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>luvu</b>
+TYPE: <b>3904</b>
+TN   <b>4 0 2</b>
+<i>  ↳ One card. A shelf or a loop also works.</i>
+TYPE 3904 TN   004 0 02 03  8D VCE
+TYPE 3904 TN   004 0 02 04  8D VCE
+TYPE 3904 TN   004 0 02 05  8D VCE
+TYPE 3904 TN   004 0 02 06  8D VCE
+TYPE 3904 TN   004 0 02 07  8D VCE
+<i>… 8 more lines</i>
+REQ: <b>prt</b>
+TYPE: <b>ludn</b>
+CUST <b>0</b>
+DN   <b>4200 4225</b>
+<i>  ↳ A range keeps the list short.</i>
+CUSTOMER 00  - UNUSED DNS:
+4206    4207    4208    4209    4213    4214    4215    4216    4217    4218
+4219    4220    4221    4222    4223    4224    4225
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0231</code></dt><dd>DNB: nobody has that extension.</dd><dt><code>SCH0128</code></dt><dd>TNB: nothing is programmed on that TN.</dd><dt><code>SCH0130</code></dt><dd>The TN holds a different model than the TYPE you asked for. Use TYPE TNB when unsure.</dd><dt><code>SCH0099</code></dt><dd>LUDN was typed at REQ. It is a TYPE under PRT.</dd></dl>
+<h2>Check your work</h2><p>Nothing to check: PRT and the LU requests only read. Watch out for NEW, CHG, OUT and MOV, which do change data from here.</p><h2>Undo</h2><p>Nothing to undo after a print.</p>
+<p class="muted">Approximated: TNB, DNB, LUVU and LUDN follow real printouts. LUC, LTN, LUU, LUDU, HNT, HTL, SCL and trunk listings are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="reading-tnb-dnb.html">Reading a Phone Printout (DNB and TNB)</a></li><li><a href="pre-provision-audit.html">Before You Add a Phone: Licence, Port and Number</a></li><li><a href="auditing-stations-reports.html">Lists and Counts: Who Has What?</a></li><li><a href="ld-10.html">LD 10: Analog (500/2500-Type) Stations (PBX000)</a></li><li><a href="ld-11.html">LD 11: Digital &amp; IP Telephones (SL1000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-21.html">LD 21: Print Customer &amp; Route Data (PT1000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li><li><a href="ld-83.html">LD 83: Directory Number Listing (approx)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

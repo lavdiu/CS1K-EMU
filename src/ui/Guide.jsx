@@ -14,6 +14,7 @@ import {
 } from '../teach/guide/tutorials.js';
 import { LABS } from '../teach/labs/labs.js';
 import { QUIZ_QUESTIONS, optionOrder } from '../teach/guide/quizzes.js';
+import { SITE_URL } from '../teach/guide/static-pages.js';
 import { LoadPages } from './LoadPages.jsx';
 import { SampleScreen } from './SampleScreen.jsx';
 import { COMMAND_DECODER, LINGO_CATEGORIES, PBX_LINGO } from '../teach/guide/lingo.js';
@@ -297,6 +298,9 @@ export function Guide({
               {visibleLessons.length === 0 && (
                 <div className="muted-block">No lessons match "{lessonQuery}".</div>
               )}
+            </div>
+            <div className="muted-block">
+              <a href={`${SITE_URL}guide/`} target="_blank" rel="noopener">All lessons and LD commands as web pages</a>
             </div>
           </div>
 

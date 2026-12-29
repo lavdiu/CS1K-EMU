@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The First 15 Minutes on an Unknown Switch | CS 1000 PBX Lesson</title>
+<meta name="description" content="A safe round of read-only commands to do before you change anything on a switch you do not know.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/day1-recon-checklist.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The First 15 Minutes on an Unknown Switch | CS 1000 PBX Lesson">
+<meta property="og:description" content="A safe round of read-only commands to do before you change anything on a switch you do not know.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/day1-recon-checklist.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The First 15 Minutes on an Unknown Switch | CS 1000 PBX Lesson","description":"A safe round of read-only commands to do before you change anything on a switch you do not know.","url":"https://lavdiu.github.io/CS1K-EMU/guide/day1-recon-checklist.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › The First 15 Minutes on an Unknown Switch</nav>
+<main>
+<h1>The First 15 Minutes on an Unknown Switch</h1><p>A safe round of read-only commands to do before you change anything on a switch you do not know.</p>
+<h2>1. What is it, is there room, and is it saved?</h2><p>ISSP tells you the model and the release. That decides how you write a TN. SLT shows free licences. DAT shows how old the last backup is.</p>
+<pre>&gt;<b>ld 22</b>
+PT2000
+REQ  <b>issp</b>
+<i>  ↳ CS 1000E: TNs have four parts.</i>
+27/12/26 11:00:00
+TID: 178829037
+VERSION 4121
+System type is - Communication Server 1000E/CP PM
+CP PM - Pentium M 1.4 GHz
+IPMGs Registered: 1
+IPMGs Unregistered: 0
+IPMGs Configured/unregistered: 0
+RELEASE 7
+ISSUE 50 Q +
+IDLE_SET_DISPLAY ACME
+SYSTEM HAS NO IN-SERVICE DEPLISTS
+SYSTEM HAS NO IN-SERVICE PEPS
+REQ  <b>slt</b>
+<i>  ↳ Look at LEFT.</i>
+ANALOGUE TELEPHONES 88 LEFT 85 USED 3
+DIGITAL TELEPHONES 336 LEFT 327 USED 9
+INTERNET TELEPHONES 64 LEFT 60 USED 4
+ACD AGENTS 80 LEFT 80 USED 0
+AST 120 LEFT 120 USED 0
+TNS 32760 LEFT 32717 USED 43
+TRADITIONAL TRUNKS 32760 LEFT 32733 USED 27
+DCH 255 LEFT 254 USED 1
+REQ  <b>****</b>
+OVL000
+&gt;<b>ld 43</b>
+EDD000
+.<b>dat</b>
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 01:00:14 345088 5742
+Secondary 750Q 26/12/2026 at 01:00:14 345088 5741
+Backup 750Q 27/12/2026 at 01:00:14 345088 5742
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>2. What is already broken?</h2><p>Write down what is disabled before you start. Otherwise you may be blamed for it later, or spend time repairing something that was off on purpose.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>ldis 4 0</b>
+<i>  ↳ Two units are off.</i>
+
+CARD 02 UNIT 02
+CARD 03 UNIT 02
+.<b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+DTI000
+.<b>stat</b>
+PRI* TRK LOOP 12 - ENBL
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+DCH000
+.<b>stat dch</b>
+<i>  ↳ The link to the carrier is up.</i>
+DCH 005 : OPER EST ACTV AUTO DES :PSTN_PRI
+.<b>****</b>
+OVL000
+&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>stat iset all</b>
+<i>  ↳ One IP phone is not registered.</i>
+ISET REGISTERED: 3  UNREGISTERED: 1
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 0 1140 MAC:001122334400 REG 10.10.20.10 10.10.20.2:5000
+96 0 0 1 1120 MAC:001122334401 REG 10.10.20.11 10.10.20.2:5000
+96 0 0 2 i2004 MAC:001122334402 REG 10.10.20.12 10.10.20.2:5000
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<h2>3. How do calls leave the building?</h2><p>Print the routes and count their trunks. Then you know what &quot;outside line&quot; means on this switch.</p>
+<pre>&gt;<b>ld 21</b>
+PT1000
+REQ: <b>prt</b>
+TYPE: <b>rdb</b>
+CUST <b>0</b>
+ROUT <b>0</b>
+<i>  ↳ DES gives the purpose, TKTP the kind of trunk.</i>
+
+TYPE RDB
+CUST 00
+ROUT 0
+DES PSTN_PRI
+TKTP DID
+ESN YES
+DTRK YES
+DGTP PRI
+ISDN YES
+MODE PRA
+DCH 5
+IFC NI2
+ICOG IAO
+SRCH LIN
+TRMB YES
+ACOD 7000
+TARG 01
+CLEN 1
+CDR  YES
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>1</b>
+<i>  ↳ The trunks on route 1.</i>
+
+TYPE TLST
+TKTP COT
+ROUT 1
+DES LOCAL_COT
+TN 004 0 04 00 MBER 1 LOCAL_COT
+TN 004 0 04 01 MBER 2 LOCAL_COT
+TN 004 0 04 02 MBER 3 LOCAL_COT
+TN 004 0 04 03 MBER 4 LOCAL_COT
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>4. Keep the output</h2><p>Copy the whole session to a file with the date in its name. Before every later change, print the phone or route again and keep that too. It is the quickest way back.</p>
+<h2>Try it</h2><p>Do the round yourself without looking at the list. You are ready when nothing in it surprises you.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

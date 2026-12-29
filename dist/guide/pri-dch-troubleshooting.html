@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Digital Line to the Carrier Is Down (PRI and D-Channel) | CS 1000 PBX Lesson</title>
+<meta name="description" content="Two things must be up before anyone can call out: the loop in LD 60 and the D-channel in LD 96.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/pri-dch-troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Digital Line to the Carrier Is Down (PRI and D-Channel) | CS 1000 PBX Lesson">
+<meta property="og:description" content="Two things must be up before anyone can call out: the loop in LD 60 and the D-channel in LD 96.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/pri-dch-troubleshooting.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The Digital Line to the Carrier Is Down (PRI and D-Channel) | CS 1000 PBX Lesson","description":"Two things must be up before anyone can call out: the loop in LD 60 and the D-channel in LD 96.","url":"https://lavdiu.github.io/CS1K-EMU/guide/pri-dch-troubleshooting.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › The Digital Line to the Carrier Is Down (PRI and D-Channel)</nav>
+<main>
+<h1>The Digital Line to the Carrier Is Down (PRI and D-Channel)</h1><p>Two things must be up before anyone can call out: the loop in LD 60 and the D-channel in LD 96.</p>
+<h2>Two layers</h2><p>A PRI is one cable with many channels. On a T1, channels 1 to 23 carry the calls. Channel 24 is the D-channel, which carries the messages that set up each call. If the D-channel is down, the cable can be perfect and still nobody can call.</p>
+<h2>What healthy looks like</h2><p>Learn the good picture first, so you notice when something is off.</p>
+<ul><li>ALARM STATUS: NO ALARM. A red alarm means no signal arrives, so call the carrier.</li><li>Channels: IDLE or BUSY. DSBL means someone turned it off.</li><li>LCNT counters at zero. SLIP counts clock problems, BPV and CRC count line errors.</li><li>D-channel: OPER (we enabled it) and EST ACTV (the far end answers).</li></ul>
+<pre>&gt;<b>ld 60</b>
+DTI000
+.<b>stat 12</b>
+<i>  ↳ The loop and its channels.</i>
+PRI* TRK LOOP 12 - ENBL
+SERVICE RESTORE: YES
+YEL ALM PROCESS: YES
+ALARM STATUS: NO ALARM
+CH 01 - IDLE DID   VOD  *           CH 02 - IDLE DID   VOD  *
+CH 03 - IDLE DID   VOD  *           CH 04 - IDLE DID   VOD  *
+CH 05 - IDLE DID   VOD  *           CH 06 - IDLE DID   VOD  *
+CH 07 - IDLE DID   VOD  *           CH 08 - IDLE DID   VOD  *
+<i>… 9 more lines</i>
+.<b>lcnt 12</b>
+LCNT LOOP 12: BPV 0000  CRC 0000  SLIP 0000
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+DCH000
+.<b>stat dch</b>
+DCH 005 : OPER EST ACTV AUTO DES :PSTN_PRI
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The T1 channel list is adapted from an E1 capture. The counter layout is a guess.</p>
+<h2>Bring it back</h2><p>After the carrier repairs the line, enable from the bottom up: loop, D-channel, then the link to the far end.</p>
+<pre>&gt;<b>ld 60</b>
+DTI000
+.<b>stat 12</b>
+<i>  ↳ The loop is down.</i>
+PRI* TRK LOOP 12 - DSBL
+SERVICE RESTORE: YES
+YEL ALM PROCESS: YES
+ALARM STATUS: RED ALARM
+CH 01 - DSBL DID   VOD  *           CH 02 - DSBL DID   VOD  *
+<i>… 12 more lines</i>
+.<b>enll 12</b>
+<i>  ↳ 1. The loop.</i>
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+DCH000
+.<b>stat dch</b>
+<i>  ↳ Still no link.</i>
+DCH 005 : OPER RLS AUTO DES :PSTN_PRI
+.<b>enl dch 5</b>
+<i>  ↳ 2. The D-channel.</i>
+.<b>est dch 5</b>
+<i>  ↳ 3. Set up the link.</i>
+.<b>stat dch</b>
+<i>  ↳ Working.</i>
+DCH 005 : OPER EST ACTV AUTO DES :PSTN_PRI
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Take it down for work</h2><p>The other way round: DIS DCH in LD 96 first, then DISL in LD 60. In the wrong order you get PRI010. Remember that DISL cuts every call on the line.</p>
+<h2>Try it</h2><p>Raise &quot;PRI loop 12 down&quot; with fault injection in Inspect. Repair it, then make an outside call to prove it.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

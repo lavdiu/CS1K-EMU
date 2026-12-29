@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 37 Input/Output &amp; TTY Diagnostics | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 37 looks after the ports the system talks through: terminals, the call record printer and network terminal sessions. LD 17 creates a port. LD 37…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-37.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 37 Input/Output &amp; TTY Diagnostics | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 37 looks after the ports the system talks through: terminals, the call record printer and network terminal sessions. LD 17 creates a port. LD 37…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-37.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 37 Input/Output & TTY Diagnostics | CS 1000 Commands","description":"CS 1000 LD 37 looks after the ports the system talks through: terminals, the call record printer and network terminal sessions. LD 17 creates a port. LD 37…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-37.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 37</nav>
+<main>
+<h1>LD 37: Input/Output &amp; TTY Diagnostics (IOD000)</h1><p>LD 37 looks after the ports the system talks through: terminals, the call record printer and network terminal sessions. LD 17 creates a port. LD 37 shows whether it works.</p>
+<h2>When you use LD 37</h2><ul><li>A terminal stays blank</li><li>Call records stopped arriving</li><li>Testing a serial cable</li></ul>
+<h2>LD 37 commands</h2><dl><dt><code>STAT</code></dt><dd>All ports.</dd><dt><code>STAT TTY [n]</code></dt><dd>Terminal ports, or one of them.</dd><dt><code>STAT SDI | IOD</code></dt><dd>Serial ports, or all I/O devices.</dd><dt><code>ENL TTY n / DIS TTY n</code></dt><dd>Enable or disable a port.</dd><dt><code>TTY n</code></dt><dd>Print a test pattern on a serial port.</dd></dl>
+<h2>Example: Enable a port and test it</h2><pre>&gt;<b>ld 37</b>
+IOD000
+.<b>stat</b>
+<i>  ↳ Port 1 is disabled.</i>
+TTY  0 : ENBL  DES: LOCAL      (SDI)
+TTY  1 : DSBL  DES: REMOTE     (SDI)
+TTY  2 : ENBL  DES: CDR        (SDI)
+TTY 14 : ENBL  DES: ELAN_PTY   (PTY)
+.<b>enl tty 1</b>
+OK
+.<b>tty 1</b>
+<i>  ↳ A readable pattern means the line is good.</i>
+ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789&quot;#$ %*!&amp;()&lt;&gt;=:,.?
+OK
+.<b>dis tty 0</b>
+<i>  ↳ Refused: this is your own port.</i>
+IOD004
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>IOD004</code></dt><dd>You tried to disable the port you are using.</dd><dt><code>IOD006</code></dt><dd>The pattern test only works on serial ports, not on network sessions (PTY).</dd></dl>
+<h2>Check your work</h2><p>STAT TTY n reads ENBL.</p><h2>Undo</h2><p>ENL reverses DIS.</p>
+<p class="muted">Approximated: The banner is real. Commands, screens and the IOD codes in the lab are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="io-background-tests.html">Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137)</a></li><li><a href="call-records-cdr.html">Call Records (CDR): Who Called Whom, and How Long</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li><li><a href="ld-48.html">LD 48: Link Diagnostics (LNK000)</a></li><li><a href="ld-137.html">LD 137: Core I/O Diagnostics (CIOD000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

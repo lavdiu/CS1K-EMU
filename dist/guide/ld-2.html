@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 2 Traffic, System Clock &amp; Daylight Saving | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 2 sets the system clock. The real load also controls traffic reports, which the lab leaves out. The clock matters more than it seems: alarms,…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-2.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 2 Traffic, System Clock &amp; Daylight Saving | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 2 sets the system clock. The real load also controls traffic reports, which the lab leaves out. The clock matters more than it seems: alarms,…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-2.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 2 Traffic, System Clock & Daylight Saving | CS 1000 Commands","description":"CS 1000 LD 2 sets the system clock. The real load also controls traffic reports, which the lab leaves out. The clock matters more than it seems: alarms,…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-2.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 2</nav>
+<main>
+<h1>LD 2: Traffic, System Clock &amp; Daylight Saving (TFC000)</h1><p>LD 2 sets the system clock. The real load also controls traffic reports, which the lab leaves out. The clock matters more than it seems: alarms, call records, backups and phone displays all use it.</p>
+<h2>When you use LD 2</h2><ul><li>Phones show the wrong time</li><li>Alarm times do not match the carrier’s log</li><li>Daylight saving time did not switch</li></ul>
+<h2>LD 2 commands</h2><dl><dt><code>TTAD</code></dt><dd>Print day, date and time.</dd><dt><code>STAD dd mm yyyy hh mm ss</code></dt><dd>Set date and time. The day comes first.</dd><dt><code>TDST</code></dt><dd>Print the daylight saving rules.</dd><dt><code>SDST ON | OFF</code></dt><dd>Turn automatic daylight saving on or off.</dd><dt><code>FWTM month week day hour</code></dt><dd>When the clock goes forward. Week 1 to 5, or L for the last.</dd><dt><code>BWTM month week day hour</code></dt><dd>When the clock goes back.</dd><dt><code>TDTA</code></dt><dd>Print the daily clock correction.</dd><dt><code>SDTA 0|1 ms</code></dt><dd>Set a daily correction for a clock that runs fast or slow.</dd></dl>
+<h2>Example: Check the time and the daylight saving rule</h2><pre>&gt;<b>ld 2</b>
+TFC000
+.<b>ttad</b>
+SUN 27 12 2026 11 00 00
+.<b>tdst</b>
+SDST ON
+FWTM MAR 2 SUN 2 (AT 02:00)
+BWTM NOV 1 SUN 2 (AT 02:00)
+.<b>fwtm mar l sun 2</b>
+<i>  ↳ Europe: last Sunday in March. The seed uses the second Sunday, as in the US.</i>
+FWTM MAR LAST SUN 2 (AT 02:00)
+.<b>bwtm oct l sun 3</b>
+BWTM OCT LAST SUN 3 (AT 03:00)
+.<b>tdst</b>
+SDST ON
+FWTM MAR LAST SUN 2 (AT 02:00)
+BWTM OCT LAST SUN 3 (AT 03:00)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Set the clock</h2><pre>&gt;<b>ld 2</b>
+TFC000
+.<b>stad 28 12 2026 08 30 00</b>
+<i>  ↳ 28 December, 08:30.</i>
+.<b>ttad</b>
+MON 28 12 2026 08 30 00
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0100</code></dt><dd>Too few or too many values. STAD needs six.</dd><dt><code>SCH0600</code></dt><dd>A value is out of range, for example month 28 because day and month were swapped.</dd></dl>
+<h2>Check your work</h2><p>TTAD, and a phone display. LD 43 DAT shows the time of the next backup.</p><h2>Undo</h2><p>Set the old time again. Avoid moving the clock backwards during office hours: call records will overlap.</p>
+<p class="muted">Approximated: TTAD and STAD are documented with the TFC000 banner. The daylight saving and drift screens are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="clock-dst.html">Date, Time and Summer Time (LD 2)</a></li><li><a href="ld-43.html">LD 43: Save the Database: Data Dump (EDD000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

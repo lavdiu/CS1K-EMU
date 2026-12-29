@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E1 Lines and a Second Customer | CS 1000 PBX Lesson</title>
+<meta name="description" content="Two things you meet outside the simple case: a European digital line, and two companies on one switch.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/e1-multi-customer.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="E1 Lines and a Second Customer | CS 1000 PBX Lesson">
+<meta property="og:description" content="Two things you meet outside the simple case: a European digital line, and two companies on one switch.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/e1-multi-customer.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"E1 Lines and a Second Customer | CS 1000 PBX Lesson","description":"Two things you meet outside the simple case: a European digital line, and two companies on one switch.","url":"https://lavdiu.github.io/CS1K-EMU/guide/e1-multi-customer.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › E1 Lines and a Second Customer</nav>
+<main>
+<h1>E1 Lines and a Second Customer</h1><p>Two things you meet outside the simple case: a European digital line, and two companies on one switch.</p>
+<h2>T1 and E1</h2><p>North America uses T1, most other countries E1. The work is the same, the numbers are not:</p>
+<ul><li>T1: 23 calls, D-channel on 24. TYPE PRI, often framing ESF.</li><li>E1: 30 calls, D-channel on 31 in this lab. TYPE PRI2, often framing CRC4.</li><li>The framing must match the carrier’s. If it does not, you see alarms or errors in LD 60.</li></ul>
+<h2>Add an E1</h2><p>The channels show UNEQ until you add trunks in LD 14. That is normal for a new loop.</p>
+<pre>&gt;<b>ld 17</b>
+CFN000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>chg</b>
+TYPE <b>cequ</b>
+DLOP <b>16 pri2 crc4</b>
+<i>  ↳ An E1 on loop 16.</i>
+MG_CARD <b>⏎</b>
+REQ  <b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+DTI000
+.<b>stat 16</b>
+<i>  ↳ New, so no trunks yet.</i>
+PRI2 LOOP 16 - ENBL
+FRAMING: CRC4  (E1 30B+D)
+SERVICE RESTORE: YES
+YEL ALM PROCESS: YES
+ALARM STATUS: NO ALARM
+CH 01 - UNEQ DID   VOD  *           CH 02 - UNEQ DID   VOD  *
+CH 03 - UNEQ DID   VOD  *           CH 04 - UNEQ DID   VOD  *
+<i>… 14 more lines</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The D-channel is created together with the loop. That is a lab simplification.</p>
+<h2>Route and trunks for the E1</h2><p>Same order as always: route first. DTRK and ISDN are YES now, so you also get DGTP, MODE, DCH and IFC. NEW 2 makes two trunks in one go.</p>
+<pre>&gt;<b>ld 16</b>
+RDB000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>new</b>
+TYPE <b>rdb</b>
+CUST <b>0</b>
+ROUT <b>3</b>
+DES  <b>EURO_E1</b>
+TKTP <b>did</b>
+ESN  <b>yes</b>
+DTRK <b>yes</b>
+DGTP <b>pri2</b>
+ISDN <b>yes</b>
+MODE <b>pra</b>
+DCH  <b>6</b>
+<i>  ↳ The D-channel of loop 16.</i>
+IFC  <b>euro</b>
+<i>  ↳ The European protocol.</i>
+ICOG <b>iao</b>
+SRCH <b>lin</b>
+TRMB <b>yes</b>
+ACOD <b>7003</b>
+TARG <b>1</b>
+CLEN <b>1</b>
+REQ  <b>****</b>
+OVL000
+&gt;<b>ld 14</b>
+TRK000
+REQ: <b>new 2</b>
+TYPE: <b>did</b>
+TN   <b>16 1</b>
+<i>  ↳ Channels 1 and 2.</i>
+DES  <b>EURO_CH</b>
+CUST <b>0</b>
+NCOS <b>0</b>
+RTMB <b>3 1</b>
+<i>  ↳ Route 3, members 1 and 2.</i>
+TGAR <b>1</b>
+CLS  <b>⏎</b>
+REQ: <b>****</b>
+OVL000
+&gt;<b>ld 21</b>
+PT1000
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>3</b>
+
+TYPE TLST
+TKTP DID
+ROUT 3
+DES EURO_E1
+TN 016 01 MBER 1 EURO_CH
+TN 016 02 MBER 2 EURO_CH
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The IFC values depend on the country and release.</p>
+<h2>A second customer</h2><p>One switch can serve two companies. Each is a customer with its own number: CUST 0, CUST 1. Each has its own extensions, dial plan and settings, so both may have an extension 200. That is why nearly every load asks CUST. Answer it with care.</p>
+<pre>&gt;<b>ld 15</b>
+CDB000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>cdb</b>
+CUST <b>1</b>
+<i>  ↳ A second customer with default settings.</i>
+REQ: <b>****</b>
+OVL000
+&gt;<b>ld 21</b>
+PT1000
+REQ: <b>prt</b>
+TYPE: <b>ldn</b>
+<i>  ↳ Only one part of its data.</i>
+CUST <b>1</b>
+
+TYPE LDN
+CUST 01
+LDN_DATA
+  LDN0
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Customer or tenant?</h2><p>Use customers for separate companies that share nothing. Use tenants (LD 93) for departments or small firms that share one number plan and one console, but may not all call each other.</p>
+<h2>Try it</h2><p>Add an E1 on loop 16, then create customer 1 and print its settings with LD 21.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

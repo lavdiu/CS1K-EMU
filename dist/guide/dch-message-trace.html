@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watching Call Messages on the D-Channel | CS 1000 PBX Lesson</title>
+<meta name="description" content="When some outside calls fail, the D-channel messages show who ended the call and why.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/dch-message-trace.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Watching Call Messages on the D-Channel | CS 1000 PBX Lesson">
+<meta property="og:description" content="When some outside calls fail, the D-channel messages show who ended the call and why.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/dch-message-trace.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Watching Call Messages on the D-Channel | CS 1000 PBX Lesson","description":"When some outside calls fail, the D-channel messages show who ended the call and why.","url":"https://lavdiu.github.io/CS1K-EMU/guide/dch-message-trace.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Watching Call Messages on the D-Channel</nav>
+<main>
+<h1>Watching Call Messages on the D-Channel</h1><p>When some outside calls fail, the D-channel messages show who ended the call and why.</p>
+<h2>When to use a trace</h2><p>The line is up, but calls to one number fail, or callers hear a message. LD 60 will not explain that. The D-channel carries a message for each step of a call, and a rejected call contains a reason, called the cause.</p>
+<h2>A normal call</h2><p>MSGI shows messages that come in, MSGO messages that go out. Both print on a maintenance terminal while people call.</p>
+<pre>&gt;<b>ld 96</b>
+DCH000
+.<b>enl msgi 5</b>
+<i>  ↳ Incoming messages.</i>
+DCH 005 : MSGI ENBL
+.<b>enl msgo 5</b>
+<i>  ↳ Outgoing messages.</i>
+DCH 005 : MSGO ENBL
+<i>  ↳ Alice dials 9 800 555 1234. SETUP goes out, the carrier accepts (PROCEED), it rings (ALERT), someone answers (CONF).</i>
+DCH 5 UIPE_OMSG CC_SETUP_REQ    REF 00000001 CH 12 01 TOD 11:00:00
+  CALLING #:4201  NUM PLAN: E164
+  CALLED  #:8005551234  NUM PLAN: E164
+DCH 5 UIPE_IMSG CC_PROCEED_IND  REF 00000001 CH 12 01 TOD 11:00:00
+DCH 5 UIPE_IMSG CC_ALERT_IND    REF 00000001 CH 12 01 TOD 11:00:00
+DCH 5 UIPE_IMSG CC_SETUP_CONF   REF 00000001 CH 12 01 TOD 11:00:00
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The trace commands are documented. The message layout in the lab is simplified.</p>
+<h2>A failed call</h2><p>Look for DISC and the cause. If DISC comes in (IMSG), the carrier or the far end ended the call. If it goes out (OMSG), your side did.</p>
+<pre>&gt;<b>ld 96</b>
+DCH000
+.<b>enl msgi 5</b>
+DCH 005 : MSGI ENBL
+.<b>enl msgo 5</b>
+DCH 005 : MSGO ENBL
+<i>  ↳ Bob calls a number that does not exist.</i>
+DCH 5 UIPE_OMSG CC_SETUP_REQ    REF 00000001 CH 12 01 TOD 11:00:00
+  CALLING #:4202  NUM PLAN: E164
+  CALLED  #:8005551234  NUM PLAN: E164
+DCH 5 UIPE_IMSG CC_PROCEED_IND  REF 00000001 CH 12 01 TOD 11:00:00
+DCH 5 UIPE_IMSG CC_DISC_IND     REF 00000001 CH 12 01 TOD 11:00:00
+  CAUSE: #1 - UNALLOCATED (UNASSIGNED) NUMBER
+DCH 5 UIPE_OMSG CC_RELEASE_REQ  REF 00000001 CH 12 01 TOD 11:00:00
+DCH 5 UIPE_IMSG CC_RELEASE_COMP REF 00000001 CH 12 01 TOD 11:00:00
+.<b>dis msgi 5</b>
+<i>  ↳ Turn it off when you are done.</i>
+DCH 005 : MSGI DSBL
+.<b>dis msgo 5</b>
+DCH 005 : MSGO DSBL
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The trace layout in the lab is simplified.</p>
+<h2>The causes you will meet most</h2><p>These numbers are the same with every carrier, so you can quote them in a ticket:</p>
+<ul><li>1: the number does not exist. Check the digits you send.</li><li>16: normal end of a call. Not a fault.</li><li>17: busy.</li><li>19: nobody answered.</li><li>21: rejected by the far end.</li><li>28: wrong number format. Often a digit too many or too few, so look at the digit table (DMI) in LD 86.</li><li>34: no free channel.</li><li>41: temporary fault in the network.</li></ul>
+<h2>Always turn it off</h2><p>On a busy switch a trace prints without stopping and fills your screen. STAT MON shows which traces are on.</p>
+<h2>Try it</h2><p>Turn on MSGI and MSGO for D-channel 5. In Inspect, make an outside call with a carrier rejection, and find the cause.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

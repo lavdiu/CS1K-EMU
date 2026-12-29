@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 135 Core Common Equipment &amp; Dual-CPU HA | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 135 looks after the call processors. A redundant system has two: one runs the calls (active), the other keeps a copy and waits (standby). This…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-135.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 135 Core Common Equipment &amp; Dual-CPU HA | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 135 looks after the call processors. A redundant system has two: one runs the calls (active), the other keeps a copy and waits (standby). This…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-135.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 135 Core Common Equipment & Dual-CPU HA | CS 1000 Commands","description":"CS 1000 LD 135 looks after the call processors. A redundant system has two: one runs the calls (active), the other keeps a copy and waits (standby). This…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-135.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 135</nav>
+<main>
+<h1>LD 135: Core Common Equipment &amp; Dual-CPU HA (CCED000)</h1><p>LD 135 looks after the call processors. A redundant system has two: one runs the calls (active), the other keeps a copy and waits (standby). This load shows their state and lets you change places on purpose.</p><p>You can also split them, so that you can work on one while the other keeps the phones alive.</p>
+<h2>When you use LD 135</h2><ul><li>Checking that the backup processor could take over</li><li>Before replacing processor hardware</li><li>After an unplanned switchover</li></ul>
+<h2>LD 135 commands</h2><dl><dt><code>STAT CPU</code></dt><dd>Which processor is active, and whether both are in step.</dd><dt><code>STAT HEALTH</code></dt><dd>Health count of each side. They should be equal.</dd><dt><code>STAT MEM</code></dt><dd>Memory use.</dd><dt><code>SCPU</code></dt><dd>Switch the active and standby processor. The lab also takes SWACT.</dd><dt><code>SPLIT</code></dt><dd>Separate the two processors.</dd><dt><code>JOIN</code></dt><dd>Bring them back together and copy the data.</dd><dt><code>TEST CPU [0 | 1]</code></dt><dd>Test a processor.</dd><dt><code>MIDN</code></dt><dd>Run the midnight routine now.</dd></dl>
+<h2>Example: Planned switchover</h2><pre>&gt;<b>ld 135</b>
+CCED000
+.<b>stat cpu</b>
+<i>  ↳ Go on only if it says REDUNDANT.</i>
+CPU 0: CP PM - ACTIVE  (PASS -- ENBL)
+CPU 1: CP PM - STDBY   (PASS -- STDBY)
+SYSTEM STATE : REDUNDANT
+DISK STATE   : REDUNDANT
+HEALTH       : CPU 0 = 14  CPU 1 = 14
+SYSTEM       : CS 1000E Rls 7.5
+.<b>stat health</b>
+CPU 0 CP PM HEALTH: 14 (OK)
+CPU 1 CP PM HEALTH: 14 (OK)
+FAN/TEMP: NORMAL
+SYSTEM STATE: REDUNDANT
+.<b>scpu</b>
+SWITCHING ACTIVE CALL PROCESSOR: CPU 0 -&gt; CPU 1
+ACTIVE CALLS PRESERVED (HITLESS SWITCHOVER)
+CPU 1 IS NOW ACTIVE  (CPU 0 STANDBY)
+OK
+.<b>stat cpu</b>
+<i>  ↳ The other processor is active now.</i>
+CPU 1: CP PM - ACTIVE  (PASS -- ENBL)
+CPU 0: CP PM - STDBY   (PASS -- STDBY)
+SYSTEM STATE : REDUNDANT
+DISK STATE   : REDUNDANT
+HEALTH       : CPU 0 = 14  CPU 1 = 14
+SYSTEM       : CS 1000E Rls 7.5
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Example: Why a switchover is refused</h2><pre>&gt;<b>ld 135</b>
+CCED000
+.<b>split</b>
+CPU 1 ISOLATED — SYSTEM STATE: SPLIT
+DISK STATE: NOT REDUNDANT
+.<b>scpu</b>
+<i>  ↳ No switchover while split.</i>
+CCED014
+.<b>join</b>
+<i>  ↳ Together again.</i>
+MEMORY SYNCHRONIZATION COMPLETE
+SYSTEM STATE: REDUNDANT
+DISK STATE: REDUNDANT
+.<b>scpu</b>
+SWITCHING ACTIVE CALL PROCESSOR: CPU 0 -&gt; CPU 1
+ACTIVE CALLS PRESERVED (HITLESS SWITCHOVER)
+CPU 1 IS NOW ACTIVE  (CPU 0 STANDBY)
+OK
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>CCED014</code></dt><dd>The processors are split. Run JOIN first.</dd><dt><code>Left in SPLIT</code></dt><dd>The phones work, but there is no backup. Always finish with JOIN.</dd></dl>
+<h2>Check your work</h2><p>STAT CPU says REDUNDANT, and a test call works.</p><h2>Undo</h2><p>SCPU again returns to the first processor. JOIN reverses SPLIT.</p>
+<p class="muted">Approximated: The banner comes from a real session. The command results and CCED codes are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="cpu-redundancy.html">Two Processors: Checking and Switching (LD 135)</a></li><li><a href="call-trace-health.html">Following a Live Call (LD 80)</a></li><li><a href="ld-137.html">LD 137: Core I/O Diagnostics (CIOD000)</a></li><li><a href="ld-43.html">LD 43: Save the Database: Data Dump (EDD000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

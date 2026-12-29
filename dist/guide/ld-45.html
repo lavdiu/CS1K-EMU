@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 45 Background Signaling &amp; Switching Diagnostics | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 45 runs the signaling tests that the switch normally does by itself in the background. Use it to run one now, or to see how the last one ended.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-45.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 45 Background Signaling &amp; Switching Diagnostics | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 45 runs the signaling tests that the switch normally does by itself in the background. Use it to run one now, or to see how the last one ended.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-45.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 45 Background Signaling & Switching Diagnostics | CS 1000 Commands","description":"CS 1000 LD 45 runs the signaling tests that the switch normally does by itself in the background. Use it to run one now, or to see how the last one ended.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-45.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 45</nav>
+<main>
+<h1>LD 45: Background Signaling &amp; Switching Diagnostics (BSD000)</h1><p>LD 45 runs the signaling tests that the switch normally does by itself in the background. Use it to run one now, or to see how the last one ended.</p>
+<h2>When you use LD 45</h2><ul><li>Faults that come and go on several loops</li><li>Checking the overnight results</li><li>Pausing background tests during other work</li></ul>
+<h2>LD 45 commands</h2><dl><dt><code>STAT</code></dt><dd>Whether the background test is on, with loop counts and the last result.</dd><dt><code>STAT loop</code></dt><dd>One loop.</dd><dt><code>TEST [loop | ALL]</code></dt><dd>Run the test now.</dd><dt><code>LOOP loop | ALL</code></dt><dd>Same as TEST for a loop.</dd><dt><code>AUD</code></dt><dd>Run an audit. AUD000 means no problems.</dd><dt><code>ENL / DIS</code></dt><dd>Turn the scheduled test on or off.</dd></dl>
+<h2>Example: Run the overnight test now</h2><pre>&gt;<b>ld 45</b>
+BSD000
+.<b>stat</b>
+BSD SCHEDULE: ENBL
+SUPERLOOPS: 2 ENBL, 0 DSBL
+LAST AUDIT: AUD000
+.<b>test 4</b>
+INTERLOOP TEST START
+LOOP 004 OK
+.<b>aud</b>
+<i>  ↳ AUD000: nothing wrong.</i>
+AUD000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>BSD202</code></dt><dd>The loop is disabled, so it cannot be tested. Enable it in LD 32 first.</dd></dl>
+<h2>Check your work</h2><p>STAT shows the last result.</p><h2>Undo</h2><p>ENL reverses DIS. Do not leave the background test off.</p>
+<p class="muted">Approximated: The banner is documented. The commands and results are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="io-background-tests.html">Ports, Links and Self-Tests (LD 30, 37, 45, 48, 137)</a></li><li><a href="ld-30.html">LD 30: Network &amp; Signaling Diagnostics (NWS000)</a></li><li><a href="ld-32.html">LD 32: Network &amp; Peripheral Equipment Maintenance (NPR000)</a></li><li><a href="ld-17.html">LD 17: System Configuration Record (CFN000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

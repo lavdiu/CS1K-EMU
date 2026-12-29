@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building a Route, From Nothing to the First Call | CS 1000 PBX Lesson</title>
+<meta name="description" content="Three loads in a fixed order: the route, its trunks, and the dial plan entry that uses it.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/trunk-route-build.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Building a Route, From Nothing to the First Call | CS 1000 PBX Lesson">
+<meta property="og:description" content="Three loads in a fixed order: the route, its trunks, and the dial plan entry that uses it.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/trunk-route-build.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Building a Route, From Nothing to the First Call | CS 1000 PBX Lesson","description":"Three loads in a fixed order: the route, its trunks, and the dial plan entry that uses it.","url":"https://lavdiu.github.io/CS1K-EMU/guide/trunk-route-build.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Building a Route, From Nothing to the First Call</nav>
+<main>
+<h1>Building a Route, From Nothing to the First Call</h1><p>Three loads in a fixed order: the route, its trunks, and the dial plan entry that uses it.</p>
+<h2>1. The route (LD 16)</h2><p>Start with a free route number. TKTP decides what kind of trunks may join later. With DTRK NO and ISDN NO the questions about digital lines are skipped.</p>
+<pre>&gt;<b>ld 16</b>
+RDB000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>new</b>
+TYPE <b>rdb</b>
+CUST <b>0</b>
+ROUT <b>2</b>
+<i>  ↳ Route 2 is free.</i>
+DES  <b>TIE_BAK</b>
+TKTP <b>tie</b>
+<i>  ↳ A line to another PBX.</i>
+ESN  <b>yes</b>
+DTRK <b>no</b>
+ISDN <b>no</b>
+ICOG <b>iao</b>
+SRCH <b>lin</b>
+TRMB <b>yes</b>
+ACOD <b>7002</b>
+<i>  ↳ ACOD: a free code.</i>
+TARG <b>1</b>
+<i>  ↳ Phones with TGAR 1 may not dial it.</i>
+CLEN <b>1</b>
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>2. The trunks (LD 14)</h2><p>TYPE must be the same as TKTP. RTMB 2 1 means route 2, member 1. Give each trunk the next member number.</p>
+<pre>&gt;<b>ld 14</b>
+TRK000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ: <b>new</b>
+TYPE: <b>tie</b>
+TN   <b>4 0 4 4</b>
+<i>  ↳ A free unit on the trunk card.</i>
+DES  <b>TIE_01</b>
+CUST <b>0</b>
+NCOS <b>0</b>
+RTMB <b>2 1</b>
+<i>  ↳ Route 2, member 1.</i>
+TGAR <b>1</b>
+CLS  <b>unr dtn</b>
+REQ: <b>****</b>
+OVL000
+&gt;<b>ld 21</b>
+PT1000
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>2</b>
+<i>  ↳ The route has a trunk.</i>
+
+TYPE TLST
+TKTP TIE
+ROUT 2
+DES TIE_BAK
+TN 004 0 04 04 MBER 1 TIE_01
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>3. The dial plan (LD 86)</h2><p>Nobody can use the route until a route list points to it. A route list (RLI) names routes in order of preference. FRL is the level a caller needs.</p>
+<pre>&gt;<b>ld 86</b>
+ESN000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>new</b>
+CUST <b>0</b>
+FEAT <b>rlb</b>
+RLI  <b>3</b>
+<i>  ↳ A new route list.</i>
+ENTR <b>0</b>
+<i>  ↳ First choice.</i>
+ROUT <b>2</b>
+<i>  ↳ Route 2.</i>
+FRL  <b>2</b>
+<i>  ↳ Callers need FRL 2.</i>
+DMI  <b>0</b>
+<i>  ↳ Digit table 0: send the digits as they are.</i>
+MFRL <b>7</b>
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The lab does not check whether a route or digit table exists. Print both first.</p>
+<h2>4. Test</h2><p>In LD 90, point a code to the new route list. Then make a call and trace it in LD 80 to be sure that it uses the new trunk. Save when it works.</p>
+<h2>Removing it again</h2><p>Go the other way: first the dial plan, then the trunks, then the route.</p>
+<h2>Try it</h2><p>Build route 2 with one TIE trunk on 4 0 4 4, then print it with LD 21.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

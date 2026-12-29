@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finding a Faulty Card, Port or Phone | CS 1000 PBX Lesson</title>
+<meta name="description" content="Go from the whole system down to one port, and let the switch tell you where the fault is.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/card-troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Finding a Faulty Card, Port or Phone | CS 1000 PBX Lesson">
+<meta property="og:description" content="Go from the whole system down to one port, and let the switch tell you where the fault is.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/card-troubleshooting.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Finding a Faulty Card, Port or Phone | CS 1000 PBX Lesson","description":"Go from the whole system down to one port, and let the switch tell you where the fault is.","url":"https://lavdiu.github.io/CS1K-EMU/guide/card-troubleshooting.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Finding a Faulty Card, Port or Phone</nav>
+<main>
+<h1>Finding a Faulty Card, Port or Phone</h1><p>Go from the whole system down to one port, and let the switch tell you where the fault is.</p>
+<h2>Start wide, then zoom in</h2><p>Each step takes seconds and rules out a lot. How many phones are dead tells you where to look: one phone means the port or the cable, all phones on a card mean the card.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat</b>
+<i>  ↳ DSBL totals for each loop.</i>
+
+004 = SUPER LOOP
+002 DSBL     000 BUSY
+096 = SUPER LOOP
+000 DSBL     000 BUSY
+012 = DTI TRK LOOP
+00 DSBL     00 BUSY  NPR301
+.<b>stat 4 0</b>
+<i>  ↳ Are all cards enabled?</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 ENBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>ldis 4 0</b>
+<i>  ↳ Which units are off?</i>
+
+CARD 02 UNIT 02
+CARD 03 UNIT 02
+.<b>stat 4 0 2 2</b>
+<i>  ↳ One unit.</i>
+02 = UNIT 02 = DSBL  (3904)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>A card stopped answering (XMI001)</h2><p>The alarm gives the address of the card. Look at its state, enable it, and ask it for its part number. If it does not come up, reseat or replace it.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0</b>
+<i>  ↳ Card 2 is down.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 DSBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>enlc 4 0 2</b>
+.<b>idc 4 0 2</b>
+<i>  ↳ The card answers again.</i>
+=&gt; NT8D02GA 06 NNTM60G3AC02 0000
+.<b>ecnt card 4 0 2</b>
+<i>  ↳ Its error counters.</i>
+ECNT CARD 004 0 02 : 0000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The alarm follows a real one. The ECNT output is a guess.</p>
+<h2>What the replies mean</h2><p>IDU asks the phone itself. The reply tells you which side the fault is on.</p>
+<ul><li>IDLE: ready for calls.</li><li>BUSY: in a call. That is good news.</li><li>DSBL: turned off. Use ENLU.</li><li>UNEQ: nothing is programmed on this port.</li><li>NPR503: a digital phone does not answer. It is off, unplugged or broken.</li><li>NPR048: an IP phone is not registered.</li></ul>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>idu 4 0 1 1</b>
+<i>  ↳ This phone answers.</i>
+TN ID CODE: M3904
+NT CODE   : NT2K08WC
+COLOR CODE: 35
+RLS CODE  : 01
+SER NUM   : NNTM60G3UNIT
+.<b>idu 96 0 0 3</b>
+<i>  ↳ This one is not on the network.</i>
+NPR048
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The codes are documented. The IDU layout is a guess.</p>
+<h2>Test the path with LD 30</h2><p>LD 32 shows state. LD 30 tests the path through the network. Run it after a repair. OK means the test passed.</p>
+<pre>&gt;<b>ld 30</b>
+NWS000
+.<b>loop 4</b>
+<i>  ↳ The whole loop.</i>
+OK
+.<b>untt 4 0 1 0</b>
+<i>  ↳ One phone.</i>
+OK
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Try it</h2><p>Use fault injection in Inspect to raise XMI001. Find and repair the card without looking at the steps.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

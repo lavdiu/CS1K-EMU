@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 43 Save the Database: Data Dump | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 43 saves. Every change you make in other loads goes into working memory and is used at once. It is not on disk until you run EDD here. After a…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-43.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 43 Save the Database: Data Dump | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 43 saves. Every change you make in other loads goes into working memory and is used at once. It is not on disk until you run EDD here. After a…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-43.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 43 Save the Database: Data Dump | CS 1000 Commands","description":"CS 1000 LD 43 saves. Every change you make in other loads goes into working memory and is used at once. It is not on disk until you run EDD here. After a…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-43.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 43</nav>
+<main>
+<h1>LD 43: Save the Database: Data Dump (EDD000)</h1><p>LD 43 saves. Every change you make in other loads goes into working memory and is used at once. It is not on disk until you run EDD here. After a restart the switch loads the saved copy, and unsaved work is gone.</p><p>It also works the other way: as long as you have not saved, a restart is a way back.</p>
+<h2>When you use LD 43</h2><ul><li>After every finished change</li><li>Before risky work, so you have a good copy to return to</li><li>To see how old the last backup is</li></ul>
+<h2>LD 43 commands</h2><dl><dt><code>DAT</code></dt><dd>Show the date and sequence number of each saved copy.</dd><dt><code>EDD</code></dt><dd>Save working memory.</dd><dt><code>EDD NBK</code></dt><dd>Save without updating the backup copy.</dd><dt><code>EDD CLR</code></dt><dd>Accepted by the lab as a save. Look up its exact effect before using it on a real system.</dd><dt><code>BKO, RES, SWP</code></dt><dd>Copy, restore and swap backups on a real system. Not in the lab.</dd></dl>
+<h2>Example: Save and prove it</h2><pre>&gt;<b>ld 43</b>
+EDD000
+.<b>dat</b>
+<i>  ↳ Note the sequence number.</i>
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 01:00:14 345088 5742
+Secondary 750Q 26/12/2026 at 01:00:14 345088 5741
+Backup 750Q 27/12/2026 at 01:00:14 345088 5742
+.<b>edd</b>
+<i>  ↳ Wait for DATADUMP COMPLETE. Do not close the session before it.</i>
+DB SEQ NUM = 5743
+CONFIG
+PHYSICAL MAP
+BCS TEMPLATE
+PBX TEMPLATE
+SUPER
+CUST
+ROUTE
+LTN TN
+CHECKING
+SIZE (KBYTES) = 877
+DATADUMP COMPLETE
+Starting database backup
+Database backup Complete!
+.<b>dat</b>
+<i>  ↳ The number went up by one.</i>
+DATABASE ISSUE DATE(d/m/y)/TIME SIZE(bytes) SEQNO
+Main 750Q 27/12/2026 at 11:00:00 345088 5743
+Secondary 750Q 27/12/2026 at 01:00:14 345088 5742
+Backup 750Q 27/12/2026 at 11:00:00 345088 5743
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>Forgotten EDD</code></dt><dd>Everything works until the next restart, then the change is gone. Often weeks later.</dd><dt><code>Saved a mistake</code></dt><dd>EDD makes it permanent. Check first, save second.</dd></dl>
+<h2>Check your work</h2><p>DAT shows a new date and sequence number. The toolbar no longer says there are unsaved changes.</p><h2>Undo</h2><p>There is no undo for EDD. Before saving, Reload system in the toolbar takes you back to the last saved copy.</p>
+<p class="muted">Approximated: DAT and EDD follow real output. The EDD options are simplified.</p>
+<h2>Read next</h2><ul><li><a href="ram-vs-edd.html">Working Memory and the Saved Database (EDD)</a></li><li><a href="db-recovery-import.html">Undo, Backup and Import in the Lab</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li><li><a href="ld-135.html">LD 135: Core Common Equipment &amp; Dual-CPU HA (CCED000)</a></li><li><a href="ld-2.html">LD 2: Traffic, System Clock &amp; Daylight Saving (TFC000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

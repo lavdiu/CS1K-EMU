@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turning Equipment Off and On | CS 1000 PBX Lesson</title>
+<meta name="description" content="Every size of equipment has a disable and an enable command. The order matters.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/card-disable-enable.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Turning Equipment Off and On | CS 1000 PBX Lesson">
+<meta property="og:description" content="Every size of equipment has a disable and an enable command. The order matters.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/card-disable-enable.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Turning Equipment Off and On | CS 1000 PBX Lesson","description":"Every size of equipment has a disable and an enable command. The order matters.","url":"https://lavdiu.github.io/CS1K-EMU/guide/card-disable-enable.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Turning Equipment Off and On</nav>
+<main>
+<h1>Turning Equipment Off and On</h1><p>Every size of equipment has a disable and an enable command. The order matters.</p>
+<h2>The commands in LD 32</h2><p>The last letter says how big the thing is. DIS turns off, ENL turns on.</p>
+<ul><li>DISU and ENLU: one unit (one phone).</li><li>DISC and ENLC: one card.</li><li>DISS and ENLS: one shelf.</li><li>DISL and ENLL: one whole loop.</li><li>DISI: a card, but only when nobody is using it.</li></ul>
+<h2>DISC cuts calls, DISI does not</h2><p>DISC turns the card off at once, and everyone on it loses their call. DISI refuses with UNIT BUSY while a unit on the card is in a call. During working hours, use DISI.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>disi 4 0 2</b>
+.<b>stat 4 0</b>
+<i>  ↳ Card 2 is off.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 DSBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: Both commands are documented. The UNIT BUSY text is a lab message.</p>
+<h2>Work from big to small when you enable</h2><p>A unit cannot come up on a disabled card, and a card cannot come up on a disabled loop. Enable the loop first, then the card, then the unit.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>disc 4 0 2</b>
+.<b>enlu 4 0 2 0</b>
+<i>  ↳ Refused: the card is off.</i>
+CARD DSBL
+.<b>enlc 4 0 2</b>
+<i>  ↳ Card first.</i>
+.<b>stat 4 0 2 0</b>
+<i>  ↳ The phone is back.</i>
+00 = UNIT 00 = IDLE  (3904)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The CARD DSBL reply is a lab message.</p>
+<h2>Digital trunks use other loads</h2><p>LD 32 answers NPR301 for a digital loop. Use LD 60 for the loop and LD 96 for its D-channel. To take it down, the D-channel goes first. To bring it back, the loop goes first.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>disl 12</b>
+<i>  ↳ Wrong load.</i>
+NPR301 12
+.<b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+DTI000
+.<b>disl 12</b>
+<i>  ↳ Right load, wrong order: the D-channel is still up.</i>
+PRI010
+.<b>****</b>
+OVL000
+&gt;<b>ld 96</b>
+DCH000
+.<b>dis dch 5</b>
+.<b>****</b>
+OVL000
+&gt;<b>ld 60</b>
+DTI000
+.<b>disl 12</b>
+<i>  ↳ Accepted.</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<h2>Try it</h2><p>Turn card 4 0 2 off with DISI, check it with STAT, and turn it on again.</p>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

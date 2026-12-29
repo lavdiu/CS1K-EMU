@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 21 Print Customer &amp; Route Data | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 21 is the reading side of LD 15, LD 16 and LD 14. Those loads cannot print, so this is where you see customer settings, routes and the trunks in…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-21.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 21 Print Customer &amp; Route Data | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 21 is the reading side of LD 15, LD 16 and LD 14. Those loads cannot print, so this is where you see customer settings, routes and the trunks in…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-21.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 21 Print Customer & Route Data | CS 1000 Commands","description":"CS 1000 LD 21 is the reading side of LD 15, LD 16 and LD 14. Those loads cannot print, so this is where you see customer settings, routes and the trunks in…","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-21.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 21</nav>
+<main>
+<h1>LD 21: Print Customer &amp; Route Data (PT1000)</h1><p>LD 21 is the reading side of LD 15, LD 16 and LD 14. Those loads cannot print, so this is where you see customer settings, routes and the trunks in each route.</p>
+<h2>When you use LD 21</h2><ul><li>Before and after any change in LD 14, 15 or 16</li><li>Finding which channels belong to a route</li><li>Checking why a phone may not dial a trunk code (TARG)</li></ul>
+<h2>LD 21 commands</h2><dl><dt><code>PRT</code></dt><dd>Print the block chosen at TYPE.</dd><dt><code>LTM</code></dt><dd>List the trunk members of a route.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>PRT and LTM</h2><dl><dt><code>TYPE</code></dt><dd>RDB for a route, CDB for the whole customer, or one gate: NET FTR TIM RDR LDN NIT INT ATT CDR PWD ANI FFC.</dd><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>ROUT</code></dt><dd>The route to print, or whose members to list.</dd></dl>
+<h2>Example: Look at the analog route and its trunks</h2><pre>&gt;<b>ld 21</b>
+PT1000
+REQ: <b>prt</b>
+TYPE: <b>rdb</b>
+CUST <b>0</b>
+ROUT <b>1</b>
+<i>  ↳ Enter prints every route.</i>
+
+TYPE RDB
+CUST 00
+ROUT 1
+DES LOCAL_COT
+TKTP COT
+ESN YES
+DTRK NO
+ISDN NO
+ICOG IAO
+SRCH LIN
+TRMB YES
+ACOD 7001
+TARG 01
+CLEN 1
+CDR  YES
+REQ: <b>ltm</b>
+CUST <b>0</b>
+ROUT <b>1</b>
+<i>  ↳ Each line is one trunk and its member number.</i>
+
+TYPE TLST
+TKTP COT
+ROUT 1
+DES LOCAL_COT
+TN 004 0 04 00 MBER 1 LOCAL_COT
+TN 004 0 04 01 MBER 2 LOCAL_COT
+TN 004 0 04 02 MBER 3 LOCAL_COT
+TN 004 0 04 03 MBER 4 LOCAL_COT
+REQ: <b>prt</b>
+TYPE: <b>cdr</b>
+<i>  ↳ A single customer gate.</i>
+CUST <b>0</b>
+
+TYPE CDR
+CUST 00
+CDR_DATA
+  CDR YES
+  NEWF YES
+  ICDR YES
+  CLID YES
+  TRK YES
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0152</code></dt><dd>That customer does not exist.</dd><dt><code>SCH0099</code></dt><dd>The TYPE was not recognized. Type ? to see the list.</dd></dl>
+<h2>Check your work</h2><p>Nothing to check: this load only reads.</p><h2>Undo</h2><p>Nothing to undo.</p>
+<p class="muted">Approximated: The route printout follows the start of a real one. LTM and the gate layouts are partly best guesses.</p>
+<h2>Read next</h2><ul><li><a href="trunks-and-routes.html">Trunks and Routes: How They Fit Together</a></li><li><a href="day1-recon-checklist.html">The First 15 Minutes on an Unknown Switch</a></li><li><a href="ld-14.html">LD 14: Trunk Administration (TRK000)</a></li><li><a href="ld-15.html">LD 15: Customer Data Block (CDB000)</a></li><li><a href="ld-16.html">LD 16: Route Data Block (RDB000)</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-22.html">LD 22: Print System Configuration (PT2000)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

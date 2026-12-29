@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LD 83 Directory Number Listing | CS 1000 Commands</title>
+<meta name="description" content="CS 1000 LD 83 prints the extension list: each DN with its port, key, MARP owner and name. It is the closest thing the switch has to an internal phone book.">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/ld-83.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LD 83 Directory Number Listing | CS 1000 Commands">
+<meta property="og:description" content="CS 1000 LD 83 prints the extension list: each DN with its port, key, MARP owner and name. It is the closest thing the switch has to an internal phone book.">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/ld-83.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LD 83 Directory Number Listing | CS 1000 Commands","description":"CS 1000 LD 83 prints the extension list: each DN with its port, key, MARP owner and name. It is the closest thing the switch has to an internal phone book.","url":"https://lavdiu.github.io/CS1K-EMU/guide/ld-83.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › LD 83</nav>
+<main>
+<h1>LD 83: Directory Number Listing (approx)</h1><p>LD 83 prints the extension list: each DN with its port, key, MARP owner and name. It is the closest thing the switch has to an internal phone book.</p>
+<h2>When you use LD 83</h2><ul><li>Print a directory for reception</li><li>Look for extensions without a name</li><li>Keep a record of who is where before a move</li></ul>
+<h2>LD 83 commands</h2><dl><dt><code>LST</code></dt><dd>List extensions.</dd><dt><code>PRT</code></dt><dd>Same as LST.</dd><dt><code>END</code></dt><dd>Leave the load.</dd></dl>
+<h2>LST</h2><dl><dt><code>CUST</code></dt><dd>Selects which customer partition owns this station, DN, or route.</dd><dt><code>TYPE</code></dt><dd>Filter DN report by ALL, SL1 (digital), 500 (analog), or IP.</dd></dl>
+<h2>Example: List only the IP phones</h2><pre>&gt;<b>ld 83</b>
+DNL000
+REQ  <b>lst</b>
+CUST <b>0</b>
+TYPE <b>ip</b>
+<i>  ↳ ALL, SL1 (digital), 500 (analog) or IP.</i>
+DN 4300   TN 096 0 00 00  KEY 00 MARP Frank,Wilson
+DN 4301   TN 096 0 00 01  KEY 00 MARP Grace,Clark
+DN 4302   TN 096 0 00 02  KEY 00 MARP Henry,Davis
+DN 4303   TN 096 0 00 03  KEY 00 MARP Spare,IP
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<h2>Common mistakes</h2><dl><dt><code>SCH0152</code></dt><dd>That customer does not exist.</dd><dt><code>SCH0101</code></dt><dd>TYPE must be ALL, SL1, 500 or IP.</dd></dl>
+<h2>Check your work</h2><p>For one extension, LD 20 PRT DNB shows the same facts in more detail.</p><h2>Undo</h2><p>Nothing to undo: this load only reads.</p>
+<p class="muted">Approximated: LD 83 is a real load. Its banner, prompts and printout here are best guesses.</p>
+<h2>Read next</h2><ul><li><a href="auditing-stations-reports.html">Lists and Counts: Who Has What?</a></li><li><a href="ld-20.html">LD 20: Print Stations &amp; Directory Numbers (PT0000)</a></li><li><a href="ld-81.html">LD 81: Feature &amp; Station Listing (approx)</a></li><li><a href="ld-95.html">LD 95: Calling Party Name Display / CPND (ESN/CPND)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>
