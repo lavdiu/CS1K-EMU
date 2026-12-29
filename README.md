@@ -15,7 +15,7 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 
 * **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, trunk/route translations, Q.931/SIP signaling traces, and Dual-CPU failover safely.
 * **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, SIP trunk failures, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **45 structured lessons** (with plain-English PBX lingo & command decoder), **80 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **46 self-verifying hands-on labs**.
+* **Students & Self-Learners:** Follow **45 structured lessons** (with plain-English PBX lingo & command decoder), **80 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **52 self-verifying hands-on labs**.
 
 ---
 
@@ -60,7 +60,8 @@ Progress (passed labs, quiz answers, walkthrough position, study log) is kept in
   * **Live ISDN Q.931 (`LD 96 ENL MSGI`), SIP Signaling Trace (`LD 117 ENL SIPT`), & CDR/SMDR Feed:** Watch real-time Q.931 (`SETUP`/`CONNECT`/`DISCONNECT` + Q.850 cause codes), SIP (`INVITE`/`100`/`180`/`200 OK`/`ACK`/`BYE`), and live CDR accounting records.
   * **Second technician** on TTY 01 (to practice `WHO` and `OVL429`), **DN Directory**, live **Working vs. `EDD` Diff Summary**, **Fault Injection**, **E1 `PRI2` & Multi-Customer (`CUST 1+`) Quick Provisioning**, and **Dial-Plan Route Tracer**.
 * **Labs:** each lab or ticket starts on its own fresh database; your own database is set aside and restored when you finish. Steps and hints are shown one at a time.
-  * **46 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
+  * **52 Guided Labs** spanning Phases 1–5, Lines & Cards and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
+  * **Random Faults:** an endless supply of line and card faults (port, card, shelf, loop, phone, cable) on randomly placed phones. Desk checks in the side panel find faults outside the switch; the grade also looks at side effects and the save.
   * **12 Break-Fix Helpdesk Tickets:** Realistic trouble tickets (station/card outages, Option 11C, ESN dial-9 regressions, SIP trunk outages, Dual-CPU split/clock failures) where you diagnose symptoms in CLI printouts, repair the fault, and persist via `LD 43 EDD`.
 
 ---

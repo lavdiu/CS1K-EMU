@@ -1,5 +1,6 @@
 // @ts-check
 import { LABS } from './labs/labs.js';
+import { makeDrill } from './labs/drills.js';
 import { HELPDESK_TICKETS } from './labs/tickets.js';
 
 /**
@@ -7,7 +8,7 @@ import { HELPDESK_TICKETS } from './labs/tickets.js';
  * never block another. The learner's own database is set aside and restored afterwards.
  * Free of DOM and UI code so it can be tested without a browser.
  *
- * @typedef {'lab' | 'ticket'} TaskKind
+ * @typedef {'lab' | 'ticket' | 'drill'} TaskKind
  * @typedef {{ kind: TaskKind, id: string }} TaskRef
  * @typedef {import('./labs/labs.js').LabDefinition | import('./labs/tickets.js').HelpdeskTicket} Task
  * @typedef {{ store: any, persistence: any, session: any }} ExerciseEnv
@@ -18,6 +19,7 @@ import { HELPDESK_TICKETS } from './labs/tickets.js';
  * @returns {Task | null}
  */
 export function findTask({ kind, id }) {
+  if (kind === 'drill') return makeDrill(id);
   const list = /** @type {Task[]} */ (kind === 'lab' ? LABS : HELPDESK_TICKETS);
   return list.find((t) => t.id === id) ?? null;
 }

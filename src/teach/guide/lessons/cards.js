@@ -117,11 +117,21 @@ export const CARD_LESSONS = [
         sample: { errors: ['NPR048'], steps: ['ld 32', ['idu 4 0 1 1', 'This phone answers.'], ['idu 96 0 0 3', 'This one is not on the network.'], '****'] },
       },
       {
+        heading: 'Phone, cable or port?',
+        approx: 'NPR503 is documented. In the lab STAT stays IDLE when a phone is broken or unplugged. A real switch may show it differently.',
+        body: 'When the port is not switched off but the phone does not answer, the fault is outside the database. Three swaps with a phone that works find it. Do them before you replace anything.',
+        points: [
+          'A working phone works on this jack: the old phone is broken.',
+          'It is dead on the jack but works at the port in the wiring closet: the cable is broken.',
+          'It is dead at the port too: the port is broken. Move the number to a free port with MOV in LD 11 and save.',
+        ],
+      },
+      {
         heading: 'Test the path with LD 30',
         body: 'LD 32 shows state. LD 30 tests the path through the network. Run it after a repair. OK means the test passed.',
         sample: { steps: ['ld 30', ['loop 4', 'The whole loop.'], ['untt 4 0 1 0', 'One phone.'], '****'] },
       },
     ],
-    tryIt: 'Use fault injection in Inspect to raise XMI001. Find and repair the card without looking at the steps.',
+    tryIt: 'Open Labs, choose Random Faults, and solve three in a row without a hint.',
   },
 ];

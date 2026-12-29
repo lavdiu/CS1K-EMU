@@ -63,6 +63,34 @@ export const LAB_SOLUTIONS = {
   'p5-sip-trunk-trace': `ld 117|new sip SIP02 198.51.100.20 5060 TLS 11|enl sipt|****|${EDD}`,
 };
 
+Object.assign(LAB_SOLUTIONS, {
+  // `[...]` is a desk check from the side panel.
+  'p6-shelf-cycle': 'ld 32|lbsy 4 1|diss 4 1|stat 4 1|enls 4 1|ldis 4 1|****|',
+  'p6-loop-cycle': 'ld 32|lbsy 4 0|disl 4|stat 4|enll 4|stat 4 0|****|',
+  'p6-top-down': `ld 32|enll 4|enlc 4 0 1|enlu 4 0 1 3|****|${EDD}`,
+  'p6-safe-disable': 'ld 32|stat 4 0 1|disi 4 0 1|[END CALLS]disi 4 0 1|enlc 4 0 1|****|',
+  'p6-bad-port': `[GOOD PHONE][CLOSET]ld 11|mov|3904|4 0 1 2|4 0 1 6|****|${EDD}`,
+  'p6-bad-cable': '[GOOD PHONE][CLOSET][NEW CABLE]ld 32|idu 4 0 2 1|****|',
+});
+
+/**
+ * Terminal input and desk checks that solve a random fault, worked out from its broken database.
+ * @param {import('../../src/teach/labs/drills.js').Drill} drill
+ * @param {import('../../src/store/schema.js').PbxState} state
+ */
+export function solveDrill(drill, state) {
+  const typedTn = (/** @type {string} */ tn) => tn.split(' ').map(Number).join(' ');
+  const fault = state.lineFault;
+  if (fault?.part === 'phone') return '[GOOD PHONE][NEW PHONE]';
+  if (fault?.part === 'cable') return '[GOOD PHONE][CLOSET][NEW CABLE]';
+  if (fault) {
+    const [l, s, c] = fault.tn.split(' ');
+    const free = Array.from({ length: 16 }, (_, u) => `${l} ${s} ${c} ${String(u).padStart(2, '0')}`).find((tn) => !state.terminals[tn]);
+    return `[CLOSET]ld 11|mov|${state.terminals[fault.tn].type}|${typedTn(fault.tn)}|${typedTn(free ?? '')}|****|${EDD}`;
+  }
+  return `ld 32|${[...drill.hints[2].matchAll(/ENL[USCL] [\d ]*\d/g)].map((m) => `${m[0]}|`).join('')}****|${EDD}`;
+}
+
 /** @type {Record<string, string>} */
 export const TICKET_SOLUTIONS = {
   'tkt-109': `ld 32|enlu 4 0 1 2|****|ld 95|chg|name|0||4202|Bob,Jones||||****|${EDD}`,

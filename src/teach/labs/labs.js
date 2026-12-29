@@ -1,5 +1,6 @@
 // @ts-check
-import { getDnIndex } from '../../store/rules.js';
+import { getDnIndex, primaryDn } from '../../store/rules.js';
+import { LINE_CHECKS, deskProblem } from '../desk.js';
 import { placeCall, triggerFault } from '../simulate.js';
 
 /**
@@ -11,7 +12,7 @@ import { placeCall, triggerFault } from '../simulate.js';
  *
  * @typedef {Object} LabDefinition
  * @property {string} id
- * @property {1 | 2 | 3 | 4 | 5 | '11c'} phase
+ * @property {1 | 2 | 3 | 4 | 5 | 6 | '11c'} phase
  * @property {string} title
  * @property {string} goal
  * @property {string[]} steps
@@ -19,6 +20,8 @@ import { placeCall, triggerFault } from '../simulate.js';
  * @property {(draft: PbxState) => void} [setup] change to the starting database (working and saved)
  * @property {(env: { store: any, session: any }) => void} [prepare] live event right after the start
  * @property {boolean} [needsInspect] cannot be done with the side panel hidden
+ * @property {import('../desk.js').DeskActionId[]} [desk] checks offered outside the terminal
+ * @property {string} [deskDn] the phone those checks are about
  * @property {(state: PbxState, persist?: { hasUnsavedChanges: (s: PbxState) => boolean }, study?: import('../study-log.js').StudyState) => LabCheckResult} check
  */
 
@@ -54,6 +57,44 @@ function hasCls(term, code) {
  */
 function typed(study, pattern) {
   return (study?.commands ?? []).some((c) => pattern.test(c.replace(/\s+/g, ' ')));
+}
+
+/**
+ * How many of the patterns were typed, in this order. Other commands in between do not matter.
+ * @param {import('../study-log.js').StudyState | undefined} study
+ * @param {RegExp[]} patterns
+ * @returns {number}
+ */
+function stepsDone(study, patterns) {
+  let done = 0;
+  for (const c of study?.commands ?? []) {
+    if (done < patterns.length && patterns[done].test(c.replace(/\s+/g, ' '))) done += 1;
+  }
+  return done;
+}
+
+/** Bring every wired phone up, so that a lab starts without unrelated faults. @param {PbxState} draft */
+function allPhonesUp(draft) {
+  for (const term of Object.values(draft.terminals)) term.status = 'IDLE';
+}
+
+/** Give loop 4 a second shelf with two cards and four phones. @param {PbxState} draft */
+function addSecondShelf(draft) {
+  draft.hardware.superloops[4].shelves[1] = {
+    cards: {
+      1: { code: 'NT8D02', kind: 'DLC', enabled: true, serial: 'NNTM60G3AD01' },
+      2: { code: 'NT8D02', kind: 'DLC', enabled: true, serial: 'NNTM60G3AD02' },
+    },
+  };
+  /** @type {Array<[string, string, string]>} */
+  const phones = [
+    ['004 1 01 00', 'STORE1', '4230'], ['004 1 01 01', 'STORE2', '4231'],
+    ['004 1 02 00', 'STORE3', '4232'], ['004 1 02 01', 'STORE4', '4233'],
+  ];
+  for (const [tn, des, dn] of phones) {
+    const term = structuredClone(draft.terminals['004 0 02 00']);
+    draft.terminals[tn] = { ...term, des, status: 'IDLE', keys: { 0: { feat: 'SCR', dn, clid: 0, marp: true } } };
+  }
 }
 
 /** @type {LabDefinition[]} */
@@ -1100,6 +1141,166 @@ export const LABS = [
         return { ok: false, detail: 'SIP02 configured and SIPT enabled; run LD 43 -> EDD to save.' };
       }
       return { ok: true, detail: 'SIP trunk SIP02 (TLS) provisioned, SIPT trace enabled, and saved via EDD.' };
+    },
+  },
+
+  // ── Lines & Cards: shelves, loops, and faults outside the switch ──
+  {
+    id: 'p6-shelf-cycle',
+    phase: 6,
+    title: '47. Take a Shelf Down and Bring It Back (LD 32 DISS / ENLS)',
+    goal: 'The power supply of shelf 1 on loop 4 is being replaced. Make sure nobody on that shelf is in a call, switch only that shelf off, confirm it, then bring it back and prove that every phone is up.',
+    setup: addSecondShelf,
+    steps: [
+      'Load LD 32. LBSY 4 1 lists the busy ports on shelf 1. An empty list means nobody is in a call.',
+      'DISS 4 1 switches the shelf off. Check the numbers twice: 4 0 is the other shelf.',
+      'STAT 4 1 must show every card as DSBL. Now the work can be done.',
+      'ENLS 4 1 brings the shelf back.',
+      'LDIS 4 1 lists what is still off. It must be empty.',
+    ],
+    check(state, _persist, study) {
+      if (typed(study, /^32:(DISS 4 0|DISL 4)$/)) {
+        return { ok: false, detail: 'You switched off more than shelf 1, and cut off people on shelf 0. Start over.' };
+      }
+      const done = stepsDone(study, [/^32:LBSY 4 1$/, /^32:DISS 4 1$/, /^32:STAT 4 1$/, /^32:ENLS 4 1$/, /^32:LDIS 4 1$/]);
+      const next = ['Check for calls first: LBSY 4 1.', 'Nobody is busy. Switch the shelf off: DISS 4 1.', 'Confirm it: STAT 4 1.', 'Bring it back: ENLS 4 1.', 'Prove that nothing is left off: LDIS 4 1.'];
+      if (done < 5) return { ok: false, detail: next[done] };
+      const cards = Object.values(state.hardware.superloops[4]?.shelves?.[1]?.cards ?? {});
+      if (!cards.length || cards.some((c) => !c.enabled)) return { ok: false, detail: 'A card on shelf 1 is still off. Use ENLS 4 1.' };
+      return { ok: true, detail: 'Shelf 1 went down without cutting a call, and every card is back.' };
+    },
+  },
+  {
+    id: 'p6-loop-cycle',
+    phase: 6,
+    title: '48. Restart a Whole Loop (LD 32 DISL / ENLL)',
+    goal: 'Loop 4 has to be restarted in a maintenance window. Every wired phone goes dead while it is off. Check for calls, switch it off, confirm, bring it back, and check the cards.',
+    setup: allPhonesUp,
+    steps: [
+      'Load LD 32 and run LBSY 4 0 to see who is in a call.',
+      'DISL 4 switches the whole loop off.',
+      'STAT 4 shows the loop as DSBL and counts the dead ports.',
+      'ENLL 4 brings the loop back.',
+      'STAT 4 0 must show every card as ENBL.',
+    ],
+    check(state, _persist, study) {
+      const done = stepsDone(study, [/^32:LBSY 4 0$/, /^32:DISL 4$/, /^32:STAT 4$/, /^32:ENLL 4$/, /^32:STAT 4 0$/]);
+      const next = ['Check for calls first: LBSY 4 0.', 'Switch the loop off: DISL 4.', 'Confirm it: STAT 4.', 'Bring it back: ENLL 4.', 'Check the cards: STAT 4 0.'];
+      if (done < 5) return { ok: false, detail: next[done] };
+      const loop = state.hardware.superloops[4];
+      if (!loop?.enabled || Object.values(loop.shelves[0].cards).some((c) => !c.enabled)) {
+        return { ok: false, detail: 'The loop or one of its cards is still off.' };
+      }
+      return { ok: true, detail: 'Loop 4 was restarted and all cards are up.' };
+    },
+  },
+  {
+    id: 'p6-top-down',
+    phase: 6,
+    title: '49. Everything Is Dead: Restore From the Top Down (LD 32)',
+    goal: 'After electrical work every wired phone is dead. More than one thing is off: work from the loop down to the last port, then save.',
+    setup(draft) {
+      allPhonesUp(draft);
+      const loop = draft.hardware.superloops[4];
+      loop.enabled = false;
+      loop.shelves[0].cards[1].enabled = false;
+      draft.terminals['004 0 01 03'].status = 'DSBL';
+    },
+    steps: [
+      'Load LD 32. STAT 4 shows that the loop itself is DSBL.',
+      'ENLL 4. A card cannot come up while its loop is off.',
+      'STAT 4 0 shows that card 1 is still DSBL. ENLC 4 0 1.',
+      'LDIS 4 0 shows one port that is still off: unit 3 on card 1. ENLU 4 0 1 3.',
+      'LDIS 4 0 is empty now. Save with LD 43, EDD.',
+    ],
+    check(state, persist) {
+      const loop = state.hardware.superloops[4];
+      if (!loop?.enabled) return { ok: false, detail: 'The loop is still off. STAT 4, then ENLL 4.' };
+      if (Object.values(loop.shelves[0].cards).some((c) => !c.enabled)) return { ok: false, detail: 'The loop is up, but a card is still off. STAT 4 0.' };
+      const off = Object.entries(state.terminals).some(([tn, t]) => tn.startsWith('004 ') && t.status === 'DSBL');
+      if (off) return { ok: false, detail: 'Loop and cards are up, but one port is still off. LDIS 4 0.' };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Every phone works. Now save: LD 43, EDD.' };
+      return { ok: true, detail: 'Loop, card and port are back, and it is saved.' };
+    },
+  },
+  {
+    id: 'p6-safe-disable',
+    phase: 6,
+    title: '50. Swap a Card Without Cutting a Call (LD 32 DISI)',
+    goal: 'Card 4 0 1 has to be replaced, but Alice and Bob are in a call on it. Take the card down without cutting them off, then bring it back.',
+    prepare: ({ store }) => { placeCall(store, '004 0 01 01', '004 0 01 02'); },
+    needsInspect: true,
+    desk: ['END CALLS'],
+    deskDn: '4201',
+    steps: [
+      'Load LD 32. STAT 4 0 1 shows two units as BUSY.',
+      'DISI 4 0 1 refuses with UNIT BUSY (a lab message). DISC would have cut the call.',
+      'Use "Ask the callers to finish" under Desk checks, then check again with STAT 4 0 1.',
+      'DISI 4 0 1 works now. STAT 4 0 shows card 1 as DSBL.',
+      'After the swap, bring it back with ENLC 4 0 1.',
+    ],
+    check(state, _persist, study) {
+      const commands = study?.commands ?? [];
+      const asked = commands.indexOf('DESK:END CALLS');
+      const cut = commands.findIndex((c) => /^32:(DISC 4 0 1|DISS 4 0|DISL 4|DISU 4 0 1 [12])$/.test(c.replace(/\s+/g, ' ')));
+      if (cut >= 0 && (asked < 0 || cut < asked)) return { ok: false, detail: 'That cut off Alice and Bob in the middle of their call. Start over and use DISI.' };
+      const done = stepsDone(study, [/^32:(STAT 4 0 1|LBSY 4 0)$/, /^DESK:END CALLS$/, /^32:DISI 4 0 1$/, /^32:ENLC 4 0 1$/]);
+      const next = ['See who is in a call first: STAT 4 0 1.', 'Two ports are busy. Ask the callers to finish (Desk checks).', 'The card is free. Take it down with DISI 4 0 1.', 'Swap done. Bring the card back: ENLC 4 0 1.'];
+      if (done < 4) return { ok: false, detail: next[done] };
+      if (!state.hardware.superloops[4]?.shelves?.[0]?.cards?.[1]?.enabled) return { ok: false, detail: 'Card 1 is still off: ENLC 4 0 1.' };
+      return { ok: true, detail: 'The card was swapped and nobody lost a call.' };
+    },
+  },
+  {
+    id: 'p6-bad-port',
+    phase: 6,
+    title: '51. Phone, Cable or Port? (1)',
+    goal: 'Bob (4202) has a dead phone, but the switch shows his port as IDLE. Find out which part is broken, get him working, and save. (In this lab STAT stays IDLE. A real switch may show it differently.)',
+    needsInspect: true,
+    desk: LINE_CHECKS,
+    deskDn: '4202',
+    setup(draft) { draft.lineFault = { part: 'port', tn: '004 0 01 02', dn: '4202' }; },
+    steps: [
+      'LD 32: STAT 4 0 1 2 says IDLE, so the port is not switched off. IDU 4 0 1 2 says NPR503: the phone does not answer.',
+      'Desk check: a working phone is dead on this jack too, so the phone is fine. It is the cable or the port.',
+      'Desk check in the wiring closet: a working phone is dead at the port itself, so the port is broken.',
+      'LD 11: MOV, 3904, from 4 0 1 2 to a free port such as 4 0 1 6. The number and all settings go along. A technician moves the wire.',
+      'Check with IDU on the new port, then save with LD 43, EDD.',
+    ],
+    check(state, persist, study) {
+      const tn = Object.keys(state.terminals).find((t) => primaryDn(state.terminals[t]) === '4202');
+      const problem = deskProblem(study, 'port');
+      if (!tn) return { ok: false, detail: 'Number 4202 is gone. Start over, and use MOV instead of OUT.' };
+      if (problem) return { ok: false, detail: problem };
+      if (tn === '004 0 01 02') return { ok: false, detail: 'Bob is still on the broken port. Move him with MOV in LD 11.' };
+      if (state.terminals[tn].status === 'DSBL') return { ok: false, detail: `The new port ${tn} is switched off. Use ENLU.` };
+      if (!isSaved(state, persist)) return { ok: false, detail: 'Bob works on his new port. Now save: LD 43, EDD.' };
+      return { ok: true, detail: `The port was broken. Bob is now on ${tn}, and it is saved.` };
+    },
+  },
+  {
+    id: 'p6-bad-cable',
+    phase: 6,
+    title: '52. Phone, Cable or Port? (2)',
+    goal: 'IT Support (4211) has a dead phone. It looks the same as the last one, but another part is broken. Test before you replace anything.',
+    needsInspect: true,
+    desk: LINE_CHECKS,
+    deskDn: '4211',
+    setup(draft) { draft.lineFault = { part: 'cable', tn: '004 0 02 01', dn: '4211' }; },
+    steps: [
+      'LD 32: STAT 4 0 2 1 says IDLE and IDU 4 0 2 1 says NPR503.',
+      'Desk check: a working phone is dead on this jack too. So it is not the phone.',
+      'Wiring closet: a working phone works at the port. So the port is fine, and only the cable is left.',
+      'Replace the cable, then run IDU 4 0 2 1 again. The phone answers. Nothing changed in the switch, so there is nothing to save.',
+    ],
+    check(state, _persist, study) {
+      const problem = deskProblem(study, 'cable');
+      if (problem) return { ok: false, detail: problem };
+      if (state.lineFault) return { ok: false, detail: 'The port is fine, so replace the cable.' };
+      if (stepsDone(study, [/^DESK:NEW CABLE$/, /^32:IDU 4 0 2 1$/]) < 2) {
+        return { ok: false, detail: 'Cable replaced. Prove it from the terminal: IDU 4 0 2 1 in LD 32.' };
+      }
+      return { ok: true, detail: 'The cable was broken. The phone answers again.' };
     },
   },
 ];

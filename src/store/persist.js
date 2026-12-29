@@ -67,6 +67,7 @@ export function canonicalDbFingerprint(state) {
     phoneSim: _phoneSim,
     acdRuntime: _acdRuntime,
     sipTrace: _sipTrace,
+    lineFault: _lineFault,
     meta,
     ...rest
   } = cleaned;
@@ -170,7 +171,8 @@ export function createPersistence(options = {}) {
 
     /** @param {PbxState} state */
     saveWork(state) {
-      const fp = canonicalDbFingerprint(state);
+      // The line fault is no database change, but it has to survive a page reload.
+      const fp = canonicalDbFingerprint(state) + (state.lineFault ? JSON.stringify(state.lineFault) : '');
       if (fp === cachedWorkFingerprint) return;
       cachedWorkFingerprint = fp;
       writeKey(WORK_KEY, stripTransient(state));

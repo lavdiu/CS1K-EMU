@@ -125,9 +125,9 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
   });
 });
 
-describe('Expanded 46 Guided Labs & 12 Break-Fix Tickets', () => {
+describe('Expanded 52 Guided Labs & 12 Break-Fix Tickets', () => {
   it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(46);
+    expect(LABS.length).toBe(52);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {

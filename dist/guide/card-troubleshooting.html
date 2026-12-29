@@ -89,6 +89,9 @@ NPR048
 OVL000
 &gt;</pre>
 <p class="muted">Approximated: The codes are documented. The IDU layout is a guess.</p>
+<h2>Phone, cable or port?</h2><p>When the port is not switched off but the phone does not answer, the fault is outside the database. Three swaps with a phone that works find it. Do them before you replace anything.</p>
+<ul><li>A working phone works on this jack: the old phone is broken.</li><li>It is dead on the jack but works at the port in the wiring closet: the cable is broken.</li><li>It is dead at the port too: the port is broken. Move the number to a free port with MOV in LD 11 and save.</li></ul>
+<p class="muted">Approximated: NPR503 is documented. In the lab STAT stays IDLE when a phone is broken or unplugged. A real switch may show it differently.</p>
 <h2>Test the path with LD 30</h2><p>LD 32 shows state. LD 30 tests the path through the network. Run it after a repair. OK means the test passed.</p>
 <pre>&gt;<b>ld 30</b>
 NWS000
@@ -101,7 +104,7 @@ OK
 .<b>****</b>
 OVL000
 &gt;</pre>
-<h2>Try it</h2><p>Use fault injection in Inspect to raise XMI001. Find and repair the card without looking at the steps.</p>
+<h2>Try it</h2><p>Open Labs, choose Random Faults, and solve three in a row without a hint.</p>
 </main>
 <p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
 <footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>

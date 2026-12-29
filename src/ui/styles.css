@@ -1443,6 +1443,10 @@ body.panel-resizing-nesw * {
   color: var(--warn);
 }
 
+.desk-actions {
+  flex-wrap: wrap;
+}
+
 .lab-steps-title {
   margin-top: 10px;
   font-size: 11px;

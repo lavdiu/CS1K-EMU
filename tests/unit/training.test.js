@@ -15,11 +15,13 @@ import { resolvePromptDoc } from '../../src/teach/explain/overlays.js';
 import { TUTORIAL_LESSONS, WALKTHROUGH_SCRIPTS } from '../../src/teach/guide/tutorials.js';
 import { QUIZ_QUESTIONS, optionOrder } from '../../src/teach/guide/quizzes.js';
 import { LABS } from '../../src/teach/labs/labs.js';
+import { runDeskAction } from '../../src/teach/desk.js';
+import { DRILL_KINDS, makeDrill, newDrillId } from '../../src/teach/labs/drills.js';
 import { HELPDESK_TICKETS } from '../../src/teach/labs/tickets.js';
 import { PROGRESS_KEY, createProgress, loadProgress, recordPass, saveProgress } from '../../src/teach/progress.js';
 import { placeCall, toggleIpRegistration } from '../../src/teach/simulate.js';
 import { createStudyState, recordStudyCommand } from '../../src/teach/study-log.js';
-import { LAB_SOLUTIONS, REGISTER_FIRST, TICKET_SOLUTIONS } from '../helpers/solutions.js';
+import { LAB_SOLUTIONS, REGISTER_FIRST, TICKET_SOLUTIONS, solveDrill } from '../helpers/solutions.js';
 
 function memoryStorage() {
   const map = new Map();
@@ -48,6 +50,15 @@ function makeEnv(profile) {
       const from = env.out.length;
       env.session.input(script.replace(/\|/g, '\r'));
       return env.out.slice(from);
+    },
+    /** Type a solution; `[NEW CABLE]` is a desk check. @param {string} script @param {string} [dn] */
+    solve(script, dn = '') {
+      for (const part of script.split(/(\[[^\]]+\])/).filter(Boolean)) {
+        const desk = /** @type {any} */ (part.match(/^\[(.+)\]$/)?.[1]);
+        if (!desk) { env.type(part); continue; }
+        const note = runDeskAction(env, desk, dn);
+        env.study = recordStudyCommand(env.study, { phase: 'DESK', overlayId: null, promptName: null, line: desk, timeStr: '12:00', note });
+      }
     },
   };
   env.session = createSession({
@@ -80,7 +91,7 @@ describe('isolated exercises', () => {
 
     env.type('logi admin1|0000|');
     if (REGISTER_FIRST[id]) toggleIpRegistration(env.store, REGISTER_FIRST[id]);
-    env.type(script);
+    env.solve(script, findTask({ kind, id })?.deskDn);
     expect(env.study.errors).toEqual([]);
     expect(gradeTask({ kind, id }, env.store.getState(), env.persistence, env.study)).toMatchObject({ ok: true });
 
@@ -96,6 +107,53 @@ describe('isolated exercises', () => {
     startExercise(env, { kind: 'ticket', id: 'tkt-106' });
     finishExercise(env);
     expect(env.store.getState().terminals['004 0 01 00'].des).toBe('MINE');
+  });
+});
+
+describe('random line and card faults', () => {
+  /** @param {string} id */
+  function begin(id) {
+    const env = makeEnv();
+    expect(startExercise(env, { kind: 'drill', id })).toBe(true);
+    env.study = createStudyState();
+    env.type('logi admin1|0000|');
+    const grade = () => gradeTask({ kind: 'drill', id }, env.store.getState(), env.persistence, env.study);
+    return { env, grade, drill: /** @type {import('../../src/teach/labs/drills.js').Drill} */ (makeDrill(id)) };
+  }
+  const ids = Array.from({ length: 60 }, (_, i) => `rnd-${i + 1}`);
+  /** @param {string} kind */
+  const idOf = (kind) => ids.find((id) => makeDrill(id)?.drill === kind) ?? '';
+
+  it('covers every kind, and each one starts unsolved and can be solved', () => {
+    expect(new Set(ids.map((id) => makeDrill(id)?.drill)).size).toBe(DRILL_KINDS.length);
+    for (const id of ids) {
+      const { env, grade, drill } = begin(id);
+      expect(grade().ok, id).toBe(false);
+      env.solve(solveDrill(drill, env.store.getState()), drill.deskDn);
+      expect(env.study.errors, id).toEqual([]);
+      expect(grade(), `${id} ${drill.drill}`).toMatchObject({ ok: true });
+      expect(runDeskAction(env, 'CALL USER', drill.deskDn), id).toBe('It works again.');
+    }
+  });
+
+  it('refuses a fix with side effects', () => {
+    for (const [kind, extra] of [['unit', 'ld 32|disc 4 0 4|enlc 4 0 4|****|'], ['unit', '[NEW PHONE]'], ['cable', '[NEW PHONE]']]) {
+      const { env, grade, drill } = begin(idOf(kind));
+      const fix = solveDrill(drill, env.store.getState());
+      env.solve(extra + fix, drill.deskDn);
+      expect(grade().ok, `${kind} ${extra}`).toBe(false);
+    }
+  });
+
+  it('lets IDU show that a broken phone does not answer', () => {
+    const { env } = begin(idOf('phone'));
+    const tn = env.store.getState().lineFault?.tn ?? '';
+    expect(env.type(`ld 32|stat ${tn}|`)).toContain('IDLE');
+    expect(env.type(`idu ${tn}|`)).toContain('NPR503');
+  });
+
+  it('does not repeat the kind of the last fault', () => {
+    for (const id of ids) expect(makeDrill(newDrillId(Math.random, id))?.drill).not.toBe(makeDrill(id)?.drill);
   });
 });
 

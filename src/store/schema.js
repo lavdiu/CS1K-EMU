@@ -515,6 +515,7 @@ export const SCHEMA_VERSION = 1;
  *   dchannels: Record<number, DChannelEntry>
  * }} hardware
  * @property {Record<string, TerminalEntry>} terminals
+ * @property {{ part: 'phone' | 'cable' | 'port', tn: string, dn: string }} [lineFault] practice fault outside the switch, not part of the database
  * @property {Record<number, RouteEntry>} routes
  * @property {Record<string, TrunkEntry>} trunks
  * @property {Record<number, ZoneEntry>} zones

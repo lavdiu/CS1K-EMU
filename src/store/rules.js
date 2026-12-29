@@ -45,6 +45,28 @@ export function getDnIndex(state) {
 }
 
 /**
+ * The number a phone is known by: its DN, or the DN on key 0.
+ * @param {import('./schema.js').TerminalEntry | undefined} term
+ * @returns {string}
+ */
+export function primaryDn(term) {
+  return term?.dn || term?.keys?.[0]?.dn || '';
+}
+
+/**
+ * Whether the practice fault outside the switch (phone, cable or port) kills this port.
+ * A bad phone or cable moves along with the number; a bad port stays where it is.
+ * @param {PbxState} state
+ * @param {string} tn
+ * @returns {boolean}
+ */
+export function isLineDead(state, tn) {
+  const fault = state.lineFault;
+  if (!fault) return false;
+  return fault.part === 'port' ? fault.tn === tn : primaryDn(state.terminals[tn]) === fault.dn;
+}
+
+/**
  * Return the current MARP appearance for a DN, if any.
  * @param {PbxState} state
  * @param {string} dn

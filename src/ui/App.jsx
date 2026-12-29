@@ -31,6 +31,7 @@ import {
 } from '../engine/call-sim.js';
 import { createExam, currentExamTask, endExam, submitExamTask } from '../teach/exam.js';
 import { findTask, finishExercise, gradeTask, startExercise } from '../teach/exercise.js';
+import { runDeskAction } from '../teach/desk.js';
 import { loadProgress, recordPass, saveProgress } from '../teach/progress.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
@@ -401,6 +402,21 @@ export function App({ store, persistence, session, initialRecovered }) {
     noticeSig.value = `Started: ${findTask(ref)?.title}. Log in to begin.`;
   }
 
+  /** @param {import('../teach/desk.js').DeskActionId} action */
+  function handleDeskAction(action) {
+    const { active } = progressSig.value;
+    const task = active && findTask(active);
+    if (!active || !task?.deskDn) return;
+    const note = runDeskAction(exerciseEnv, action, task.deskDn);
+    const now = new Date(Date.now() + (store.getState().meta.clockOffsetMs || 0));
+    const entry = { phase: 'DESK', overlayId: null, promptName: null, line: action, timeStr: formatTimeHHMM(now), note };
+    updateProgress({
+      study: recordStudyCommand(progressSig.value.study, entry),
+      active: { ...active, study: recordStudyCommand(active.study, entry) },
+    });
+    checkActiveTask();
+  }
+
   function handleFinishTask() {
     leaveTask();
     noticeSig.value = 'Exercise closed. Your own database is back.';
@@ -545,6 +561,7 @@ export function App({ store, persistence, session, initialRecovered }) {
           onSendToTerminal={handleSendToTerminal}
           onStartTask={handleStartTask}
           onFinishTask={handleFinishTask}
+          onDeskAction={handleDeskAction}
           onClearStudyLog={handleClearStudyLog}
           onExportStudyLog={handleExportStudyLog}
         />

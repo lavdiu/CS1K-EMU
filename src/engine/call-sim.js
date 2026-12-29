@@ -1,5 +1,5 @@
 // @ts-check
-import { getDnIndex } from '../store/rules.js';
+import { getDnIndex, isLineDead } from '../store/rules.js';
 import { traceCall } from './route-tracer.js';
 import { buildDefaultCustomer } from './overlays/ld15.js';
 
@@ -133,6 +133,7 @@ export function unavailableReason(state, tn) {
   if (!term) return `Set ${tn} not found.`;
   if (term.status === 'DSBL') return `Set ${tn} is disabled (DSBL).`;
   if (term.registered === false) return `IP set ${tn} is not registered.`;
+  if (isLineDead(state, tn)) return `Set ${tn} does not answer.`;
   const parts = tn.split(' ').map(Number);
   const [l, s, c] = parts.length === 2 ? [0, 0, parts[0]] : parts;
   const loop = state.hardware.superloops[l];

@@ -14,8 +14,10 @@
  * @property {'CS1000E' | 'OPT11C'} [profile] starting database, CS1000E when absent
  * @property {boolean} [needsInspect] cannot be done with the side panel hidden
  * @property {(env: { store: any, session: any }) => void} [prepare]
+ * @property {import('../desk.js').DeskActionId[]} [desk] checks offered outside the terminal
+ * @property {string} [deskDn] the phone those checks are about
  * @property {(draft: import('../../store/schema.js').PbxState) => void} setup
- * @property {(state: import('../../store/schema.js').PbxState, persist?: { hasUnsavedChanges: (s: import('../../store/schema.js').PbxState) => boolean }) => { ok: boolean, detail: string }} check
+ * @property {(state: import('../../store/schema.js').PbxState, persist?: { hasUnsavedChanges: (s: import('../../store/schema.js').PbxState) => boolean }, study?: import('../study-log.js').StudyState) => { ok: boolean, detail: string }} check
  */
 
 /**

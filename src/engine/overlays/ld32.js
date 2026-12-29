@@ -1,5 +1,6 @@
 // @ts-check
 import { formatTn } from '../tn.js';
+import { isLineDead } from '../../store/rules.js';
 
 /**
  * @typedef {import('../runner.js').OverlayDefinition} OverlayDefinition
@@ -498,7 +499,7 @@ export const ld32 = {
         ctx.print('FW/SW VERSION: 0624C8J');
         return { fidelity: 'approx' };
       }
-      if (res.term.status === 'DSBL') {
+      if (res.term.status === 'DSBL' || isLineDead(state, res.tn ?? '')) {
         return failCode('NPR503', 'ntp');
       }
       ctx.print(`TN ID CODE: M${res.term.type}`);

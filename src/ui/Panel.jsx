@@ -49,6 +49,7 @@ import {
  *   onSendToTerminal?: (text: string) => void,
  *   onStartTask: (ref: import('../teach/exercise.js').TaskRef) => void,
  *   onFinishTask: () => void,
+ *   onDeskAction: (action: import('../teach/desk.js').DeskActionId) => void,
  *   onClearStudyLog?: () => void,
  *   onExportStudyLog?: () => void,
  * }} props
@@ -74,6 +75,7 @@ export function Panel({
   onSendToTerminal,
   onStartTask,
   onFinishTask,
+  onDeskAction,
   onClearStudyLog,
   onExportStudyLog,
 }) {
@@ -825,6 +827,7 @@ export function Panel({
                 onClearRequestedLab={clearRequestedLab}
                 onStartTask={onStartTask}
                 onFinishTask={onFinishTask}
+                onDeskAction={onDeskAction}
               />
             </div>
           </div>
