@@ -1,5 +1,6 @@
 // @ts-check
 import { OVERLAY_DOCS, resolvePromptDoc } from '../explain/overlays.js';
+import { LEGAL_SECTIONS, LEGAL_SHORT } from '../legal.js';
 import { TUTORIAL_LESSONS } from './lessons.js';
 import { LOAD_PAGES } from './loads/index.js';
 import { runSample } from './sample.js';
@@ -65,7 +66,7 @@ function page({ path, title, description, body, crumb }) {
 ${body}
 </main>
 <p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
-<footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+<footer>${esc(LEGAL_SHORT)} <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
 </body>
 </html>
 `,
@@ -161,7 +162,14 @@ export function buildGuidePages() {
 <h2>LD commands</h2><ul>${LOAD_PAGES.map((p) => `<li><a href="${loadPath(p.id)}">LD ${p.id}: ${esc(OVERLAY_DOCS[p.id].title)}</a></li>`).join('')}</ul>
 <h2>Lessons</h2><ol>${TUTORIAL_LESSONS.map((l) => `<li><a href="${lessonPath(l.id)}">${esc(l.title)}</a></li>`).join('')}</ol>`,
   });
-  return [index, ...LOAD_PAGES.map(loadPage), ...TUTORIAL_LESSONS.map(lessonPage)];
+  const legal = page({
+    path: 'guide/legal.html',
+    title: 'Legal Notice and Trademarks | PBX CLI Practice Lab',
+    description: 'Unofficial, independent learning tool, not affiliated with Avaya or Nortel. Trademark, content and warranty notice.',
+    body: `<h1>Legal notice</h1>${LEGAL_SECTIONS.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}`,
+    crumb: 'Legal notice',
+  });
+  return [index, legal, ...LOAD_PAGES.map(loadPage), ...TUTORIAL_LESSONS.map(lessonPage)];
 }
 
 /** @param {Array<{ path: string }>} pages */

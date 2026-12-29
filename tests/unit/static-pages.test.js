@@ -1,6 +1,7 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
 import { LOAD_PAGES } from '../../src/teach/guide/loads/index.js';
+import { LEGAL_SHORT } from '../../src/teach/legal.js';
 import { SITE_URL, buildGuidePages, buildSitemap } from '../../src/teach/guide/static-pages.js';
 import { TUTORIAL_LESSONS } from '../../src/teach/guide/tutorials.js';
 
@@ -9,7 +10,7 @@ describe('static guide pages for search engines', () => {
   const paths = new Set(pages.map((p) => p.path));
 
   it('has one page per lesson and load, all in the sitemap', () => {
-    expect(paths.size).toBe(1 + LOAD_PAGES.length + TUTORIAL_LESSONS.length);
+    expect(paths.size).toBe(2 + LOAD_PAGES.length + TUTORIAL_LESSONS.length);
     expect(buildSitemap(pages).match(/<loc>/g)).toHaveLength(paths.size + 1);
   });
 
@@ -20,6 +21,10 @@ describe('static guide pages for search engines', () => {
       expect(new Set(found).size).toBe(pages.length);
     }
     expect(pages[0].html).toContain(`href="${SITE_URL}guide/"`);
+  });
+
+  it('shows the legal notice on every page', () => {
+    for (const p of pages) expect(p.html).toContain(LEGAL_SHORT);
   });
 
   it('only links to pages that exist', () => {

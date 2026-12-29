@@ -5,7 +5,7 @@
 **Live Browser App:** [https://lavdiu.github.io/CS1K-EMU/](https://lavdiu.github.io/CS1K-EMU/)  
 Runs 100% client-side in JavaScript with **no server-side processing**, packaged via Vite (`vite-plugin-singlefile`) into a standalone `dist/index.html` that runs on GitHub Pages, Apache/Nginx, or directly from disk over `file://`.
 
-> **Disclaimer (Independent Educational Tool):** This project is an independent, non-commercial educational practice environment built for studying enterprise PBX administration workflows. It is **not** affiliated with, endorsed by, sponsored by, or connected to Avaya LLC, Nortel Networks, or any successor trademark owners. It contains no proprietary switch firmware, operating system code, or copyrighted vendor manuals. All lessons, walkthroughs, quizzes, helpdesk tickets, and sample lab databases are original work.
+> **Disclaimer:** This is an unofficial, free, non-commercial learning tool. It is **not** affiliated with, endorsed by, sponsored by, or supported by Avaya LLC, Nortel Networks, or any of their affiliates or successors. Avaya, Meridian, Meridian 1, Communication Server 1000 and CS 1000 are names or trademarks used by Avaya LLC or its affiliates; Nortel and Nortel Networks are names or trademarks of Nortel Networks or its successors; all other names belong to their respective owners. They are used only to say which phone systems the lessons are about. The project contains no vendor firmware, software or manuals. It is provided as is, without warranty, and must not be relied on for work on a live phone system. [Full legal notice](https://lavdiu.github.io/CS1K-EMU/guide/legal.html)
 
 ---
 

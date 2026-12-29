@@ -6,6 +6,7 @@ import {
   OVERLAY_DOCS,
   resolvePromptDoc,
 } from '../teach/explain/overlays.js';
+import { LEGAL_SECTIONS, LEGAL_SHORT } from '../teach/legal.js';
 import { SITE_URL } from '../teach/guide/static-pages.js';
 import { COMMAND_DECODER, PBX_LINGO } from '../teach/guide/lingo.js';
 
@@ -389,11 +390,15 @@ export function Explain({
         <h1 className="card-title about-title">About this CS 1000 emulator</h1>
         <div className="muted-text">
           A free CS1000 (CS1K) emulator that runs in your browser. Practice the LD commands of the
-          Nortel/Avaya CS 1000, Meridian 1 and Option 11C phone systems without touching a real PBX.
-          It is an independent educational simulator, not affiliated with or endorsed by Avaya or Nortel,
-          and contains no vendor software.{' '}
+          Nortel/Avaya CS 1000, Meridian 1 and Option 11C phone systems without touching a real PBX.{' '}
           <a href={`${SITE_URL}guide/`} target="_blank" rel="noopener">Read the guide</a>
         </div>
+        <details className="muted-text">
+          <summary>{LEGAL_SHORT} Full legal notice</summary>
+          {LEGAL_SECTIONS.map(([title, text]) => (
+            <p key={title}><strong>{title}.</strong> {text}</p>
+          ))}
+        </details>
       </div>
     </>
   );
