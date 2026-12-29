@@ -64,7 +64,7 @@ function page({ path, title, description, body, crumb }) {
 <main>
 ${body}
 </main>
-<p><a href="../"><strong>Practise this in the free browser lab</strong></a></p>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
 <footer>Independent educational tool. Not affiliated with or endorsed by Avaya or Nortel. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
 </body>
 </html>
@@ -157,7 +157,7 @@ export function buildGuidePages() {
     title: 'CS 1000 PBX Guide: LD Commands and Lessons',
     description: `Free CS 1000 PBX guide: ${LOAD_PAGES.length} LD overlay command pages and ${TUTORIAL_LESSONS.length} plain-English lessons, with worked terminal examples.`,
     body: `<h1>CS 1000 PBX Guide</h1>
-<p>Plain-English lessons, and one page for each overlay (LD), with commands, prompts, worked examples and error codes.</p>
+<p>Part of a free CS1000 (CS1K) emulator for learning the Nortel/Avaya CS 1000, Meridian 1 and Option 11C. Plain-English lessons, and one page for each overlay (LD), with commands, prompts, worked examples and error codes.</p>
 <h2>LD commands</h2><ul>${LOAD_PAGES.map((p) => `<li><a href="${loadPath(p.id)}">LD ${p.id}: ${esc(OVERLAY_DOCS[p.id].title)}</a></li>`).join('')}</ul>
 <h2>Lessons</h2><ol>${TUTORIAL_LESSONS.map((l) => `<li><a href="${lessonPath(l.id)}">${esc(l.title)}</a></li>`).join('')}</ol>`,
   });

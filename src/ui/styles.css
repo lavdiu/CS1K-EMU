@@ -841,6 +841,10 @@ body.panel-resizing-nesw * {
   color: var(--muted);
 }
 
+.about-title {
+  margin: 0 0 6px;
+}
+
 .card.error {
   border-color: rgba(248, 113, 113, 0.45);
   background: rgba(248, 113, 113, 0.06);

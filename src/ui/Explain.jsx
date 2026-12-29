@@ -6,6 +6,7 @@ import {
   OVERLAY_DOCS,
   resolvePromptDoc,
 } from '../teach/explain/overlays.js';
+import { SITE_URL } from '../teach/guide/static-pages.js';
 import { COMMAND_DECODER, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const SESSION_PHASE_HINTS = {
@@ -382,6 +383,17 @@ export function Explain({
             </div>
           </>
         )}
+      </div>
+
+      <div className="card">
+        <h1 className="card-title about-title">About this CS 1000 emulator</h1>
+        <div className="muted-text">
+          A free CS1000 (CS1K) emulator that runs in your browser. Practice the LD commands of the
+          Nortel/Avaya CS 1000, Meridian 1 and Option 11C phone systems without touching a real PBX.
+          It is an independent educational simulator, not affiliated with or endorsed by Avaya or Nortel,
+          and contains no vendor software.{' '}
+          <a href={`${SITE_URL}guide/`} target="_blank" rel="noopener">Read the guide</a>
+        </div>
       </div>
     </>
   );
