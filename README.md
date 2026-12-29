@@ -15,7 +15,7 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 
 * **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, trunk/route translations, Q.931/SIP signaling traces, and Dual-CPU failover safely.
 * **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, SIP trunk failures, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **33 structured lessons** (with plain-English PBX lingo & command decoder), **68 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **46 self-verifying hands-on labs**.
+* **Students & Self-Learners:** Follow **45 structured lessons** (with plain-English PBX lingo & command decoder), **80 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **46 self-verifying hands-on labs**.
 
 ---
 
@@ -46,9 +46,10 @@ Progress (passed labs, quiz answers, walkthrough position, study log) is kept in
   * **Last Error** decoder, unsolicited console event log, and downloadable Markdown **Study Log** (`cs1000-study-log.txt`).
   * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
-  * **Lessons (33-lesson course across 6 tracks):** Covers TTY mechanics, Day-1 read-only switch recon, RAM vs. `EDD`, hardware addressing (`l s c u` / `c u` / `TN` / `Vxxx`), cards (`LD 20 LUC`, `LD 97`, `LD 17`, `LD 32`, `LD 30`), pre-provisioning audits (`LD 22 SLT`, `LUVU`, `LUDN`), digital/IP (`CHGTYP`)/analog lines (`LD 10`, `LD 11`), Caller ID (`DES`, `LD 95 CPND`), `KEY`/`CLS`/`MARP`/voicemail, PRI & D-channel Q.931 tracing (`LD 60`/`LD 96`), trunk/route builds (`LD 16`/`LD 14`), ESN "Dial 9" routing (`LD 86`/`87`/`90`), IP OAM & SIP trunking (`LD 117`), `LD 15` customer gates & CDR, Dual-CPU HA (`LD 135`), DST (`LD 2`), and `Option 11C` mode—with track filtering, search, saved read/unread badges, and direct links to matching labs & walkthroughs.
+  * **Lessons (45 lessons in 7 tracks):** Start here, Basics, Cards & loops, Phones & names, Troubleshoot, Trunks & dial plan, IP & features. Every terminal example is replayed through the engine when it is shown, so it always matches the lab. Track filter, search, saved read/unread badges, and links to matching labs & walkthroughs.
+  * **Loads (37 full pages, one per `LD`):** What it does, when to use it, every request or command, every prompt, replayed examples with notes, common mistakes, how to check and undo, and what is not confirmed. Also opens from Explain for the load you are in.
   * **PBX Lingo & Command Decoder:** Plain-English glossary for non-PBX learners.
-  * **Quiz (68 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
+  * **Quiz (80 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
   * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **37 overlays** and error codes.
   * **Walkthroughs (24 annotated scripts):** Step-by-step terminal workflows with **Send Next Step**, **Paste & Run All**, and **Copy Script**.
 * **Inspect:**

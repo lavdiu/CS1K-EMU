@@ -230,6 +230,7 @@ export const OVERLAY_DOCS = {
     plainEnglish: 'Prints a clean company phone directory mapping every extension to its port and Caller ID name (filterable by digital, analog, or IP).',
     commonCommands: [
       { cmd: 'REQ LST / TYPE ALL', desc: 'List all configured DNs for Customer 0.' },
+      { cmd: 'REQ LST / TYPE IP', desc: 'List one kind of phone only: SL1 (digital), 500 (analog) or IP.' },
     ],
   },
   30: {
@@ -256,7 +257,7 @@ export const OVERLAY_DOCS = {
     ],
   },
   43: {
-    title: 'Equipment Data Dump (EDD000)',
+    title: 'Save the Database: Data Dump (EDD000)',
     summary: 'Saves working RAM database changes to non-volatile storage (`EDD`) and inspects database backup timestamps (`DAT`).',
     plainEnglish: 'The "Save to Disk" (Ctrl+S) tool — all phone and route changes stay only in temporary RAM until you run EDD here.',
     commonCommands: [
@@ -310,6 +311,7 @@ export const OVERLAY_DOCS = {
     plainEnglish: 'Calling-permission translator — converts each phone’s badge group (NCOS) into a security clearance level (FRL 0–7) to allow or block long-distance routes.',
     commonCommands: [
       { cmd: 'REQ PRT / FEAT NCTL', desc: 'Print the NCOS -> FRL mapping table.' },
+      { cmd: 'REQ CHG / FEAT NCTL', desc: 'Give an NCOS another FRL. This changes every phone with that NCOS.' },
     ],
   },
   90: {
@@ -318,6 +320,8 @@ export const OVERLAY_DOCS = {
     plainEnglish: 'Area-code & special-number directory — looks at the digits after 9 (like 911, 800, or 212) and decides which outside Route List should handle the call.',
     commonCommands: [
       { cmd: 'REQ PRT / FEAT NET', desc: 'Print SPN, NPA, or NXX translation entries under TRAN AC1.' },
+      { cmd: 'REQ NEW / FEAT NET', desc: 'Send a new code to a route list (RLI).' },
+      { cmd: 'REQ OUT / FEAT NET', desc: 'Remove a code.' },
     ],
   },
   93: {
@@ -359,6 +363,7 @@ export const OVERLAY_DOCS = {
     plainEnglish: 'Creates software-only "virtual racks" (like V096 or V100) so you have room to add network IP desk phones without installing physical copper cards.',
     commonCommands: [
       { cmd: 'REQ PRT / TYPE SUPL', desc: 'Print configured physical and virtual superloops.' },
+      { cmd: 'REQ CHG / TYPE SUPL', desc: 'Add a virtual superloop: V and a free multiple of 4, such as V100.' },
     ],
   },
   117: {
@@ -389,7 +394,9 @@ export const OVERLAY_DOCS = {
     summary: 'Inspects core Ethernet/ELNK and host interfaces (`STAT`, `STAT ELNK`, `STAT HOST`).',
     plainEnglish: 'Checks the PBX’s core network adapters, terminal ports, and host signaling link.',
     commonCommands: [
+      { cmd: 'STAT', desc: 'Overview of the core I/O and the terminal ports.' },
       { cmd: 'STAT ELNK', desc: 'Check core Ethernet link status.' },
+      { cmd: 'STAT HOST', desc: 'Check the connection to the host.' },
     ],
   },
 };

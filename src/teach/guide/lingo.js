@@ -70,7 +70,7 @@ export const PBX_LINGO = [
   {
     id: 'ram-vs-edd',
     term: 'Working RAM vs. EDD',
-    standsFor: 'Equipment Data Dump (Save to Disk)',
+    standsFor: 'Working memory and the data dump (save to disk)',
     category: 'core',
     plainEnglish: 'Changes you make to phones or routes take effect right away in temporary memory (RAM), but they are NOT permanently saved until you run EDD in LD 43.',
     analogy: 'Editing a phone is typing in a document; running LD 43 -> EDD is pressing Ctrl+S. If the system reboots before EDD, unsaved edits disappear.',
@@ -605,7 +605,7 @@ export const COMMAND_DECODER = [
   {
     id: 'cmd-edd-dat',
     cmd: 'EDD  and  DAT',
-    breaksDownAs: 'Equipment Data Dump (Save) · Database DATes',
+    breaksDownAs: 'Data dump (save) · Dates of the saved copies',
     plainEnglish: 'EDD saves all your working RAM changes to permanent storage. DAT shows when the last backups ran and their sequence numbers.',
     whenToUse: 'Run DAT before starting work; run EDD after finishing changes so they survive a reboot.',
     overlay: 'LD 43',

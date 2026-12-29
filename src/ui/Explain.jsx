@@ -57,6 +57,7 @@ const SESSION_PHASE_HINTS = {
  *   onClearEvents?: () => void,
  *   onClearStudyLog?: () => void,
  *   onExportStudyLog?: () => void,
+ *   onOpenLoad?: (id: number) => void,
  * }} props
  */
 export function Explain({
@@ -66,6 +67,7 @@ export function Explain({
   onClearEvents,
   onClearStudyLog,
   onExportStudyLog,
+  onOpenLoad,
 }) {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [glossaryFilter, setGlossaryFilter] = useState('');
@@ -148,6 +150,11 @@ export function Explain({
                 </div>
               ))}
             </div>
+          )}
+          {overlayDoc && onOpenLoad && (
+            <button type="button" className="btn btn-xs" style={{ marginTop: 8 }} onClick={() => onOpenLoad(overlay.id)}>
+              Full page for LD {overlay.id}
+            </button>
           )}
         </div>
       )}

@@ -14,6 +14,8 @@ import {
 } from '../teach/guide/tutorials.js';
 import { LABS } from '../teach/labs/labs.js';
 import { QUIZ_QUESTIONS, optionOrder } from '../teach/guide/quizzes.js';
+import { LoadPages } from './LoadPages.jsx';
+import { SampleScreen } from './SampleScreen.jsx';
 import { COMMAND_DECODER, LINGO_CATEGORIES, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
@@ -37,6 +39,8 @@ function loadReadState() {
  *   onProgress: (patch: Partial<import('../teach/progress.js').Progress>) => void,
  *   requestedLessonId?: string | null,
  *   onClearRequestedLesson?: () => void,
+ *   requestedLoadId?: number | null,
+ *   onClearRequestedLoad?: () => void,
  *   onSendToTerminal?: (text: string) => void,
  *   onOpenLab?: (labId: string) => void,
  * }} props
@@ -46,11 +50,14 @@ export function Guide({
   onProgress,
   requestedLessonId = null,
   onClearRequestedLesson,
+  requestedLoadId = null,
+  onClearRequestedLoad,
   onSendToTerminal,
   onOpenLab,
 }) {
-  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'lingo' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
+  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'loads' | 'lingo' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
+  const [selectedLoadId, setSelectedLoadId] = useState(20);
   const [lessonTrack, setLessonTrack] = useState('all');
   const [lessonQuery, setLessonQuery] = useState('');
   const [readMap, setReadMap] = useState(loadReadState);
@@ -74,12 +81,29 @@ export function Guide({
 
   useEffect(() => {
     if (!requestedLessonId) return;
-    setSubtab('lessons');
-    setLessonTrack('all');
-    setLessonQuery('');
-    setSelectedLessonId(requestedLessonId);
+    openLesson(requestedLessonId);
     onClearRequestedLesson?.();
   }, [requestedLessonId, onClearRequestedLesson]);
+
+  useEffect(() => {
+    if (requestedLoadId === null) return;
+    openLoad(requestedLoadId);
+    onClearRequestedLoad?.();
+  }, [requestedLoadId, onClearRequestedLoad]);
+
+  /** @param {number} id */
+  function openLoad(id) {
+    setSelectedLoadId(id);
+    setSubtab('loads');
+  }
+
+  /** @param {string} id */
+  function openLesson(id) {
+    setLessonTrack('all');
+    setLessonQuery('');
+    setSelectedLessonId(id);
+    setSubtab('lessons');
+  }
 
   const activeLesson = TUTORIAL_LESSONS.find((l) => l.id === selectedLessonId) || TUTORIAL_LESSONS[0];
   const lq = lessonQuery.trim().toLowerCase();
@@ -91,7 +115,7 @@ export function Guide({
       lesson.summary.toLowerCase().includes(lq) ||
       lesson.level.toLowerCase().includes(lq) ||
       lesson.sections.some(
-        (s) => s.heading.toLowerCase().includes(lq) || s.body.toLowerCase().includes(lq),
+        (s) => [s.heading, s.body, ...(s.points || [])].some((t) => t.toLowerCase().includes(lq)),
       )
     );
   });
@@ -188,6 +212,13 @@ export function Guide({
           onClick={() => setSubtab('lessons')}
         >
           Lessons ({readCount}/{TUTORIAL_LESSONS.length})
+        </button>
+        <button
+          type="button"
+          className={`subtab ${subtab === 'loads' ? 'active' : ''}`}
+          onClick={() => setSubtab('loads')}
+        >
+          Loads (LD)
         </button>
         <button
           type="button"
@@ -291,6 +322,12 @@ export function Guide({
                     {sec.heading} {sec.approx && <span className="pill approx">Approximated</span>}
                   </div>
                   <div className="explain-text">{sec.body}</div>
+                  {sec.points && (
+                    <ul className="guide-points">
+                      {sec.points.map((p) => <li key={p}>{p}</li>)}
+                    </ul>
+                  )}
+                  {sec.sample && <SampleScreen sample={sec.sample} />}
                   {sec.code && <pre className="lesson-code">{sec.code}</pre>}
                   {sec.approx && <div className="muted-text" style={{ marginTop: 4 }}>{sec.approx}</div>}
                 </div>
@@ -343,6 +380,10 @@ export function Guide({
             })()}
           </div>
         </>
+      )}
+
+      {subtab === 'loads' && (
+        <LoadPages selectedId={selectedLoadId} onSelect={setSelectedLoadId} onOpenLesson={openLesson} />
       )}
 
       {subtab === 'lingo' && (
@@ -634,11 +675,14 @@ export function Guide({
                       </div>
                     )}
                     <div className="glossary-desc">{doc.summary}</div>
-                    {doc.commonCommands.slice(0, 3).map((c) => (
+                    {doc.commonCommands.map((c) => (
                       <div key={c.cmd} className="ref-cmd">
                         <span className="code-inline">{c.cmd}</span> — {c.desc}
                       </div>
                     ))}
+                    <button type="button" className="btn btn-xs" style={{ marginTop: 6 }} onClick={() => openLoad(id)}>
+                      Full page for LD {id}
+                    </button>
                   </div>
                 ))}
 

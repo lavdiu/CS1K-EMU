@@ -1492,6 +1492,55 @@ body.panel-resizing-nesw * {
   color: var(--text);
 }
 
+.sample {
+  overflow-x: auto;
+}
+
+.sample-title {
+  margin-bottom: 6px;
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+.sample-line {
+  min-height: 1.4em;
+  white-space: pre;
+}
+
+.sample-line b {
+  color: var(--accent);
+}
+
+.sample-enter,
+.sample-note {
+  color: var(--muted);
+}
+
+.sample-note {
+  padding-left: 10px;
+  font-family: var(--sans);
+}
+
+.guide-points {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+
+.guide-points li {
+  margin-top: 3px;
+}
+
+.guide-para {
+  margin: 0 0 6px;
+}
+
+.guide-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ref-list {
   display: flex;
   flex-direction: column;

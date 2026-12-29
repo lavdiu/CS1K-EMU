@@ -79,6 +79,8 @@ export function Panel({
 }) {
   const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ (progress.active ? 'labs' : 'explain'));
   const [requestedLabId, setRequestedLabId] = useState(/** @type {string | null} */ (null));
+  const [requestedLoadId, setRequestedLoadId] = useState(/** @type {number | null} */ (null));
+  const clearRequestedLoad = useCallback(() => setRequestedLoadId(null), []);
   const clearRequestedLab = useCallback(() => setRequestedLabId(null), []);
   const [layout, setLayout] = useState(() => loadPanelLayout());
   const [workspaceSize, setWorkspaceSize] = useState({ width: 0, height: 0 });
@@ -775,6 +777,10 @@ export function Panel({
                 onClearEvents={onClearEvents}
                 onClearStudyLog={onClearStudyLog}
                 onExportStudyLog={onExportStudyLog}
+                onOpenLoad={(id) => {
+                  setRequestedLoadId(id);
+                  setTab('guide');
+                }}
               />
             </div>
 
@@ -784,6 +790,8 @@ export function Panel({
                 onProgress={onProgress}
                 requestedLessonId={requestedLessonId}
                 onClearRequestedLesson={onClearRequestedLesson}
+                requestedLoadId={requestedLoadId}
+                onClearRequestedLoad={clearRequestedLoad}
                 onSendToTerminal={onSendToTerminal}
                 onOpenLab={(labId) => {
                   setRequestedLabId(labId);

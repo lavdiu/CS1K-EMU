@@ -767,7 +767,7 @@ const SCRIPTS = [
       { input: '1', note: 'CUST 1' },
       { input: '****', note: 'Exit LD 21' },
       { input: 'ld 43', note: 'Save changes permanently' },
-      { input: 'edd', note: 'Equipment Data Dump' },
+      { input: 'edd', note: 'Save (data dump)' },
       { input: '****', note: 'Return to >' },
     ],
   },

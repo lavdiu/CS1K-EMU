@@ -56,10 +56,10 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
     expect(resolvePromptDoc('ld93.accs', 93, 'ACCS')).not.toBeNull();
-    expect(TUTORIAL_LESSONS.length).toBe(33);
+    expect(TUTORIAL_LESSONS.length).toBe(45);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
-    expect(QUIZ_QUESTIONS.length).toBe(68);
+    expect(QUIZ_QUESTIONS.length).toBe(80);
     for (const q of QUIZ_QUESTIONS) {
       expect(q.options[q.answerIndex]).toBeDefined();
     }
