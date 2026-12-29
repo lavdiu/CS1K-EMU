@@ -17,8 +17,8 @@ const SESSION_PHASE_HINTS = {
   },
   USERID: {
     title: 'User ID Prompt',
-    description: 'Enter your account name (ADMIN1 or ADMIN2).',
-    validInputs: 'ADMIN1, ADMIN2',
+    description: 'Enter your account name (ADMIN1, ADMIN2, or USER1, which may only print).',
+    validInputs: 'ADMIN1, ADMIN2, USER1',
     example: 'ADMIN1',
   },
   PASSWORD: {

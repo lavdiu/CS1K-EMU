@@ -1,6 +1,4 @@
 // @ts-check
-import { LABS } from './labs.js';
-
 /**
  * Break-Fix "Helpdesk Ticket" troubleshooting scenarios.
  * Each ticket silently breaks a realistic configuration or hardware state via `setup(draft)`
@@ -11,7 +9,11 @@ import { LABS } from './labs.js';
  * @property {string} ticketNumber
  * @property {string} title
  * @property {string} symptom
- * @property {string[]} hints
+ * @property {string[]} hints first hint says where to look; later ones give the fix
+ * @property {string[]} lessons lesson ids to revisit after a failed attempt
+ * @property {'CS1000E' | 'OPT11C'} [profile] starting database, CS1000E when absent
+ * @property {boolean} [needsInspect] cannot be done with the side panel hidden
+ * @property {(env: { store: any, session: any }) => void} [prepare]
  * @property {(draft: import('../../store/schema.js').PbxState) => void} setup
  * @property {(state: import('../../store/schema.js').PbxState, persist?: { hasUnsavedChanges: (s: import('../../store/schema.js').PbxState) => boolean }) => { ok: boolean, detail: string }} check
  */
@@ -30,17 +32,19 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-101',
     ticketNumber: 'Ticket #101',
-    title: 'Lobby Cannot Dial Out & Carol Has No Voicemail Key',
+    title: 'Lobby Cannot Call Out; Carol Misses Voicemail',
     symptom:
-      'Lobby phone (DN 4100 at 004 0 03 00) gets blocked from external calls, and Carol (DN 4203 at 004 0 01 03) reports her Message Waiting lamp/key for voicemail 5555 never works.',
+      'The front desk says the lobby phone (DN 4100) can call other extensions but no outside number at all. Separately, Carol (DN 4203) says she has voicemail but her phone never shows it and she has no button to call 5555.',
+    lessons: ['keys-cls-marp', 'forwarding-voicemail-hunt'],
     hints: [
-      'Inspect 004 0 03 00 in LD 20 (PRT TNB): check its CLS (TLD vs UNR). Fix in LD 10 with ECHG YES -> ITEM CLS UNR.',
+      'Print both sets in LD 20 and compare them with a phone that works, such as 004 0 01 01.',
+      'Inspect 004 0 03 00 in LD 20 (PRT TNB): check its CLS (FRE vs UNR). Fix in LD 10 with ECHG YES -> ITEM CLS UNR.',
       'Inspect 004 0 01 03 in LD 20: check CLS (needs MWA) and KEY 16 (needs MWK 5555). Fix in LD 11 with ECHG YES.',
     ],
     setup(draft) {
       const lobby = draft.terminals['004 0 03 00'];
       if (lobby && lobby.cls) {
-        lobby.cls['0'] = 'TLD';
+        lobby.cls['0'] = 'FRE';
       }
       const carol = draft.terminals['004 0 01 03'];
       if (carol) {
@@ -69,9 +73,10 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-102',
     ticketNumber: 'Ticket #102',
-    title: 'Shared DN 4200 Redirects to the Wrong Desk',
+    title: 'Unanswered Reception Calls Never Reach Voicemail',
     symptom:
-      'Reception (004 0 01 00) reports unanswered calls to DN 4200 no longer go to voicemail 5555, and MARP was moved onto Alice (004 0 01 01) by mistake.',
+      'Reception (DN 4200) says unanswered calls used to go to voicemail 5555 and now follow Alice instead. Alice shares that number on her second key.',
+    lessons: ['keys-cls-marp', 'forwarding-voicemail-hunt'],
     hints: [
       'Run LD 20 -> PRT -> DNB on DN 4200 to see which TN currently owns MARP.',
       'Check Reception 004 0 01 00 FDN (needs 5555), and use LD 11 CHG ECHG YES on 004 0 01 00 -> ITEM KEY 0 SCR 4200 -> answer MARP YES.',
@@ -102,10 +107,12 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-103',
     ticketNumber: 'Ticket #103',
-    title: 'All Outbound PRI Calls Are Dead',
+    title: 'Most Outside Calls Fail',
     symptom:
-      'Users dialing 9-800-555-1234 get reorder tone. Check PRI Loop 12, D-channel 5, and ESN Route List 1 (RLI 1) FRL permissions.',
+      'Since this morning only a handful of outside calls get through at once. After about four, everyone else dialing 9-800-555-1234 gets reorder tone. Internal calls are fine.',
+    lessons: ['pri-dch-troubleshooting', 'dial-plan-esn'],
     hints: [
+      'Work outward from the switch: is the trunk span up, is its signaling up, and is the caller permitted to use the route?',
       'Check LD 60 (STAT 12) and LD 96 (STAT DCH): enable Loop 12 (ENLL 12), enable/establish DCH 5 (ENL DCH 5, EST DCH 5).',
       'Check LD 86 -> PRT -> CUST 0 -> FEAT RLB -> RLI 1: Entry 0 FRL was raised too high (7); set Entry 0 FRL back to 1.',
     ],
@@ -136,10 +143,13 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-104',
     ticketNumber: 'Ticket #104',
-    title: 'IP Phone 4303 Is Unreachable After Config Edit',
+    title: 'IP Phone 4303 Is Unreachable After a Config Edit',
     symptom:
-      'Spare IP phone 096 0 00 03 (DN 4303, TYPE 1140) shows DSBL, is unregistered, and was placed in invalid Zone 9.',
+      'Someone edited the spare IP phone (DN 4303) yesterday. Today it does not come up at all. Its network cable and power are fine.',
+    lessons: ['ip-oam-zones', 'adding-digital-ip-lines'],
+    needsInspect: true,
     hints: [
+      'Find the TN with LD 20 PRT DNB, then compare its TNB with working phone 096 0 00 00 and check its state in LD 32.',
       'In LD 11 (CHG 1140, 96 0 0 3, ECHG YES), set ITEM ZONE 1.',
       'In LD 32, run ENLU 96 0 0 3, then toggle IP registration in Inspect (or check STIP TN 96 0 0 3 in LD 117).',
     ],
@@ -169,10 +179,12 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-105',
     ticketNumber: 'Ticket #105',
-    title: 'Card 2 Outage & Unsaved Database Changes',
+    title: 'Three Phones Died Together',
     symptom:
-      'Digital card 004 0 02 was disabled (taking Conference Room A and IT Support offline) and unit 004 0 02 02 is DSBL. Restore full service and make sure it survives a system reload.',
+      'Conference Room A (4210), IT Support (4211) and the lab bench phone (4212) all went dead at the same moment. Restore all three, and make sure the repair survives a system reload.',
+    lessons: ['card-troubleshooting', 'ram-vs-edd'],
     hints: [
+      'Phones that fail together usually share something. Look up their TNs in LD 20 and check that part in LD 32.',
       'Run LD 32 -> STAT 4 0 2, ENLC 4 0 2, and ENLU 4 0 2 2.',
       'Save the recovered state with LD 43 -> EDD so Reload system will not re-disable the card.',
     ],
@@ -198,10 +210,12 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-106',
     ticketNumber: 'Ticket #106',
-    title: 'Analog Card Offline & Missing Caller ID Name',
+    title: 'Analog Phones Dead; Dave Has Lost His Name',
     symptom:
-      'Lobby (4100), Fax (4101), and Warehouse (4102) on analog Card 3 are all dead, and Dave Miller (DN 4204) reports his internal Caller ID name vanished from displays.',
+      'The lobby phone (4100), fax (4101) and warehouse phone (4102) are all dead. Also, when Dave Miller (4204) calls colleagues, his name no longer shows. Make the repairs permanent.',
+    lessons: ['card-troubleshooting', 'renaming-lines-cpnd'],
     hints: [
+      'Look up the three dead numbers in LD 20 and see what they share. For the name, print DN 4204 in LD 95.',
       'Check LD 32 STAT 4 0 and LDIS 4 0: Card 3 (004 0 03) is DSBL and unit 004 0 03 02 is DSBL. Run ENLC 4 0 3 and ENLU 4 0 3 2.',
       'Check LD 95 -> PRT -> NAME on DN 4204 (prints SCH2115). Restore with REQ: NEW -> TYPE: NAME -> CUST 0 -> DN 4204 -> NAME Dave,Miller.',
       'Persist all repairs via LD 43 -> EDD.',
@@ -223,7 +237,7 @@ export const HELPDESK_TICKETS = [
         return { ok: false, detail: 'Analog Card 004 0 03 is still disabled (LD 32 -> ENLC 4 0 3).' };
       }
       if (!wh || wh.status === 'DSBL') {
-        return { ok: false, detail: 'Warehouse unit 004 0 03 02 is still DSBL (LD 32 -> ENLU 4 0 3 2).' };
+        return { ok: false, detail: 'Warehouse unit 004 0 03 02 is missing or still DSBL (LD 32 -> ENLU 4 0 3 2).' };
       }
       if (!daveName || daveName.toLowerCase() !== 'dave,miller') {
         return { ok: false, detail: 'DN 4204 CPND name is missing or wrong (restore "Dave,Miller" in LD 95).' };
@@ -237,10 +251,13 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-107',
     ticketNumber: 'Ticket #107',
-    title: 'Option 11C / Cabinet Card 2 Outage & Spare IP Phone Fault',
+    title: 'Option 11C: Dead Digital Phones & a Dead IP Phone',
     symptom:
-      'Works best in Option 11C (c u) profile (also compatible with CS 1000E): Digital Card 2 and unit 02 02 (DN 4212) are disabled, and IP set 096 0 00 03 was assigned to invalid Zone 9 and DSBL.',
+      'This site is an Option 11C. Phones 4210, 4211 and 4212 are dead, and so is spare IP phone 4303, which was edited yesterday. Make the repairs permanent.',
+    lessons: ['option-11c-compact', 'card-troubleshooting', 'ip-oam-zones'],
+    profile: 'OPT11C',
     hints: [
+      'Look up the TNs in LD 20 (two-number c u here), then check the card and units in LD 32. Compare the IP phone with 096 0 00 00.',
       'In Option 11C mode run LD 32 -> ENLC 2 and ENLU 2 2 (in CS 1000E use ENLC 4 0 2 and ENLU 4 0 2 2). Also enable IP TN 96 0 0 3 (ENLU 96 0 0 3).',
       'Fix 096 0 00 03 Zone in LD 11 (CHG 1140 -> 96 0 0 3 -> ECHG YES -> ZONE 1), then save with LD 43 -> EDD.',
     ],
@@ -284,10 +301,12 @@ export const HELPDESK_TICKETS = [
   {
     id: 'tkt-108',
     ticketNumber: 'Ticket #108',
-    title: 'Dial-9 ESN Permission Regression & Broken PRI Route Flag',
+    title: 'Some Staff Cannot Dial Toll-Free After a Change Window',
     symptom:
-      'Staff on NCOS 5 (Bob, Carol, Grace) cannot dial 9-1-800 calls: Route 0 ISDN signaling was turned OFF in LD 16, NCOS 5 FRL was dropped to 0 in LD 87, and RLI 1 Entry 0 FRL was set to 6 in LD 86.',
+      'After last night\'s change window, Bob, Carol and Grace cannot dial 9-1-800 numbers. The change notes only say "route, route list and class tables updated". Undo whatever is wrong.',
+    lessons: ['dial-plan-esn', 'trunks-and-routes'],
     hints: [
+      'Three tables decide this call: the route (LD 21 PRT RDB), the route list (LD 86 PRT RLB) and NCOS to FRL (LD 87 PRT NCTL). Check each.',
       'Inspect Route 0 in LD 21 PRT RDB -> notice ISDN NO. Fix in LD 16 (CHG -> RDB -> CUST 0 -> ROUT 0 -> set ISDN YES -> MODE PRA -> DCH 5 -> NI2).',
       'In LD 87 (CHG -> CUST 0 -> FEAT NCTL -> NCOS 5), restore FRL 5. In LD 86 (CHG -> CUST 0 -> FEAT RLB -> RLI 1 -> ENTR 0), lower FRL to 1.',
     ],
@@ -324,6 +343,7 @@ export const HELPDESK_TICKETS = [
     title: 'New Hire’s Phone Is Dead & Caller ID Shows Previous Employee',
     symptom:
       'Bob Jones (extension 4202) says his desk phone has no dial tone, and whenever people look up his extension it still displays "Old,Employee" from the person who left last week. Fix both issues and save to disk.',
+    lessons: ['phone-reset-desk-swap', 'renaming-lines-cpnd'],
     hints: [
       'Step 1: Find Bob’s port (TN) using LD 20 -> PRT -> DNB -> CUST 0 -> DN 4202 (shows TN 004 0 01 02).',
       'Step 2: Check LD 32 -> STAT 4 0 1 2 (it is DSBL!). Bring it online with ENLU 4 0 1 2.',
@@ -356,7 +376,8 @@ export const HELPDESK_TICKETS = [
     ticketNumber: 'Ticket #110',
     title: 'Conference Room Speakerphone & Reception Speed-Dial Missing',
     symptom:
-      'Staff in Conference Room A (extension 4210, port 004 0 02 00, M3904) say the Handsfree speakerphone button stopped working and their one-touch Autodial button for Reception (4200) disappeared. Restore both and save.',
+      'Staff in Conference Room A (extension 4210) say the speakerphone stopped working and their one-touch button for Reception (4200) disappeared. Restore both and save.',
+    lessons: ['keys-cls-marp', 'exec-assistant-shared-lines'],
     hints: [
       'Check 004 0 02 00 in LD 20 -> PRT -> TNB: notice CLS shows HFD (Handsfree Denied) instead of HFA.',
       'Open LD 11 -> REQ: CHG -> TYPE: 3904 -> TN 4 0 2 0 -> ECHG YES.',
@@ -389,10 +410,11 @@ export const HELPDESK_TICKETS = [
   },
   {
     id: 'tkt-11',
-    ticketNumber: 'TKT-1011',
-    title: 'Outbound SIP Trunk Calls Failing After Maintenance',
+    ticketNumber: 'Ticket #111',
+    title: 'Internet Trunk Calls Fail After Maintenance',
     symptom:
-      'All calls attempting to use primary SIP trunk SIP01 are failing immediately. Inspect SIP trunk status in LD 117, bring SIP01 back into service, and save the database.',
+      'Since last night\'s maintenance, every call sent over the internet phone provider fails immediately. Calls over the PRI still work. Restore service and make it permanent.',
+    lessons: ['ip-oam-zones'],
     hints: [
       'Load LD 117 (=> prompt) and run STAT SIP or PRT SIP.',
       'Notice SIP01 is DSBL (disabled). Run ENL SIP SIP01.',
@@ -416,13 +438,14 @@ export const HELPDESK_TICKETS = [
   },
   {
     id: 'tkt-12',
-    ticketNumber: 'TKT-1012',
-    title: 'Dual-CPU Split Mode & Clock Controller Free-Running',
+    ticketNumber: 'Ticket #112',
+    title: 'Alarms After a Power Test',
     symptom:
-      'The Call Processor alarm panel reports the redundant CPUs are SPLIT and digital PRI synchronization is disabled (FREE RUN). Restore CPU redundancy in LD 135, re-enable the clock controller in LD 73, and save.',
+      'After a power test, the alarm panel reports that the backup processor is no longer in step and that the digital trunks have lost their timing reference. Restore both and make it permanent.',
+    lessons: ['call-trace-health', 'tty-security-hardening'],
     hints: [
       'Load LD 135 and run SCPU — notice System State is SPLIT. Run JOIN to restore REDUNDANT mode.',
-      'Load LD 73 and run STAT CLK — notice clock is disabled. Run ENL CLK to re-lock onto primary reference.',
+      'Load LD 60 and run SSCK — notice the clock is disabled and in FREE RUN. Run ENL CC to lock it onto the primary reference again.',
       'Save with LD 43 -> EDD.',
     ],
     setup(draft) {
@@ -440,15 +463,12 @@ export const HELPDESK_TICKETS = [
         return { ok: false, detail: 'Call Processors are still SPLIT. Run LD 135 -> JOIN.' };
       }
       if (!state.clockConfig?.enabled) {
-        return { ok: false, detail: 'Clock controller is still disabled. Run LD 73 -> ENL CLK.' };
+        return { ok: false, detail: 'Clock controller is still disabled. Run LD 60 -> ENL CC.' };
       }
       if (persist && persist.hasUnsavedChanges(state)) {
         return { ok: false, detail: 'CPU redundancy and clock sync restored; run LD 43 -> EDD to save.' };
       }
-      return { ok: true, detail: 'Dual-CPU REDUNDANT mode and LD 73 clock sync restored and saved via EDD.' };
+      return { ok: true, detail: 'Dual-CPU REDUNDANT mode and clock sync restored and saved via EDD.' };
     },
   },
 ];
-
-// Keep reference to LABS so callers can check counts if needed
-export { LABS };

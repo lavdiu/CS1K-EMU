@@ -855,6 +855,23 @@ body.panel-resizing-nesw * {
   border: 1px solid var(--border);
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.panel-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .notice-bar {
   padding: 6px 14px;
   font-size: 12px;

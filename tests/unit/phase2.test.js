@@ -6,6 +6,7 @@ import { createPersistence } from '../../src/store/persist.js';
 import { createSession } from '../../src/engine/session.js';
 import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
 import { LABS } from '../../src/teach/labs/labs.js';
+import { createStudyState } from '../../src/teach/study-log.js';
 import { XMI_FAULT_CARD, hangupCall, placeCall, toggleIpRegistration, triggerFault } from '../../src/teach/simulate.js';
 
 function createMemoryStorage() {
@@ -167,13 +168,17 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
   it('the maintenance labs (9-12) follow the injected fault and can be completed', () => {
     const lab = (id) => /** @type {NonNullable<ReturnType<typeof LABS.find>>} */ (LABS.find((l) => l.id === id));
 
+    /** @param {...string} commands */
+    const typed = (...commands) => ({ ...createStudyState(), commands });
+
     // 9: PRI loop and D-channel
     let env = makeEnv();
     triggerFault(env, 'DTA021');
     expect(env.takeOut()).toContain('DTA021 12');
     expect(lab('p3-pri-restore').check(env.store.getState()).ok).toBe(false);
     env.session.input('ld 60\renll 12\r****\rld 96\renl dch 5\rest dch 5\r****\r');
-    expect(lab('p3-pri-restore').check(env.store.getState()).ok).toBe(true);
+    expect(lab('p3-pri-restore').check(env.store.getState()).ok, 'no commands typed').toBe(false);
+    expect(lab('p3-pri-restore').check(env.store.getState(), env.persist, typed('60:ENLL 12', '96:EST DCH 5')).ok).toBe(true);
 
     // 10: the card named in the XMI001 line is the one the lab asks to recover
     env = makeEnv();
@@ -182,7 +187,7 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
     expect(env.takeOut()).toContain(`XMI001 ${l} ${s} ${c} XUT`);
     expect(lab('p3-card-recover').check(env.store.getState()).ok).toBe(false);
     env.session.input(`ld 32\renlc ${l} ${s} ${c}\r****\r`);
-    expect(lab('p3-card-recover').check(env.store.getState()).ok).toBe(true);
+    expect(lab('p3-card-recover').check(env.store.getState(), env.persist, typed(`32:ENLC ${l} ${s} ${c}`)).ok).toBe(true);
 
     // 11: a simulated call shows in LD 80 and is not a database change
     env = makeEnv();
@@ -192,7 +197,8 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
     env.takeOut();
     env.session.input('ld 80\rtrac 4 0 1 0\r');
     expect(env.takeOut()).toContain('ACTIVE TN 004 0 01 00');
-    expect(lab('p3-call-trace').check(env.store.getState()).ok).toBe(true);
+    expect(lab('p3-call-trace').check(env.store.getState()).ok, 'call not traced').toBe(false);
+    expect(lab('p3-call-trace').check(env.store.getState(), env.persist, typed('80:TRAC 4 0 1 0')).ok).toBe(true);
     // Saving during a call must not leave the sets busy after a reload.
     env.session.input('****\rld 43\redd\r****\r');
     expect(env.persist.reloadFromSaved().terminals['004 0 01 00'].status).toBe('IDLE');
@@ -203,6 +209,7 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
     env = makeEnv();
     expect(toggleIpRegistration(env.store, '096 0 00 03')).toBe(true);
     expect(toggleIpRegistration(env.store, '004 0 01 00')).toBe(false);
-    expect(lab('p3-ip-verify').check(env.store.getState()).ok).toBe(true);
+    expect(lab('p3-ip-verify').check(env.store.getState()).ok, 'not verified in LD 117').toBe(false);
+    expect(lab('p3-ip-verify').check(env.store.getState(), env.persist, typed('117:STIP TN 96 0 0 3', '117:PRT ZONE ALL')).ok).toBe(true);
   });
 });

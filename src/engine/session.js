@@ -15,6 +15,28 @@ import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from
  */
 
 /**
+ * One submitted terminal line, reported after the switch has processed it.
+ * @typedef {Object} CommandEvent
+ * @property {string} phase phase the line was typed in
+ * @property {number | null} overlayId
+ * @property {string | null} promptName
+ * @property {string} line
+ * @property {boolean} [dbChanged] the line changed the working database
+ * @property {string | null} [error] message code the line produced, if any
+ *
+ * @typedef {{ port: number, name: string, overlay: number }} RemoteUser
+ */
+
+/** Inactivity logout in minutes when LD 17 LOUT was never set (reference §1.5). */
+const DEFAULT_LOUT_MINUTES = 20;
+
+/**
+ * Real loader commands whose output is unverified (reference §1.5). They are accepted without
+ * printing anything, and the side panel says they are not simulated.
+ */
+const UNSIMULATED_LOADER_COMMANDS = ['STAT', 'SEND', 'FORC', 'MON', 'HALT', 'LON', 'LOF'];
+
+/**
  * Create a DOM-free CS 1000 TTY session.
  * Characters come in via `input(chars)` and terminal output goes out via `write(text)`.
  *
@@ -25,7 +47,7 @@ import { formatDateDMY, formatDurationHHMM, formatTimeHHMM, formatTimeHMM } from
  *   overlays?: Record<number, OverlayDefinition>,
  *   onEdd?: (state: any) => any,
  *   delegateLinked?: (req: string, ctx: any) => Generator<any, void, any> | void,
- *   onCommand?: (ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void,
+ *   onCommand?: (ev: CommandEvent) => void,
  *   lockDurationMs?: number,
  *   tabComplete?: boolean,
  * }} opts
@@ -58,6 +80,11 @@ export function createSession(opts) {
   let lockedUntilMs = 0;
   let sessionStartMs = 0;
   let idleBannerShown = false;
+  let lastActivityMs = 0;
+  /** Message code raised while handling the current line. @type {string | null} */
+  let lineError = null;
+  /** Simulated second technician on another port. @type {RemoteUser | null} */
+  let remoteUser = null;
 
   /** @type {ReturnType<typeof createOverlayRunner> | null} */
   let activeRunner = null;
@@ -75,6 +102,7 @@ export function createSession(opts) {
     lastError: null,
     fidelity: 'capture',
     lockRemainingMs: 0,
+    remoteUser: null,
   };
 
   /** @type {Set<(s: any) => void>} */
@@ -88,6 +116,7 @@ export function createSession(opts) {
       port: store.getState().ttyPort.number,
       account: account ? { name: account.name, level: account.level } : null,
       lockRemainingMs: phase === 'LOCKED' ? Math.max(0, lockedUntilMs - clock.now()) : 0,
+      remoteUser,
     };
     for (const fn of stateListeners) fn(uiState);
   }
@@ -102,6 +131,7 @@ export function createSession(opts) {
   }
 
   function setError(code, fidelity = 'ntp', extra = {}) {
+    lineError = code;
     const info = lookupError(code);
     emitState({
       lastError: info
@@ -121,6 +151,9 @@ export function createSession(opts) {
     const timeStr = formatTimeHMM(currentDate());
     writeLine(`TTY ${formatPort2()} ${classes} ${timeStr}`);
     writeLine('OVL111 IDLE 0');
+    if (remoteUser) {
+      writeLine(`OVL111 TTY ${String(remoteUser.port).padStart(2, '0')} ${remoteUser.overlay} ${remoteUser.name}`);
+    }
     write('>');
     idleBannerShown = true;
   }
@@ -129,11 +162,60 @@ export function createSession(opts) {
     return phase === 'PASSWORD';
   }
 
-  function formatWhoLine() {
-    const ovl = activeOverlayId !== null ? String(activeOverlayId) : '0';
-    const portStr = `TTY ${formatPort2()}`;
-    const name = account ? account.name : '';
-    return ` ${portStr}  ${ovl.padStart(5, ' ')}    ${name}`;
+  /** @param {number} port @param {number} overlay @param {string} name */
+  function formatWhoLine(port, overlay, name) {
+    return ` TTY ${String(port).padStart(2, '0')}  ${String(overlay).padStart(5, ' ')}    ${name}`;
+  }
+
+  /**
+   * Whether the logged-in account may load an overlay. Accounts without a list may load all.
+   * @param {number} num
+   */
+  function mayLoad(num) {
+    return !account?.overlays || account.overlays.includes(num);
+  }
+
+  /** Print the logout lines and return the port to idle. */
+  function logOut() {
+    const now = currentDate();
+    const duration = formatDurationHHMM(clock.now() - sessionStartMs);
+    writeLine(`TTY #${formatPort2()} LOGGED OUT ${account ? account.name : typedLoginName} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
+    writeLine(`SESSION DURATION: ${duration}`);
+    account = null;
+    typedLoginName = '';
+    activeRunner = null;
+    activeOverlayId = null;
+    phase = 'IDLE';
+    idleBannerShown = false;
+  }
+
+  /**
+   * Log the port out after LOUT minutes without input; an unfinished transaction is dropped.
+   * LOUT 0 disables it (lab choice). What a real port prints here is unverified, so the normal
+   * logout lines are used and flagged as approximated.
+   * @returns {boolean} true when the port was logged out
+   */
+  function checkIdle() {
+    if (phase !== 'LOADER' && phase !== 'OVERLAY') return false;
+    const minutes = store.getState().ttyPort.loutMinutes ?? DEFAULT_LOUT_MINUTES;
+    if (minutes <= 0 || clock.now() - lastActivityMs < minutes * 60_000) return false;
+    lineBuffer = '';
+    write('\r\n');
+    logOut();
+    emitState({
+      overlay: null,
+      prompt: null,
+      tx: null,
+      fidelity: 'approx',
+      lastError: {
+        code: 'LOUT',
+        shortText: `Logged out after ${minutes} minutes without input.`,
+        explanation: 'An idle port logs out by itself, and an unfinished transaction is lost. Changes already in working memory stay there.',
+        tip: 'Log in again with LOGI. The limit is LOUT in LD 17, TYPE PWD.',
+        fidelity: 'approx',
+      },
+    });
+    return true;
   }
 
   /**
@@ -157,8 +239,9 @@ export function createSession(opts) {
     if (cmd === 'WHO') {
       writeLine('PORT ID  OVERLAY  NAME       SPRT  MONITOR');
       if (account) {
-        writeLine(formatWhoLine());
+        writeLine(formatWhoLine(store.getState().ttyPort.number, activeOverlayId ?? 0, account.name));
       }
+      if (remoteUser) writeLine(formatWhoLine(remoteUser.port, remoteUser.overlay, remoteUser.name));
       emitState({ lastError: null, fidelity: 'capture' });
       return true;
     }
@@ -181,6 +264,20 @@ export function createSession(opts) {
       return true;
     }
 
+    if (UNSIMULATED_LOADER_COMMANDS.includes(cmd)) {
+      emitState({
+        lastError: {
+          code: cmd,
+          shortText: 'Real loader command, not simulated here.',
+          explanation: `${cmd} exists on a real switch, but no verified example of its output was found, so the lab prints nothing instead of guessing.`,
+          tip: 'Simulated loader commands: LD <num>, WHO, ERR <code> and LOGO.',
+          fidelity: 'approx',
+        },
+        fidelity: 'approx',
+      });
+      return true;
+    }
+
     if (isShellOut) {
       // Only loader inspection commands (WHO / ERR) make sense inside a single-command shell-out.
       writeLine('OVL013');
@@ -189,14 +286,7 @@ export function createSession(opts) {
     }
 
     if (cmd === 'LOGO') {
-      const now = currentDate();
-      const duration = formatDurationHHMM(clock.now() - sessionStartMs);
-      writeLine(`TTY #${formatPort2()} LOGGED OUT ${account ? account.name : typedLoginName} ${formatTimeHHMM(now)} ${formatDateDMY(now)}`);
-      writeLine(`SESSION DURATION: ${duration}`);
-      account = null;
-      typedLoginName = '';
-      phase = 'IDLE';
-      idleBannerShown = false;
+      logOut();
       emitState({ overlay: null, prompt: null, tx: null, lastError: null, fidelity: 'capture' });
       return false;
     }
@@ -224,6 +314,17 @@ export function createSession(opts) {
         return true;
       }
 
+      if (!mayLoad(num)) {
+        writeLine('OVL309');
+        setError('OVL309', 'ntp');
+        return true;
+      }
+      if (remoteUser && remoteUser.overlay === num) {
+        writeLine('OVL429-OVERLAY CONFLICT');
+        setError('OVL429', 'ntp');
+        return true;
+      }
+
       phase = 'OVERLAY';
       activeOverlayId = num;
       activeRunner = createOverlayRunner({
@@ -231,7 +332,13 @@ export function createSession(opts) {
         store,
         clock,
         onEdd,
-        delegateLinked,
+        // LD 20 links to LD 11: an account that may not load LD 11 must not reach it that way.
+        delegateLinked: mayLoad(11)
+          ? delegateLinked
+          : (_req, ctx) => {
+            ctx.print('OVL309');
+            ctx.setError('OVL309', 'approx');
+          },
         writeLine,
         writeRaw: write,
         onShellCommand: (shellCmd) => {
@@ -274,14 +381,22 @@ export function createSession(opts) {
     });
   }
 
+  /** @param {string} line */
   function handleLine(line) {
-    const nowMs = clock.now();
-    const prevPhase = phase;
-    const prevOverlayId = activeOverlayId;
-    const prevPromptName = uiState.prompt?.name ?? null;
+    const context = { phase, overlayId: activeOverlayId, promptName: uiState.prompt?.name ?? null, line };
+    const before = store.getState();
+    lineError = null;
+    processLine(line);
     if (onCommand) {
-      onCommand({ phase: prevPhase, overlayId: prevOverlayId, promptName: prevPromptName, line });
+      const after = store.getState();
+      const dbChanged = after !== before && JSON.stringify(after) !== JSON.stringify(before);
+      onCommand({ ...context, dbChanged, error: lineError });
     }
+  }
+
+  /** @param {string} line */
+  function processLine(line) {
+    const nowMs = clock.now();
 
     // Check if lockout expired
     if (phase === 'LOCKED' && nowMs >= lockedUntilMs) {
@@ -401,6 +516,8 @@ export function createSession(opts) {
    * @param {string} chars
    */
   function input(chars) {
+    checkIdle();
+    lastActivityMs = clock.now();
     for (let i = 0; i < chars.length; i += 1) {
       const ch = chars[i];
 
@@ -491,6 +608,12 @@ export function createSession(opts) {
 
   return {
     input,
+    checkIdle,
+    /** @param {RemoteUser | null} user */
+    setRemoteUser(user) {
+      remoteUser = user;
+      emitState();
+    },
     getState: () => uiState,
     /** @param {boolean} enabled */
     setTabComplete(enabled) {

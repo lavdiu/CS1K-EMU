@@ -1,295 +1,204 @@
 // @ts-check
 import { useEffect, useState } from 'preact/hooks';
+import { gradeTask } from '../teach/exercise.js';
 import { LABS } from '../teach/labs/labs.js';
 import { HELPDESK_TICKETS } from '../teach/labs/tickets.js';
 
+/** @typedef {import('../teach/exercise.js').TaskRef} TaskRef */
+
+/** @type {Array<{ id: 'all' | 1 | 2 | 3 | 4 | 5 | '11c', label: string }>} */
+const PHASES = [
+  { id: 'all', label: `All (${LABS.length})` },
+  { id: 1, label: 'Warm-Up' },
+  { id: 2, label: 'MACs' },
+  { id: 3, label: 'Faults' },
+  { id: 4, label: 'Dial Plan' },
+  { id: 5, label: 'Features' },
+  { id: '11c', label: '11C' },
+];
+
 /**
- * Labs tab: guided Phase 1-5 & Option 11C tasks plus Break-Fix Helpdesk Tickets.
+ * Hints shown one at a time, so the learner can try with as little help as possible.
+ * @param {{ title: string, items: string[], shown: number, onShow: (count: number) => void }} props
+ */
+function HintList({ title, items, shown, onShow }) {
+  return (
+    <>
+      {shown > 0 && (
+        <>
+          <div className="lab-steps-title">{title}</div>
+          <ol className="lab-steps">
+            {items.slice(0, shown).map((text) => <li key={text}>{text}</li>)}
+          </ol>
+        </>
+      )}
+      {shown < items.length && (
+        <div className="wt-actions">
+          <button type="button" className="btn btn-xs" onClick={() => onShow(shown + 1)}>
+            Show hint {shown + 1} of {items.length}
+          </button>
+          <button type="button" className="btn btn-xs" onClick={() => onShow(items.length)}>Show all</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Labs tab: guided labs and break-fix tickets. Each one runs on its own fresh database, and a
+ * pass is remembered.
  * @param {{
  *   pbxState: import('../store/schema.js').PbxState,
  *   unsavedChanges?: boolean,
- *   studyState?: import('../teach/study-log.js').StudyState,
+ *   progress: import('../teach/progress.js').Progress,
  *   requestedLabId?: string | null,
  *   onClearRequestedLab?: () => void,
- *   onStartTicket?: (ticket: import('../teach/labs/tickets.js').HelpdeskTicket) => void,
+ *   onStartTask: (ref: TaskRef) => void,
+ *   onFinishTask: () => void,
  * }} props
  */
 export function Labs({
   pbxState,
   unsavedChanges = false,
-  studyState,
+  progress,
   requestedLabId = null,
   onClearRequestedLab,
-  onStartTicket,
+  onStartTask,
+  onFinishTask,
 }) {
-  const [mode, setMode] = useState(/** @type {'labs' | 'tickets'} */ ('labs'));
-  const [selectedId, setSelectedId] = useState(LABS[0].id);
+  const active = progress.active;
+  const [hintsShown, setHintsShown] = useState(/** @type {Record<string, number>} */ ({}));
+  const [mode, setMode] = useState(/** @type {'lab' | 'ticket'} */ (active?.kind ?? 'lab'));
   const [phaseFilter, setPhaseFilter] = useState(/** @type {'all' | 1 | 2 | 3 | 4 | 5 | '11c'} */ ('all'));
+  const [selectedLabId, setSelectedLabId] = useState(active?.kind === 'lab' ? active.id : LABS[0].id);
+  const [selectedTicketId, setSelectedTicketId] = useState(
+    active?.kind === 'ticket' ? active.id : HELPDESK_TICKETS[0].id,
+  );
 
   useEffect(() => {
     if (!requestedLabId) return;
-    const found = LABS.find((l) => l.id === requestedLabId);
-    if (found) {
-      setMode('labs');
+    if (LABS.some((l) => l.id === requestedLabId)) {
+      setMode('lab');
       setPhaseFilter('all');
-      setSelectedId(found.id);
+      setSelectedLabId(requestedLabId);
     }
     onClearRequestedLab?.();
   }, [requestedLabId, onClearRequestedLab]);
 
-  const [selectedTicketId, setSelectedTicketId] = useState(HELPDESK_TICKETS[0].id);
-  const [startedTickets, setStartedTickets] = useState(/** @type {Record<string, boolean>} */ ({}));
-  const [showTicketHints, setShowTicketHints] = useState(false);
+  const isLab = mode === 'lab';
+  const lab = LABS.find((l) => l.id === selectedLabId) || LABS[0];
+  const ticket = HELPDESK_TICKETS.find((t) => t.id === selectedTicketId) || HELPDESK_TICKETS[0];
+  const task = isLab ? lab : ticket;
+  const taskRef = { kind: mode, id: task.id };
+  const running = active?.kind === mode && active.id === task.id;
+  const grade = running
+    ? gradeTask(taskRef, pbxState, { hasUnsavedChanges: () => unsavedChanges }, active.study)
+    : null;
+  const passed = Boolean(progress.passed[task.id]);
 
-  const persistProxy = {
-    hasUnsavedChanges: () => Boolean(unsavedChanges),
-  };
+  const items = isLab
+    ? LABS.filter((l) => phaseFilter === 'all' || l.phase === phaseFilter).map((l) => ({ id: l.id, label: l.title }))
+    : HELPDESK_TICKETS.map((t) => ({ id: t.id, label: `${t.ticketNumber}: ${t.title}` }));
+  const labsPassed = LABS.filter((l) => progress.passed[l.id]).length;
+  const ticketsPassed = HELPDESK_TICKETS.filter((t) => progress.passed[t.id]).length;
 
-  const results = LABS.map((lab) => ({
-    lab,
-    result: lab.check(pbxState, persistProxy, studyState),
-  }));
-
-  const passedCount = results.filter((r) => r.result.ok).length;
-  const filtered = results.filter((r) => phaseFilter === 'all' || r.lab.phase === phaseFilter);
-  const active = results.find((r) => r.lab.id === selectedId) || filtered[0] || results[0];
-
-  const ticketResults = HELPDESK_TICKETS.map((ticket) => ({
-    ticket,
-    started: Boolean(startedTickets[ticket.id]),
-    result: ticket.check(pbxState, persistProxy),
-  }));
-  const activeTicketEntry = ticketResults.find((t) => t.ticket.id === selectedTicketId) || ticketResults[0];
+  /** @param {string} id */
+  function itemStatus(id) {
+    if (active?.kind === mode && active.id === id) return { text: 'ACTIVE', cls: 'warn' };
+    if (progress.passed[id]) return { text: 'PASS', cls: 'ok' };
+    return { text: 'TODO', cls: 'muted' };
+  }
 
   return (
     <>
       <div className="subtabs" style={{ marginTop: 0 }}>
-        <button
-          type="button"
-          className={`subtab ${mode === 'labs' ? 'active' : ''}`}
-          onClick={() => setMode('labs')}
-        >
-          Guided Labs ({passedCount}/{LABS.length})
+        <button type="button" className={`subtab ${isLab ? 'active' : ''}`} onClick={() => setMode('lab')}>
+          Guided Labs ({labsPassed}/{LABS.length})
         </button>
-        <button
-          type="button"
-          className={`subtab ${mode === 'tickets' ? 'active' : ''}`}
-          onClick={() => setMode('tickets')}
-        >
-          Break-Fix Tickets ({HELPDESK_TICKETS.length})
+        <button type="button" className={`subtab ${isLab ? '' : 'active'}`} onClick={() => setMode('ticket')}>
+          Break-Fix Tickets ({ticketsPassed}/{HELPDESK_TICKETS.length})
         </button>
       </div>
 
-      {mode === 'labs' && (
-        <>
-          <div className="card">
-            <div className="card-header">
-              <span className="card-title">Guided Labs</span>
-              <span className={`pill ${passedCount === LABS.length ? 'ok' : ''}`}>
-                {passedCount} / {LABS.length} Passed
-              </span>
-            </div>
-
-            <div className="subtabs">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">{isLab ? 'Guided Labs' : 'Helpdesk Break-Fix Tickets'}</span>
+        </div>
+        <div className="muted-text" style={{ marginBottom: 8 }}>
+          Starting one loads a fresh practice database and logs the terminal out. Your own database is set aside and
+          comes back when you finish.
+        </div>
+        {isLab && (
+          <div className="subtabs">
+            {PHASES.map((p) => (
               <button
+                key={p.id}
                 type="button"
-                className={`subtab ${phaseFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setPhaseFilter('all')}
+                className={`subtab ${phaseFilter === p.id ? 'active' : ''}`}
+                onClick={() => setPhaseFilter(p.id)}
               >
-                All ({LABS.length})
+                {p.label}
               </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === 1 ? 'active' : ''}`}
-                onClick={() => setPhaseFilter(1)}
-              >
-                Warm-Up
-              </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === 2 ? 'active' : ''}`}
-                onClick={() => setPhaseFilter(2)}
-              >
-                MACs
-              </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === 3 ? 'active' : ''}`}
-                onClick={() => setPhaseFilter(3)}
-              >
-                Faults
-              </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === 4 ? 'active' : ''}`}
-                onClick={() => setPhaseFilter(4)}
-              >
-                Dial Plan
-              </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === 5 ? 'active' : ''}`}
-                onClick={() => setPhaseFilter(5)}
-              >
-                Features
-              </button>
-              <button
-                type="button"
-                className={`subtab ${phaseFilter === '11c' ? 'active' : ''}`}
-                onClick={() => setPhaseFilter('11c')}
-              >
-                11C
-              </button>
-            </div>
-
-            <div className="lab-list">
-              {filtered.map(({ lab, result }) => (
-                <button
-                  key={lab.id}
-                  type="button"
-                  className={`lab-item ${active.lab.id === lab.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedId(lab.id)}
-                >
-                  <span className="lab-item-title">{lab.title}</span>
-                  <span className={`status-pill ${result.ok ? 'ok' : 'muted'}`}>
-                    {result.ok ? 'PASS' : 'TODO'}
-                  </span>
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
+        )}
+        <div className="lab-list">
+          {items.map(({ id, label }) => {
+            const status = itemStatus(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`lab-item ${task.id === id ? 'selected' : ''}`}
+                onClick={() => (isLab ? setSelectedLabId(id) : setSelectedTicketId(id))}
+              >
+                <span className="lab-item-title">{label}</span>
+                <span className={`status-pill ${status.cls}`}>{status.text}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-          {active && (
-            <div className="card">
-              <div className="card-header">
-                <span className="card-title">
-                  {active.lab.phase === '11c' ? 'Option 11C Task' : `Phase ${active.lab.phase} Task`}
-                </span>
-                <span className={`pill ${active.result.ok ? 'ok' : 'warn'}`}>
-                  {active.result.ok ? 'PASS' : 'INCOMPLETE'}
-                </span>
-              </div>
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">
+            {isLab ? (lab.phase === '11c' ? 'Option 11C Task' : `Phase ${lab.phase} Task`) : ticket.ticketNumber}
+          </span>
+          {passed && <span className="pill ok">Passed</span>}
+        </div>
 
-              <div className="lab-active-title">{active.lab.title}</div>
-              <div className="explain-text">{active.lab.goal}</div>
+        <div className="lab-active-title">{task.title}</div>
+        <div className="explain-text">{isLab ? lab.goal : ticket.symptom}</div>
 
-              <div className={`lab-status-box ${active.result.ok ? 'ok' : 'pending'}`}>
-                <strong>Check:</strong> {active.result.detail}
-              </div>
-
-              {(active.lab.phase === 2 || active.lab.phase === '11c') && unsavedChanges && !active.result.ok && (
-                <div className="muted-text" style={{ marginTop: 6 }}>
-                  Reminder: Run <span className="code-inline">LD 43</span> →{' '}
-                  <span className="code-inline">EDD</span> to save changes.
-                </div>
-              )}
-
-              <div className="lab-steps-title">Step-by-step hints</div>
-              <ol className="lab-steps">
-                {active.lab.steps.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ol>
-            </div>
+        <div className="wt-actions">
+          <button type="button" className={`btn ${running ? '' : 'active'}`} onClick={() => onStartTask(taskRef)}>
+            {running ? 'Start over' : isLab ? 'Start lab' : 'Start ticket'}
+          </button>
+          {running && (
+            <button type="button" className={`btn ${grade?.ok ? 'active' : ''}`} onClick={onFinishTask}>
+              Finish and restore my database
+            </button>
           )}
-        </>
-      )}
+        </div>
 
-      {mode === 'tickets' && (
-        <>
-          <div className="card">
-            <div className="card-header">
-              <span className="card-title">Helpdesk Break-Fix Tickets</span>
-            </div>
-            <div className="muted-text" style={{ marginBottom: 8 }}>
-              Click <strong>Start Ticket</strong> to inject a realistic fault into your working database, then diagnose and repair it using the terminal.
-            </div>
-            <div className="lab-list">
-              {ticketResults.map(({ ticket, started, result }) => (
-                <button
-                  key={ticket.id}
-                  type="button"
-                  className={`lab-item ${activeTicketEntry.ticket.id === ticket.id ? 'selected' : ''}`}
-                  onClick={() => {
-                    setSelectedTicketId(ticket.id);
-                    setShowTicketHints(false);
-                  }}
-                >
-                  <span className="lab-item-title">
-                    {ticket.ticketNumber}: {ticket.title}
-                  </span>
-                  <span className={`status-pill ${started ? (result.ok ? 'ok' : 'danger') : 'muted'}`}>
-                    {started ? (result.ok ? 'FIXED' : 'OPEN') : 'READY'}
-                  </span>
-                </button>
-              ))}
-            </div>
+        {grade && (
+          <div className={`lab-status-box ${grade.ok ? 'ok' : 'pending'}`}>
+            {grade.ok || (isLab && hintsShown[task.id]) ? (
+              <><strong>Check:</strong> {grade.detail}</>
+            ) : (
+              <><strong>Not done yet.</strong> {isLab ? 'Show a hint to see what is missing.' : 'The fault is still there, or the fix is incomplete or not saved.'}</>
+            )}
           </div>
+        )}
 
-          {activeTicketEntry && (
-            <div className="card">
-              <div className="card-header">
-                <span className="card-title">{activeTicketEntry.ticket.ticketNumber}</span>
-                <span
-                  className={`pill ${
-                    activeTicketEntry.started
-                      ? activeTicketEntry.result.ok
-                        ? 'ok'
-                        : 'warn'
-                      : ''
-                  }`}
-                >
-                  {activeTicketEntry.started
-                    ? activeTicketEntry.result.ok
-                      ? 'RESOLVED'
-                      : 'OPEN FAULT'
-                    : 'NOT STARTED'}
-                </span>
-              </div>
-
-              <div className="lab-active-title">{activeTicketEntry.ticket.title}</div>
-              <div className="explain-text">{activeTicketEntry.ticket.symptom}</div>
-
-              <div className="wt-actions">
-                <button
-                  type="button"
-                  className="btn active"
-                  onClick={() => {
-                    onStartTicket?.(activeTicketEntry.ticket);
-                    setStartedTickets((prev) => ({ ...prev, [activeTicketEntry.ticket.id]: true }));
-                  }}
-                >
-                  {activeTicketEntry.started ? 'Re-Inject Ticket Fault' : 'Start Ticket'}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setShowTicketHints((prev) => !prev)}
-                >
-                  {showTicketHints ? 'Hide Hints' : 'Show Hints'}
-                </button>
-              </div>
-
-              {activeTicketEntry.started && (
-                <div className={`lab-status-box ${activeTicketEntry.result.ok ? 'ok' : 'pending'}`}>
-                  <strong>Status:</strong> {activeTicketEntry.result.detail}
-                </div>
-              )}
-
-              {showTicketHints && (
-                <>
-                  <div className="lab-steps-title">Troubleshooting Hints</div>
-                  <ol className="lab-steps">
-                    {activeTicketEntry.ticket.hints.map((h, i) => (
-                      <li key={i}>{h}</li>
-                    ))}
-                  </ol>
-                </>
-              )}
-            </div>
-          )}
-        </>
-      )}
+        <HintList
+          title={isLab ? 'Steps' : 'Troubleshooting hints'}
+          items={isLab ? lab.steps : ticket.hints}
+          shown={hintsShown[task.id] ?? 0}
+          onShow={(count) => setHintsShown({ ...hintsShown, [task.id]: count })}
+        />
+      </div>
     </>
   );
 }

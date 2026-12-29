@@ -1,8 +1,9 @@
 // @ts-check
 import { signal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useRef } from 'preact/hooks';
 import { createTerminalView } from './terminal.js';
 import { Toolbar } from './Toolbar.jsx';
+import { ExamPanel } from './ExamPanel.jsx';
 import { Panel } from './Panel.jsx';
 import { importTnbPrintouts } from '../store/import-tnb.js';
 import { formatTimeHHMM } from '../engine/format/header.js';
@@ -28,6 +29,9 @@ import {
   toggleHoldCall,
   transferSimCall,
 } from '../engine/call-sim.js';
+import { createExam, currentExamTask, endExam, submitExamTask } from '../teach/exam.js';
+import { findTask, finishExercise, gradeTask, startExercise } from '../teach/exercise.js';
+import { loadProgress, recordPass, saveProgress } from '../teach/progress.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
 const TAB_COMPLETE_KEY = 'cs1000.tabComplete.v1';
@@ -63,11 +67,32 @@ export function App({ store, persistence, session, initialRecovered }) {
   const unsavedSig = useRef(signal(persistence.hasUnsavedChanges(store.getState()))).current;
   const pacingSig = useRef(signal(/** @type {'instant' | '9600'} */ ('instant'))).current;
   const tabCompleteSig = useRef(signal(loadTabCompletePref())).current;
-  const examModeSig = useRef(signal(false)).current;
-  const studySig = useRef(signal(createStudyState())).current;
+  const progressSig = useRef(signal(loadProgress())).current;
+  /** 'off' | 'panel' (exam panel shown) | 'hidden' (no side panel at all) */
+  const examModeSig = useRef(
+    signal(/** @type {'off' | 'panel' | 'hidden'} */ (progressSig.value.exam ? 'panel' : 'off')),
+  ).current;
+  const lessonRequestSig = useRef(signal(/** @type {string | null} */ (null))).current;
   const noticeSig = useRef(
     signal(initialRecovered ? 'Saved browser state was unreadable and has been reset to the default lab.' : ''),
   ).current;
+
+  const exerciseEnv = { store, persistence, session };
+
+  /** @param {Partial<import('../teach/progress.js').Progress>} patch */
+  function updateProgress(patch) {
+    progressSig.value = { ...progressSig.value, ...patch };
+    saveProgress(progressSig.value);
+  }
+
+  /** Remember a pass as soon as the running lab or ticket is solved. Exams are graded on submit. */
+  function checkActiveTask() {
+    const { active, exam } = progressSig.value;
+    if (!active || exam || progressSig.value.passed[active.id]) return;
+    if (!gradeTask(active, store.getState(), persistence, active.study).ok) return;
+    updateProgress(recordPass(progressSig.value, active.id));
+    noticeSig.value = `Passed: ${findTask(active)?.title}`;
+  }
 
   useEffect(() => {
     const unsubSession = session.onState((next) => {
@@ -75,29 +100,34 @@ export function App({ store, persistence, session, initialRecovered }) {
     });
     const unsubCommand = session.onCommand
       ? session.onCommand((ev) => {
-        const prevSeq = store.getState().meta.dbSeq;
-        const prevTermCount = Object.keys(store.getState().terminals || {}).length;
         const now = new Date(Date.now() + (store.getState().meta.clockOffsetMs || 0));
-        studySig.value = recordStudyCommand(studySig.value, {
-          ...ev,
-          timeStr: formatTimeHHMM(now),
-          note: prevSeq !== store.getState().meta.dbSeq || prevTermCount !== Object.keys(store.getState().terminals || {}).length
-            ? 'DB updated'
-            : undefined,
+        const entry = { ...ev, timeStr: formatTimeHHMM(now) };
+        const { study, active } = progressSig.value;
+        updateProgress({
+          study: recordStudyCommand(study, entry),
+          active: active && { ...active, study: recordStudyCommand(active.study, entry) },
         });
+        checkActiveTask();
       })
       : () => {};
     const unsubStore = store.subscribe((nextState) => {
       pbxStateSig.value = nextState;
       persistence.saveWork(nextState);
       unsavedSig.value = persistence.hasUnsavedChanges(nextState);
+      checkActiveTask();
     });
     const unsubPersist = persistence.onChange
       ? persistence.onChange(() => {
         unsavedSig.value = persistence.hasUnsavedChanges(store.getState());
       })
       : () => {};
+    const timer = window.setInterval(() => {
+      session.checkIdle();
+      const { exam } = progressSig.value;
+      if (exam && exam.finishedAt === null && Date.now() >= exam.endsAt) handleExamTimeout();
+    }, 1000);
     return () => {
+      window.clearInterval(timer);
       unsubSession();
       unsubCommand();
       unsubStore();
@@ -346,20 +376,101 @@ export function App({ store, persistence, session, initialRecovered }) {
     termViewRef.current?.focus();
   }
 
-  function handleStartTicket(ticket) {
-    store.transact((draft) => {
-      ticket.setup(draft);
-    });
-    noticeSig.value = `${ticket.ticketNumber} injected into working memory. Diagnose and repair it via the terminal.`;
+  function handleSetRemoteUser(overlay) {
+    session.setRemoteUser(overlay === null ? null : { port: 1, name: 'USER5', overlay });
+  }
+
+  /** @param {import('../teach/exercise.js').TaskRef} ref */
+  function startTask(ref) {
+    // Set first: loading the database already notifies the pass check, which must see the new task.
+    updateProgress({ active: { ...ref, study: createStudyState() } });
+    termViewRef.current?.clear();
+    startExercise(exerciseEnv, ref);
     termViewRef.current?.focus();
   }
 
+  function leaveTask() {
+    updateProgress({ active: null });
+    finishExercise(exerciseEnv);
+    termViewRef.current?.clear();
+    termViewRef.current?.focus();
+  }
+
+  function handleStartTask(ref) {
+    startTask(ref);
+    noticeSig.value = `Started: ${findTask(ref)?.title}. Log in to begin.`;
+  }
+
+  function handleFinishTask() {
+    leaveTask();
+    noticeSig.value = 'Exercise closed. Your own database is back.';
+  }
+
+  function handleToggleExam() {
+    const { exam, active } = progressSig.value;
+    if (examModeSig.value !== 'off') {
+      if (exam && exam.finishedAt === null && !window.confirm('Leave the exam? The result will not be kept.')) return;
+      closeExam();
+      return;
+    }
+    if (active) {
+      noticeSig.value = 'Finish the running lab or ticket before starting an exam.';
+      return;
+    }
+    examModeSig.value = 'panel';
+  }
+
+  function handleExamStart() {
+    const exam = createExam({ now: Date.now() });
+    updateProgress({ exam });
+    noticeSig.value = '';
+    startTask(exam.tasks[0]);
+  }
+
+  function gradeExamTask() {
+    const { exam, active } = progressSig.value;
+    if (!exam || !active) return null;
+    const grade = gradeTask(active, store.getState(), persistence, active.study);
+    return submitExamTask(exam, grade, active.study, Date.now());
+  }
+
+  function handleExamSubmit() {
+    const exam = gradeExamTask();
+    if (!exam) return;
+    updateProgress({ exam });
+    const next = currentExamTask(exam);
+    if (next) startTask(next);
+    else leaveTask();
+  }
+
+  function handleExamTimeout() {
+    const exam = gradeExamTask();
+    if (!exam) return;
+    updateProgress({ exam: endExam(exam, Date.now()) });
+    leaveTask();
+  }
+
+  function handleExamEnd() {
+    if (window.confirm('End the exam now? The current task is graded as it is; the rest count as failed.')) {
+      handleExamTimeout();
+    }
+  }
+
+  function closeExam() {
+    if (progressSig.value.active) leaveTask();
+    updateProgress({ exam: null });
+    examModeSig.value = 'off';
+    termViewRef.current?.focus();
+  }
+
+  const clearLessonRequest = useCallback(() => { lessonRequestSig.value = null; }, []);
+
   function handleClearStudyLog() {
-    studySig.value = createStudyState();
+    updateProgress({ study: createStudyState() });
   }
 
   function handleExportStudyLog() {
-    const txt = formatStudyLogText(studySig.value);
+    const txt = formatStudyLogText(progressSig.value.study);
     const blob = new Blob([txt], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -377,16 +488,14 @@ export function App({ store, persistence, session, initialRecovered }) {
         profile={pbxStateSig.value.meta.profile || 'CS1000E'}
         unsavedChanges={unsavedSig.value}
         pacing={pacingSig.value}
+        examMode={examModeSig.value !== 'off'}
+        exerciseRunning={Boolean(progressSig.value.active)}
         tabComplete={tabCompleteSig.value}
-        examMode={examModeSig.value}
+        onToggleTabComplete={handleToggleTabComplete}
         isLocked={sess.phase === 'LOCKED'}
         onProfileChange={handleProfileChange}
         onPacingChange={handlePacingChange}
-        onToggleTabComplete={handleToggleTabComplete}
-        onToggleExam={() => {
-          examModeSig.value = !examModeSig.value;
-          termViewRef.current?.focus();
-        }}
+        onToggleExam={handleToggleExam}
         onReloadSystem={handleReloadSystem}
         onResetLab={handleResetLab}
         onExport={handleExport}
@@ -416,23 +525,45 @@ export function App({ store, persistence, session, initialRecovered }) {
           <div ref={termHostRef} className="terminal-host" />
         </section>
 
-        {!examModeSig.value && (
-          <Panel
-            workspaceRef={workspaceRef}
-            sessionState={sess}
-            pbxState={pbxStateSig.value}
-            unsavedChanges={unsavedSig.value}
-            studyState={studySig.value}
-            onTriggerFault={handleTriggerFault}
-            onPlaceCall={handlePlaceCall}
-            onHangupCall={handleHangupCall}
-            onToggleIpReg={handleToggleIpReg}
-            phoneActions={phoneActions}
-            onClearEvents={handleClearEvents}
-            onSendToTerminal={handleSendToTerminal}
-            onStartTicket={handleStartTicket}
-            onClearStudyLog={handleClearStudyLog}
-            onExportStudyLog={handleExportStudyLog}
+        <Panel
+          hidden={examModeSig.value !== 'off'}
+          workspaceRef={workspaceRef}
+          sessionState={sess}
+          pbxState={pbxStateSig.value}
+          unsavedChanges={unsavedSig.value}
+          progress={progressSig.value}
+          requestedLessonId={lessonRequestSig.value}
+          onClearRequestedLesson={clearLessonRequest}
+          onProgress={updateProgress}
+          onTriggerFault={handleTriggerFault}
+          onPlaceCall={handlePlaceCall}
+          onHangupCall={handleHangupCall}
+          onToggleIpReg={handleToggleIpReg}
+          phoneActions={phoneActions}
+          onSetRemoteUser={handleSetRemoteUser}
+          onClearEvents={handleClearEvents}
+          onSendToTerminal={handleSendToTerminal}
+          onStartTask={handleStartTask}
+          onFinishTask={handleFinishTask}
+          onClearStudyLog={handleClearStudyLog}
+          onExportStudyLog={handleExportStudyLog}
+        />
+
+        {examModeSig.value === 'panel' && (
+          <ExamPanel
+            exam={progressSig.value.exam}
+            onStart={handleExamStart}
+            onHidePanel={() => {
+              examModeSig.value = 'hidden';
+              termViewRef.current?.focus();
+            }}
+            onSubmit={handleExamSubmit}
+            onEnd={handleExamEnd}
+            onClose={closeExam}
+            onOpenLesson={(id) => {
+              closeExam();
+              lessonRequestSig.value = id;
+            }}
           />
         )}
       </main>

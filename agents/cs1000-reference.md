@@ -1,8 +1,7 @@
 # CS 1000 Technical Reference for Emulator Implementation
 
 Ground truth for what the emulated terminal prints and accepts. Rewritten 2026-12-27 after checking the
-first draft against Avaya's manuals and real terminal captures; about 30 claims in that draft were wrong
-(listed in `agents/2026-12-27-plan-review.md`).
+first draft against Avaya's manuals and real terminal captures; about 30 claims in that draft were wrong.
 
 ## 0. How to use this file
 

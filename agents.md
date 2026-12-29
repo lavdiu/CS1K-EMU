@@ -1,6 +1,6 @@
 # PBX CLI Practice Lab: Agent Guide
 
-> **Status:** Built (`tsc --noEmit` & `vite build` clean; pending `npx vitest run`).
+> **Status:** Built (`tsc --noEmit` & `vite build` clean; run `npx vitest run` before pushing).
 > **Workspace:** `D:\www\CS1000` (local Apache: `http://localhost/CS1000/`, GitHub Pages: `https://lavdiu.github.io/CS1K-EMU/`)
 > **Stack:** Vite, ES modules, xterm.js, Preact + signals, Vitest, JSDoc (`tsc --noEmit`).
 
@@ -28,6 +28,8 @@ A browser-based interactive practice lab and guided tutorial for CS 1000-style P
 - Whenever adding features, content, or fixes, bump `"version"` in `package.json` (semver: patch for fixes, minor for features). `vite.config.js` injects it into [src/version.js](src/version.js) (`APP_VERSION`), which is displayed in the toolbar (`vX.Y.Z`).
 
 ## 4. Open Items (Real Switch)
+
+Training and content ideas live in [agent/2026-12-29-backlog.md](agent/2026-12-29-backlog.md).
 
 - [ ] Confirm workplace system type & release (`LD 22` → `ISSP`; defaults to CS 1000E Rls 7.5, with Option 11C `c u` switcher).
 - [ ] Optional read-only captures from the real system (see `agents/cs1000-reference.md` §11) to replace remaining `approx` items.

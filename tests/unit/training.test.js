@@ -1,0 +1,234 @@
+// @ts-check
+import { describe, expect, it } from 'vitest';
+import { createSession } from '../../src/engine/session.js';
+import { computeRingingTns, dialFromPhone } from '../../src/engine/call-sim.js';
+import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
+import { createPersistence } from '../../src/store/persist.js';
+import { createSeedState } from '../../src/store/seed.js';
+import { migrateState } from '../../src/store/schema.js';
+import { createStore } from '../../src/store/store.js';
+import {
+  createExam, currentExamTask, endExam, submitExamTask, summarizeExam, EXAM_LAB_COUNT, EXAM_TICKET_COUNT,
+} from '../../src/teach/exam.js';
+import { findTask, finishExercise, gradeTask, startExercise } from '../../src/teach/exercise.js';
+import { resolvePromptDoc } from '../../src/teach/explain/overlays.js';
+import { TUTORIAL_LESSONS, WALKTHROUGH_SCRIPTS } from '../../src/teach/guide/tutorials.js';
+import { QUIZ_QUESTIONS, optionOrder } from '../../src/teach/guide/quizzes.js';
+import { LABS } from '../../src/teach/labs/labs.js';
+import { HELPDESK_TICKETS } from '../../src/teach/labs/tickets.js';
+import { PROGRESS_KEY, createProgress, loadProgress, recordPass, saveProgress } from '../../src/teach/progress.js';
+import { placeCall, toggleIpRegistration } from '../../src/teach/simulate.js';
+import { createStudyState, recordStudyCommand } from '../../src/teach/study-log.js';
+import { LAB_SOLUTIONS, REGISTER_FIRST, TICKET_SOLUTIONS } from '../helpers/solutions.js';
+
+function memoryStorage() {
+  const map = new Map();
+  return /** @type {any} */ ({
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: (k) => { map.delete(k); },
+  });
+}
+
+/** @param {'CS1000E' | 'OPT11C'} [profile] */
+function makeEnv(profile) {
+  const storage = memoryStorage();
+  const persistence = createPersistence({ storage });
+  const store = createStore(persistence.resetToSeed(profile).work);
+  const env = {
+    storage,
+    persistence,
+    store,
+    now: new Date(2026, 11, 27, 12).getTime(),
+    out: '',
+    study: createStudyState(),
+    session: /** @type {any} */ (null),
+    /** @param {string} script `|` is Enter */
+    type(script) {
+      const from = env.out.length;
+      env.session.input(script.replace(/\|/g, '\r'));
+      return env.out.slice(from);
+    },
+  };
+  env.session = createSession({
+    store,
+    clock: { now: () => env.now },
+    write: (t) => { env.out += t; },
+    overlays: OVERLAYS,
+    delegateLinked,
+    onEdd: (s) => persistence.commitEdd(s),
+    onCommand: (ev) => { env.study = recordStudyCommand(env.study, { ...ev, timeStr: '12:00' }); },
+  });
+  return env;
+}
+
+describe('isolated exercises', () => {
+  const cases = [
+    ...LABS.map((t) => ({ kind: /** @type {const} */ ('lab'), id: t.id, script: LAB_SOLUTIONS[t.id] })),
+    ...HELPDESK_TICKETS.map((t) => ({ kind: /** @type {const} */ ('ticket'), id: t.id, script: TICKET_SOLUTIONS[t.id] })),
+  ];
+
+  it.each(cases)('$id starts unsolved, can be solved, and gives the own database back', ({ kind, id, script }) => {
+    const env = makeEnv();
+    env.store.transact((d) => { d.terminals['004 0 01 00'].des = 'MINE'; });
+    const mine = structuredClone(env.store.getState());
+
+    expect(startExercise(env, { kind, id })).toBe(true);
+    expect(env.store.getState().terminals['004 0 01 00']?.des).not.toBe('MINE');
+    env.study = createStudyState();
+    expect(gradeTask({ kind, id }, env.store.getState(), env.persistence, env.study).ok).toBe(false);
+
+    env.type('logi admin1|0000|');
+    if (REGISTER_FIRST[id]) toggleIpRegistration(env.store, REGISTER_FIRST[id]);
+    env.type(script);
+    expect(env.study.errors).toEqual([]);
+    expect(gradeTask({ kind, id }, env.store.getState(), env.persistence, env.study)).toMatchObject({ ok: true });
+
+    finishExercise(env);
+    expect(env.store.getState()).toEqual(mine);
+    expect(env.persistence.hasUnsavedChanges(env.store.getState())).toBe(true);
+  });
+
+  it('keeps the own database when going straight from one exercise to the next', () => {
+    const env = makeEnv();
+    env.store.transact((d) => { d.terminals['004 0 01 00'].des = 'MINE'; });
+    startExercise(env, { kind: 'lab', id: 'p2-remove-set' });
+    startExercise(env, { kind: 'ticket', id: 'tkt-106' });
+    finishExercise(env);
+    expect(env.store.getState().terminals['004 0 01 00'].des).toBe('MINE');
+  });
+});
+
+describe('progress', () => {
+  it('survives a page reload, keeps the first pass, and tolerates broken data', () => {
+    const storage = memoryStorage();
+    let p = recordPass(createProgress(), 'p2-add-set', new Date('2026-12-29T10:00:00Z'));
+    p = recordPass(p, 'p2-add-set', new Date('2026-12-30T10:00:00Z'));
+    saveProgress({ ...p, quizAnswers: { q1: 2 } }, storage);
+    expect(loadProgress(storage)).toMatchObject({
+      passed: { 'p2-add-set': '2026-12-29T10:00:00.000Z' }, quizAnswers: { q1: 2 }, active: null,
+    });
+    storage.setItem(PROGRESS_KEY, '{broken');
+    expect(loadProgress(storage)).toEqual(createProgress());
+  });
+
+  it('notes database changes and error codes in the study log', () => {
+    const env = makeEnv();
+    env.type('logi admin1|0000|ld 32|enlu 4 0 2 2|');
+    expect(env.study.entries.at(-1)?.note).toBe('DB updated');
+    env.type('stat|');
+    expect(env.study.entries.at(-1)?.note).toBeUndefined();
+    env.type('****|foo|');
+    expect(env.study.errors).toEqual(['OVL013']);
+  });
+});
+
+describe('exam', () => {
+  it('draws tasks that work without Inspect, grades them, and sums up', () => {
+    const exam = createExam({ now: 0 });
+    expect(exam.tasks).toHaveLength(EXAM_LAB_COUNT + EXAM_TICKET_COUNT);
+    expect(new Set(exam.tasks.map((t) => t.id)).size).toBe(exam.tasks.length);
+    expect(exam.tasks.some((t) => findTask(t)?.needsInspect)).toBe(false);
+
+    const study = { ...createStudyState(), commands: ['32:STAT'], errors: ['NPR001', 'NPR001'] };
+    let s = submitExamTask({ ...exam, tasks: [exam.tasks[0], { kind: 'ticket', id: 'tkt-105' }] }, { ok: true, detail: '' }, study, 1000);
+    expect(currentExamTask(s)?.id).toBe('tkt-105');
+    s = endExam(s, 120_000);
+    expect(currentExamTask(s)).toBeNull();
+    expect(summarizeExam(s)).toMatchObject({ passed: 1, total: 2, minutes: 2, errors: [{ code: 'NPR001', count: 2 }] });
+    expect(summarizeExam(s).lessonIds).toContain('card-troubleshooting');
+  });
+});
+
+describe('guide content', () => {
+  it('spreads the right answer over all positions and keeps the order stable', () => {
+    const used = [0, 0, 0, 0];
+    for (const q of QUIZ_QUESTIONS) {
+      const order = optionOrder(q);
+      expect([...order].sort()).toEqual(q.options.map((_, i) => i));
+      expect(optionOrder(q)).toEqual(order);
+      used[order.indexOf(q.answerIndex)] += 1;
+    }
+    expect(Math.min(...used)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('builds every pasted walkthrough from its steps', () => {
+    for (const w of WALKTHROUGH_SCRIPTS) {
+      expect(w.pasteText).toBe(w.steps.map((s) => `${s.input}\n`).join(''));
+    }
+  });
+
+  it('never teaches the one-line form of the ! escape', () => {
+    expect(JSON.stringify(TUTORIAL_LESSONS)).not.toMatch(/!err sch/i);
+  });
+
+  it('documents every prompt the overlays define', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const id of Object.keys(OVERLAYS)) {
+      const src = readFileSync(`src/engine/overlays/ld${id.padStart(2, '0')}.js`, 'utf8');
+      for (const [, name] of src.matchAll(/^ {4}name: '([A-Z][A-Z_0-9]*) *'/gm)) {
+        const key = src.match(new RegExp(`name: '${name} *'[\\s\\S]{0,260}?explain: '([^']+)'`))?.[1];
+        expect(resolvePromptDoc(key, Number(id), name), `LD ${id} ${name}`).not.toBeNull();
+      }
+    }
+  });
+});
+
+describe('access levels, second user, idle logout, and loader commands', () => {
+  it('stops USER1 from loading a change overlay, also through the LD 20 link', () => {
+    const env = makeEnv();
+    env.type('logi user1|0000|');
+    expect(env.type('ld 11|')).toContain('OVL309');
+    env.type('ld 20|');
+    expect(env.session.getState().overlay).toMatchObject({ id: 20 });
+    env.type('new|');
+    expect(env.study.errors).toEqual(['OVL309', 'OVL309']);
+  });
+
+  it('adds USER1 to a database saved before it existed', () => {
+    const old = createSeedState();
+    old.accounts = old.accounts.filter((a) => a.name !== 'USER1');
+    expect(migrateState(old)?.accounts.some((a) => a.name === 'USER1')).toBe(true);
+  });
+
+  it('reports a second user in WHO and blocks only the overlay they hold', () => {
+    const env = makeEnv();
+    env.session.setRemoteUser({ port: 1, name: 'USER5', overlay: 11 });
+    env.type('logi admin1|0000|');
+    expect(env.type('who|')).toContain('TTY 01     11    USER5');
+    expect(env.type('ld 11|')).toContain('OVL429-OVERLAY CONFLICT');
+    env.type('ld 20|');
+    expect(env.session.getState().phase).toBe('OVERLAY');
+  });
+
+  it('logs an idle port out after LOUT minutes', () => {
+    const env = makeEnv();
+    env.type('logi admin1|0000|ld 11|');
+    env.now += 19 * 60_000;
+    expect(env.session.checkIdle()).toBe(false);
+    env.now += 60_000;
+    expect(env.session.checkIdle()).toBe(true);
+    expect(env.session.getState()).toMatchObject({ phase: 'IDLE', fidelity: 'approx' });
+  });
+
+  it('accepts real loader commands silently and explains them in the panel', () => {
+    const env = makeEnv();
+    env.type('logi admin1|0000|');
+    for (const cmd of ['STAT', 'SEND ALL', 'FORC 1', 'MON 1', 'HALT', 'LON', 'LOF']) {
+      expect(env.type(`${cmd}|`)).not.toContain('OVL013');
+      expect(env.session.getState().lastError).toMatchObject({ code: cmd.split(' ')[0], fidelity: 'approx' });
+    }
+  });
+});
+
+describe('call simulator', () => {
+  it('refuses sets on a disabled card and unregistered IP sets', () => {
+    const env = makeEnv();
+    expect(placeCall(env.store, '004 0 01 00', '096 0 00 03').ok).toBe(false);
+    env.store.transact((d) => { d.hardware.superloops[4].shelves[0].cards[2].enabled = false; });
+    expect(placeCall(env.store, '004 0 01 00', '004 0 02 00').ok).toBe(false);
+    expect(dialFromPhone({ store: env.store, fromTn: '004 0 02 00', dialed: '4200' }).outcome).toBe('BLOCKED');
+    expect(computeRingingTns(env.store.getState(), 0, '4210')).toEqual([]);
+    expect(placeCall(env.store, '004 0 01 00', '004 0 01 01')).toEqual({ ok: true });
+  });
+});

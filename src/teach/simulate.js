@@ -1,7 +1,7 @@
 // @ts-check
 import { formatDateDMY, formatTimeHHMM } from '../engine/format/header.js';
 import { getDnIndex } from '../store/rules.js';
-import { recordCdr } from '../engine/call-sim.js';
+import { recordCdr, unavailableReason } from '../engine/call-sim.js';
 
 /**
  * Lab controls behind the Inspect tab: injected faults, simulated calls and IP registration.
@@ -84,6 +84,9 @@ export function placeCall(store, origTn, termTn) {
   if (orig.status !== 'IDLE' || term.status !== 'IDLE') {
     return { ok: false, reason: 'Cannot place call: both sets must be IDLE (not DSBL or already BUSY).' };
   }
+
+  const reason = unavailableReason(state, origTn) ?? unavailableReason(state, termTn);
+  if (reason) return { ok: false, reason };
 
   let dialDn = term.dn || '';
   if (!dialDn) {

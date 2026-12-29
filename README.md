@@ -37,7 +37,9 @@ Models the split between volatile configuration memory and non-volatile disk bac
 * **Lab Backup & Import Dropdown:** Dirty-memory warning pill, **Reload system** (rolls back uncommitted RAM changes to the last `EDD` snapshot), **Reset lab**, and a grouped **Data / Backup** menu for **Export JSON**, **Import JSON**, and **Import TNB** (`LD 20` → `PRT TNB` text dump parser).
 
 ### 3. Context-Aware Learning Side Panel (Right Pane)
-Hideable at any time with **Exam mode** for unassisted CLI recall:
+Progress (passed labs, quiz answers, walkthrough position, study log) is kept in the browser across reloads.
+
+**Exam mode** draws 3 labs and 2 tickets for a 30-minute timed run without hints, then shows a score, the errors you hit and lessons to revisit. It can also just hide the panel for unassisted CLI recall.
 * **Explain:**
   * Live overlay and current-prompt reference synchronized to what you are typing, with plain-English explanations.
   * Explicit **Approximated** (`approx`) fidelity badge whenever an unverified convenience feature is displayed.
@@ -54,8 +56,8 @@ Hideable at any time with **Exam mode** for unassisted CLI recall:
   * **Interactive Desk Phone Simulator (`PhoneKeymap`):** Click phone keys to test live calls, Transfer (`TRN`), Call Park (`PRK`), Call Forward (`CFW`), Voicemail lamp (`MWK`/`MWA`), Call Pickup (`PUA`/`RNP`), and Ringing vs. Silent shared lines (`SCR` vs. `SCN`).
   * **ACD Queue & Agent Simulator (`LD 23`):** Log stations in/out as ACD agents, toggle Ready / Make Busy, test longest-idle routing, queue waiting, auto-dispatch, and `NCFW` overflow.
   * **Live ISDN Q.931 (`LD 96 ENL MSGI`), SIP Signaling Trace (`LD 117 ENL SIPT`), & CDR/SMDR Feed:** Watch real-time Q.931 (`SETUP`/`CONNECT`/`DISCONNECT` + Q.850 cause codes), SIP (`INVITE`/`100`/`180`/`200 OK`/`ACK`/`BYE`), and live CDR accounting records.
-  * **DN Directory**, live **Working vs. `EDD` Diff Summary**, **Fault Injection**, **E1 `PRI2` & Multi-Customer (`CUST 1+`) Quick Provisioning**, and **Dial-Plan Route Tracer**.
-* **Labs:**
+  * **Second technician** on TTY 01 (to practice `WHO` and `OVL429`), **DN Directory**, live **Working vs. `EDD` Diff Summary**, **Fault Injection**, **E1 `PRI2` & Multi-Customer (`CUST 1+`) Quick Provisioning**, and **Dial-Plan Route Tracer**.
+* **Labs:** each lab or ticket starts on its own fresh database; your own database is set aside and restored when you finish. Steps and hints are shown one at a time.
   * **46 Guided Labs** spanning Phases 1–5 and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
   * **12 Break-Fix Helpdesk Tickets:** Realistic trouble tickets (station/card outages, Option 11C, ESN dial-9 regressions, SIP trunk outages, Dual-CPU split/clock failures) where you diagnose symptoms in CLI printouts, repair the fault, and persist via `LD 43 EDD`.
 
@@ -151,12 +153,12 @@ CS1000/
 │   ├── main.js                 # Wires store, persistence, session, overlays, and UI
 │   ├── engine/                 # DOM-free TTY session, overlay runner, route tracer, 30 overlays/
 │   ├── store/                  # Schema, seed DB, validation rules, localStorage, TNB importer
-│   ├── teach/                  # Lessons, walkthroughs, quizzes, overlay/CLS/KEY docs, labs, tickets
+│   ├── teach/                  # Lessons, walkthroughs, quizzes, overlay/CLS/KEY docs, labs, tickets, exam, progress
 │   └── ui/                     # xterm view, Toolbar, Explain, Guide, Inspect, PhoneKeymap, Labs
 ├── tests/
 │   ├── harness.js              # Golden transcript replay harness
 │   ├── transcripts/            # Character-exact TTY session transcripts
-│   └── unit/                   # Session, runner, persistence, TN, Phase 1–5, and guide/lab tests
+│   └── unit/                   # Session, runner, persistence, TN, Phase 1–5, guide/lab, and training tests
 └── agents/                     # Reference behavior notes ([NTP] / [CAP] / [UNV])
 ```
 

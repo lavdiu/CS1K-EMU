@@ -11,6 +11,7 @@ export const SCHEMA_VERSION = 1;
  * @property {string} name
  * @property {number} level
  * @property {string} password
+ * @property {number[]} [overlays] overlays this account may load; absent means all
  */
 
 /**
@@ -20,6 +21,7 @@ export const SCHEMA_VERSION = 1;
  * @property {boolean} bannerEnabled
  * @property {number} flth
  * @property {number} lockMinutes
+ * @property {number} [loutMinutes] inactivity logout; absent means the 20 minute default
  */
 
 /**
@@ -542,6 +544,15 @@ export const SCHEMA_VERSION = 1;
  */
 
 /**
+ * Print-only practice account for OVL309. The name follows the real USER0-USER99 defaults;
+ * which overlays it may load is a lab choice.
+ * @returns {AccountEntry}
+ */
+export function printOnlyAccount() {
+  return { name: 'USER1', level: 2, password: '0000', overlays: [2, 20, 21, 22, 81, 83] };
+}
+
+/**
  * Validate and migrate a raw parsed state object.
  * Returns null if the data is malformed or from an incompatible version.
  * @param {unknown} raw
@@ -710,5 +721,6 @@ export function migrateState(raw) {
   for (const r of Object.values(cloned.routes || {})) {
     if (!r.cdr) r.cdr = 'YES';
   }
+  if (!cloned.accounts.some((a) => a.name === 'USER1')) cloned.accounts.push(printOnlyAccount());
   return cloned;
 }

@@ -78,8 +78,11 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
     for (const wt of WALKTHROUGH_SCRIPTS) {
       const store = createStore(createSeedState());
       let out = '';
+      /** @type {string[]} */
+      const errors = [];
       const session = createSession({
         store,
+        onCommand: (ev) => { if (ev.error) errors.push(ev.error); },
         clock: { now: () => new Date(2026, 11, 27, 11, 0, 0).getTime() },
         write: (t) => { out += t; },
         overlays: OVERLAYS,
@@ -91,6 +94,10 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
       session.input(wt.pasteText.replace(/\n/g, '\r'));
       expect(session.getState().phase).toBe('LOADER');
       expect(out.length).toBeGreaterThan(20);
+      expect(errors, wt.id).toEqual([]);
+      if (wt.id === 'wt-new-ip-cpnd') {
+        expect(Object.values(store.getState().terminals['096 0 00 04'].cls)).toEqual(expect.arrayContaining(['HFA', 'MWA']));
+      }
     }
   });
 

@@ -13,6 +13,25 @@
  * @property {string} explanation
  */
 
+/**
+ * Display order of a question's options, as indexes into `options`. Stable for a given round so
+ * the options do not jump around, and different after a score reset.
+ * @param {QuizQuestion} question
+ * @param {number} [round]
+ * @returns {number[]}
+ */
+export function optionOrder(question, round = 0) {
+  let h = 2166136261;
+  for (const ch of `${round}:${question.id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const order = question.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    const j = (h >>> 8) % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 /** @type {QuizQuestion[]} */
 export const QUIZ_QUESTIONS = [
   // ── Plain-English Lingo & Concepts (Non-PBX Friendly) ──
@@ -733,7 +752,7 @@ export const QUIZ_QUESTIONS = [
     question: 'Which overlay manages primary/secondary PRI synchronization clock references (PREF/SREF) to prevent digital slip alarms?',
     options: ['LD 2', 'LD 60', 'LD 73', 'LD 135'],
     answerIndex: 2,
-    explanation: 'LD 73 configures the Digital Clock Controller (PREF, SREF, ENL CLK, STAT CLK) to lock the PBX onto carrier timing.',
+    explanation: 'LD 73 sets which PRI loops the clock controller follows (PREF, SREF). Its live state is checked in LD 60 with SSCK.',
   },
   {
     id: 'ovl-21',
@@ -755,7 +774,7 @@ export const QUIZ_QUESTIONS = [
     id: 'ovl-23',
     category: 'overlays',
     question: 'Which LD 2 commands display and configure automatic Daylight Saving Time (DST) spring-forward and fall-back rules?',
-    options: ['TTAD and STAD', 'TDST, SDST, FWTM, and BWTM', 'STAT CLK and ENL CLK', 'DAT and EDD'],
+    options: ['TTAD and STAD', 'TDST, SDST, FWTM, and BWTM', 'SSCK and TRCK', 'DAT and EDD'],
     answerIndex: 1,
     explanation: 'In LD 2, TDST prints DST status, SDST enables/disables it, and FWTM/BWTM set the Forward/Backward transition dates.',
   },

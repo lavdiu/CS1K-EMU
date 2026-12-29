@@ -254,7 +254,7 @@ export const ld17 = {
         const lout = yield ctx.ask(P.LOUT);
         if (flth !== '') draft.ttyPort.flth = flth;
         if (lock !== '') draft.ttyPort.lockMinutes = lock;
-        if (lout !== '') (/** @type {any} */ (draft.ttyPort)).loutMinutes = lout;
+        if (lout !== '') draft.ttyPort.loutMinutes = lout;
         ctx.commit();
         ctx.memHeader();
         continue;

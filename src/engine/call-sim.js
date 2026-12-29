@@ -122,6 +122,26 @@ export function findKeyByFeat(term, feat) {
 }
 
 /**
+ * Why a set cannot take part in a call, or null when it can. A set on a disabled card or loop is
+ * dead even though its own status is still IDLE.
+ * @param {any} state
+ * @param {string} tn
+ * @returns {string | null}
+ */
+export function unavailableReason(state, tn) {
+  const term = state.terminals[tn];
+  if (!term) return `Set ${tn} not found.`;
+  if (term.status === 'DSBL') return `Set ${tn} is disabled (DSBL).`;
+  if (term.registered === false) return `IP set ${tn} is not registered.`;
+  const parts = tn.split(' ').map(Number);
+  const [l, s, c] = parts.length === 2 ? [0, 0, parts[0]] : parts;
+  const loop = state.hardware.superloops[l];
+  if (!loop?.enabled) return `The loop of set ${tn} is disabled.`;
+  if (loop.kind !== 'VIRTUAL' && !loop.shelves?.[s]?.cards?.[c]?.enabled) return `The card of set ${tn} is disabled.`;
+  return null;
+}
+
+/**
  * Compute all terminals sharing `dn` in `cust` and whether each appearance rings (`SCR`/`MCR`)
  * or flashes silently (`SCN`/`MCN`).
  * @param {PbxState} state
@@ -135,7 +155,7 @@ export function computeRingingTns(state, cust, dn) {
   const out = [];
   for (const app of apps) {
     const term = state.terminals[app.tn];
-    if (!term || term.status === 'DSBL' || term.registered === false) continue;
+    if (unavailableReason(state, app.tn)) continue;
     const feat = (app.feat || 'SCR').toUpperCase();
     const mode = (feat === 'SCN' || feat === 'MCN') ? 'SILENT' : 'RING';
     out.push({ tn: app.tn, key: app.key ?? 0, mode, marp: Boolean(app.marp) });
@@ -386,8 +406,8 @@ export function dialFromPhone({ store, session, fromTn, dialed, carrierCause = 0
   const orig = state.terminals?.[fromTn];
   const clean = String(dialed || '').trim();
   if (!orig) return { ok: false, outcome: 'BLOCKED', message: `Originating set ${fromTn} not found.` };
-  if (orig.status === 'DSBL') return { ok: false, outcome: 'BLOCKED', message: `Set ${fromTn} (${orig.des}) is disabled (DSBL).` };
-  if (orig.registered === false) return { ok: false, outcome: 'BLOCKED', message: `IP set ${fromTn} (${orig.des}) is unregistered.` };
+  const blocked = unavailableReason(state, fromTn);
+  if (blocked) return { ok: false, outcome: 'BLOCKED', message: blocked };
   if (!clean || !/^\d+$/.test(clean)) return { ok: false, outcome: 'BLOCKED', message: 'Enter digits to dial.' };
 
   const activeForOrig = (state.activeCalls || []).find(
@@ -1289,7 +1309,7 @@ function dispatchNextAcdCall({ store, agentTn, now }) {
   const state = store.getState();
   const ag = state.acdRuntime?.agents?.[agentTn];
   const term = state.terminals?.[agentTn];
-  if (!ag || ag.status !== 'READY' || !term || term.status !== 'IDLE' || term.registered === false) {
+  if (!ag || ag.status !== 'READY' || !term || term.status !== 'IDLE' || unavailableReason(state, agentTn)) {
     return { dispatched: false };
   }
   const queued = (state.acdRuntime?.queue || []).find((q) => q.acdn === ag.acdn);
@@ -1335,7 +1355,7 @@ export function acdAgentLogin({ store, tn, acdn, agentId, now }) {
   const state = store.getState();
   const term = state.terminals?.[tn];
   if (!term) return { ok: false, message: `Set ${tn} not found.` };
-  if (term.status === 'DSBL' || term.registered === false) {
+  if (unavailableReason(store.getState(), tn)) {
     return { ok: false, message: `${term.des} is disabled or unregistered and cannot log in to ACD.` };
   }
   const q = state.acdQueues?.[acdn];
@@ -1546,9 +1566,8 @@ export function placeSipCall({ store, session, fromTn, dialed, trunkId, failCode
   const orig = state.terminals?.[fromTn];
   const clean = String(dialed || '').trim();
   if (!orig) return { ok: false, outcome: 'BLOCKED', message: `Originating set ${fromTn} not found.` };
-  if (orig.status === 'DSBL' || orig.registered === false) {
-    return { ok: false, outcome: 'BLOCKED', message: `${orig.des} is disabled or unregistered.` };
-  }
+  const blocked = unavailableReason(state, fromTn);
+  if (blocked) return { ok: false, outcome: 'BLOCKED', message: blocked };
   if (!clean || !/^\d+$/.test(clean)) {
     return { ok: false, outcome: 'BLOCKED', message: 'Enter digits to dial over SIP trunk.' };
   }

@@ -5,4 +5,4 @@
  * @type {string}
  */
 // @ts-ignore -- Defined globally by vite.config.js at build and test time
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.3.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.10.0';

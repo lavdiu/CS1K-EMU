@@ -15,6 +15,7 @@
  * @property {number[]} overlaysVisited
  * @property {string[]} commands
  * @property {StudyEntry[]} entries
+ * @property {string[]} errors message codes the entered lines produced, oldest first
  */
 
 /**
@@ -25,6 +26,7 @@ export function createStudyState() {
     overlaysVisited: [],
     commands: [],
     entries: [],
+    errors: [],
   };
 }
 
@@ -40,6 +42,8 @@ export function createStudyState() {
  *   line: string,
  *   timeStr: string,
  *   note?: string,
+ *   dbChanged?: boolean,
+ *   error?: string | null,
  * }} ev
  * @returns {StudyState}
  */
@@ -60,20 +64,21 @@ export function recordStudyCommand(prev, ev) {
 
   const cmdUpper = isPassword ? '' : raw.toUpperCase();
   const commands = cmdUpper
-    ? [...prev.commands, `${ev.overlayId ?? ev.phase}:${cmdUpper}`].slice(-200)
+    ? [...prev.commands, `${ev.overlayId ?? ev.phase}:${cmdUpper}`].slice(-500)
     : prev.commands;
 
   const entry = {
     time: ev.timeStr,
     context,
     command: displayCmd,
-    note: ev.note,
+    note: ev.note ?? (ev.dbChanged ? 'DB updated' : undefined),
   };
 
   return {
     overlaysVisited,
     commands,
     entries: [...prev.entries, entry].slice(-120),
+    errors: ev.error ? [...prev.errors, ev.error].slice(-200) : prev.errors,
   };
 }
 

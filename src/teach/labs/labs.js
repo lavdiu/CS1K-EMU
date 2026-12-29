@@ -1,5 +1,6 @@
 // @ts-check
 import { getDnIndex } from '../../store/rules.js';
+import { placeCall, triggerFault } from '../simulate.js';
 
 /**
  * @typedef {import('../../store/schema.js').PbxState} PbxState
@@ -14,6 +15,10 @@ import { getDnIndex } from '../../store/rules.js';
  * @property {string} title
  * @property {string} goal
  * @property {string[]} steps
+ * @property {'CS1000E' | 'OPT11C'} [profile] starting database, CS1000E when absent
+ * @property {(draft: PbxState) => void} [setup] change to the starting database (working and saved)
+ * @property {(env: { store: any, session: any }) => void} [prepare] live event right after the start
+ * @property {boolean} [needsInspect] cannot be done with the side panel hidden
  * @property {(state: PbxState, persist?: { hasUnsavedChanges: (s: PbxState) => boolean }, study?: import('../study-log.js').StudyState) => LabCheckResult} check
  */
 
@@ -38,6 +43,17 @@ function hasCls(term, code) {
   if (!term || !term.cls) return false;
   const target = code.toUpperCase();
   return Object.values(term.cls).some((v) => String(v).toUpperCase() === target);
+}
+
+/**
+ * Whether a command matching the pattern was typed since the lab was started.
+ * Entries look like `32:ENLC 4 0 2`; extra spaces are ignored.
+ * @param {import('../study-log.js').StudyState | undefined} study
+ * @param {RegExp} pattern
+ * @returns {boolean}
+ */
+function typed(study, pattern) {
+  return (study?.commands ?? []).some((c) => pattern.test(c.replace(/\s+/g, ' ')));
 }
 
 /** @type {LabDefinition[]} */
@@ -282,24 +298,24 @@ export const LABS = [
     id: 'p3-pri-restore',
     phase: 3,
     title: '9. Diagnose & Restore a PRI Loop / D-Channel (LD 60 & LD 96)',
-    goal: 'Trigger "Drop PRI Loop 12 (DTA021)" in the Inspect tab, then restore Loop 12 in LD 60 and D-channel 5 in LD 96.',
+    goal: 'The PRI span on Loop 12 has just alarmed (DTA021). Bring the loop and its D-channel 5 back into service.',
+    prepare: (env) => { triggerFault(env, 'DTA021'); },
     steps: [
-      'In Inspect -> Fault Injection, click "Drop PRI Loop 12 (DTA021)" and watch the DTA021/DCH alarm.',
+      'Read the DTA021 and DCH alarm lines in the terminal, then log in.',
       'Load LD 60 -> STAT 12, then ENLL 12 to re-enable the PRI digital loop; exit with ****.',
-      'Load LD 96 -> STAT DCH, then ENL DCH 5 and EST DCH 5 to restore signaling.',
+      'Load LD 96 -> STAT DCH, then EST DCH 5 to restore signaling (ENL DCH 5 first if it shows DSBL).',
     ],
-    check(state) {
-      const hadAlarm = state.events.some((e) => e.text.includes('DTA021'));
+    check(state, _persist, study) {
       const dloop = state.hardware.dloops?.[12];
       const dch = state.hardware.dchannels?.[5];
-      if (!hadAlarm) {
-        return { ok: false, detail: 'Click "Drop PRI Loop 12 (DTA021)" in Inspect first to start this scenario.' };
-      }
       if (!dloop?.enabled) {
         return { ok: false, detail: 'PRI Loop 12 is still disabled. Run LD 60 -> ENLL 12.' };
       }
       if (!dch || dch.app !== 'OPER' || dch.link !== 'EST ACTV') {
         return { ok: false, detail: `DCH 5 is ${dch?.app || '?'} / ${dch?.link || '?'}; run LD 96 -> ENL DCH 5 and EST DCH 5.` };
+      }
+      if (!typed(study, /^60:ENLL 12$/) || !typed(study, /^96:EST DCH 5$/)) {
+        return { ok: false, detail: 'Restore it from the terminal: ENLL 12 in LD 60 and EST DCH 5 in LD 96.' };
       }
       return { ok: true, detail: 'PRI Loop 12 enabled and D-channel 5 is OPER / EST ACTV.' };
     },
@@ -308,20 +324,19 @@ export const LABS = [
     id: 'p3-card-recover',
     phase: 3,
     title: '10. Recover a Failed Line Card (LD 32)',
-    goal: 'Trigger "Simulate Card Poll Fail (XMI001)" in Inspect, inspect Card 004 0 02 in LD 32, and restore it with ENLC.',
+    goal: 'A line card has just failed polling (XMI001). Find it from the alarm line, inspect it, and bring it back into service.',
+    prepare: (env) => { triggerFault(env, 'XMI001'); },
     steps: [
-      'In Inspect -> Fault Injection, click "Simulate Card Poll Fail (XMI001)".',
-      'Read the card address from the XMI001 line, then load LD 32 and run STAT 4 0 2 to inspect the disabled card.',
+      'Read the card address from the XMI001 line in the terminal, then log in and load LD 32 and run STAT 4 0 2 to inspect the disabled card.',
       'Run ENLC 4 0 2 to bring the NT8D02 card and its units back into service.',
     ],
-    check(state) {
-      const hadFault = state.events.some((e) => e.text.includes('XMI001'));
+    check(state, _persist, study) {
       const card = state.hardware.superloops?.[4]?.shelves?.[0]?.cards?.[2];
-      if (!hadFault) {
-        return { ok: false, detail: 'Click "Simulate Card Poll Fail (XMI001)" in Inspect first to inject the fault.' };
-      }
       if (!card?.enabled) {
         return { ok: false, detail: 'Card 004 0 02 is still disabled. Run LD 32 -> ENLC 4 0 2.' };
+      }
+      if (!typed(study, /^32:ENLC 4 0 2$/)) {
+        return { ok: false, detail: 'Restore the card from the terminal with ENLC in LD 32.' };
       }
       return { ok: true, detail: 'Card 004 0 02 recovered and enabled.' };
     },
@@ -330,21 +345,24 @@ export const LABS = [
     id: 'p3-call-trace',
     phase: 3,
     title: '11. Trace an Active Call (LD 80)',
-    goal: 'Place a simulated call between two sets in Inspect, then inspect the call in LD 80 (TRAC).',
+    goal: 'Reception (004 0 01 00) is on a call with Alice (004 0 01 01). Trace the live call in LD 80.',
+    prepare: ({ store }) => { placeCall(store, '004 0 01 00', '004 0 01 01'); },
     steps: [
-      'In Inspect -> Simulated Call, choose two sets (e.g. 004 0 01 00 and 004 0 01 01) and click Place Call.',
-      'Verify both sets show BUSY in the hardware tree.',
+      'Log in and load LD 32; STAT 4 0 1 shows both sets as BUSY.',
       'Load LD 80 and run TRAC 4 0 1 0 (or TRAC 0 4200) to inspect ORIG, TERM, and TALKSLOT.',
     ],
-    check(state) {
+    check(state, _persist, study) {
       const calls = state.activeCalls || [];
       if (calls.length === 0) {
-        return { ok: false, detail: 'No active call in progress. Use Inspect -> Simulated Call -> Place Call.' };
+        return { ok: false, detail: 'The call has ended. Restart the lab, or place one in Inspect -> Simulated Call.' };
+      }
+      if (!typed(study, /^80:TRAC (4 0 1 [01]|0 420[01])$/)) {
+        return { ok: false, detail: 'The call is up; trace one of its two sets with TRAC in LD 80.' };
       }
       const c = calls[0];
       return {
         ok: true,
-        detail: `Active call ${c.origTn} -> ${c.termTn} (DN ${c.dialDn}, talkslot ${c.talkslot}) ready for LD 80 TRAC.`,
+        detail: `Traced call ${c.origTn} -> ${c.termTn} (DN ${c.dialDn}, talkslot ${c.talkslot}).`,
       };
     },
   },
@@ -353,12 +371,13 @@ export const LABS = [
     phase: 3,
     title: '12. Bring Up & Verify an IP Phone (LD 117)',
     goal: 'Register spare IP phone 096 0 00 03 (DN 4303) in Inspect, then verify it with STIP TN and PRT ZONE ALL in LD 117.',
+    needsInspect: true,
     steps: [
       'In Inspect -> IP Phone Registration, select 096 0 00 03 (SPAREIP) and click Toggle Registration.',
       'Load LD 117 (=> prompt) and run STIP TN 96 0 0 3 and PRT DNIP 4303 0.',
       'Run PRT ZONE ALL to confirm Zone 1 bandwidth settings, then exit with ****.',
     ],
-    check(state) {
+    check(state, _persist, study) {
       const ipSet = state.terminals['096 0 00 03'];
       if (!ipSet) return { ok: false, detail: 'IP set 096 0 00 03 is missing.' };
       if (!ipSet.registered) {
@@ -368,6 +387,12 @@ export const LABS = [
       const has4303 = Boolean(idx['4303']?.some((a) => a.tn === '096 0 00 03'));
       if (!has4303) {
         return { ok: false, detail: '096 0 00 03 is registered, but DN 4303 is missing.' };
+      }
+      if (!typed(study, /^117:STIP TN 96 0 0 3$/)) {
+        return { ok: false, detail: 'The phone is registered; now verify it with STIP TN 96 0 0 3 in LD 117.' };
+      }
+      if (!typed(study, /^117:PRT ZONE /)) {
+        return { ok: false, detail: 'STIP checked; now run PRT ZONE ALL in LD 117.' };
       }
       return { ok: true, detail: `096 0 00 03 is REG (${ipSet.ip || 'IP assigned'}) in Zone ${ipSet.zone ?? 1}.` };
     },
@@ -486,15 +511,15 @@ export const LABS = [
     id: '11c-enable-unit',
     phase: '11c',
     title: '19. Option 11C: Inspect Card 2 & Enable 02 02 (LD 32)',
-    goal: 'Switch the toolbar System Profile to "Option 11C (c u)", inspect Card 2, and restore disabled unit 02 02.',
+    goal: 'On an Option 11C (c u addressing), inspect Card 2 and restore disabled unit 02 02.',
+    profile: 'OPT11C',
     steps: [
-      'In the top toolbar, switch Profile to "Profile: Option 11C (c u)".',
       'Log in and load LD 32.',
       'Run STAT 2 (note 1-arg card syntax) and ENLU 2 2 (note 2-arg c u syntax), then save with LD 43 -> EDD.',
     ],
     check(state, persist) {
       if (state.meta.profile !== 'OPT11C') {
-        return { ok: false, detail: 'Switch Profile in the toolbar to Option 11C (c u) first.' };
+        return { ok: false, detail: 'This lab runs on the Option 11C database; press Start lab.' };
       }
       const term = state.terminals['02 02'];
       if (!term) return { ok: false, detail: 'Terminal 02 02 is missing.' };
@@ -508,15 +533,15 @@ export const LABS = [
     phase: '11c',
     title: '20. Option 11C: Add a Digital Set on 01 06 (LD 11)',
     goal: 'In Option 11C mode, provision a 3904 digital phone on short TN 1 6 with DN 4260 and save via EDD.',
+    profile: 'OPT11C',
     steps: [
-      'Ensure Profile is Option 11C (c u).',
       'Load LD 11 -> REQ: NEW, TYPE: 3904, TN 1 6.',
       'Enter DES OPT11C, CUST 0, defaults until KEY, then KEY 0 SCR 4260 and Enter twice.',
       'Exit with **** and save with LD 43 -> EDD.',
     ],
     check(state, persist) {
       if (state.meta.profile !== 'OPT11C') {
-        return { ok: false, detail: 'Switch Profile in the toolbar to Option 11C (c u) first.' };
+        return { ok: false, detail: 'This lab runs on the Option 11C database; press Start lab.' };
       }
       const term = state.terminals['01 06'];
       if (!term) return { ok: false, detail: 'Port 01 06 has no station configured yet.' };
@@ -773,7 +798,10 @@ export const LABS = [
     id: 'p4-esn-rlb-route',
     phase: 4,
     title: '30. Wire Route Into ESN RLI 3 & Digit Table (LD 86)',
-    goal: 'Create Digit Manipulation Index DMI 2 (DEL 1, INST 1800) and Route List Index RLI 3 (ROUT 2, DMI 2) in LD 86.',
+    goal: 'Create Digit Manipulation Index DMI 2 (DEL 1, INST 1800) and Route List Index RLI 3 (ROUT 2, DMI 2) in LD 86. Route 2 already exists.',
+    setup(draft) {
+      draft.routes[2] = { ...draft.routes[1], rout: 2, des: 'TIE_BAK', tktp: 'TIE', acod: '7002' };
+    },
     steps: [
       'Load LD 86 -> NEW -> CUST 0 -> FEAT DGT -> DMI 2 -> DEL 1 -> INST 1800 -> Enter at CTYP.',
       'Stay in LD 86 -> NEW -> CUST 0 -> FEAT RLB -> RLI 3 -> ENTR 0 -> ROUT 2 -> FRL 2 -> DMI 2 -> MFRL 7 -> ****.',
@@ -949,13 +977,13 @@ export const LABS = [
     goal: 'Add a DENY entry for prefix 01153 to Flexible Code Restriction (FCR) tree 1 in LD 49, then save with LD 43 EDD.',
     steps: [
       'Load LD 49 -> REQ: CHG -> TYPE: FCR -> CUST 0 -> CRNO 1.',
-      'Press Enter through INIT and ALOW, then at DENY enter 01153 (Enter to finish).',
+      'Press Enter at INIT, then at CODE enter DENY 01153 (Enter at the next CODE to finish).',
       'Exit LD 49 with **** and save permanently with LD 43 -> EDD.',
     ],
     check(state, persist) {
       const tree = state.fcrTrees?.[1];
       if (!tree || !tree.deny.includes('01153')) {
-        return { ok: false, detail: 'FCR tree 1 does not deny 01153 yet (LD 49 -> CHG -> FCR -> CRNO 1 -> DENY 01153).' };
+        return { ok: false, detail: 'FCR tree 1 does not deny 01153 yet (LD 49 -> CHG -> FCR -> CRNO 1 -> CODE DENY 01153).' };
       }
       if (!isSaved(state, persist)) {
         return { ok: false, detail: 'FCR tree 1 updated in RAM; run LD 43 -> EDD to save.' };
@@ -970,7 +998,7 @@ export const LABS = [
     goal: 'Add an Incoming Digit Conversion (IDC) rule in LD 49 tree 1 mapping external DID 5550199 to internal extension 4202, then save with LD 43 EDD.',
     steps: [
       'Load LD 49 -> REQ: CHG -> TYPE: IDC -> CUST 0 -> DCNO 1.',
-      'Press Enter at SDID, then at IDC enter 5550199 4202 (Enter to finish).',
+      'At IDGT enter 5550199 4202 (Enter at the next IDGT to finish).',
       'Exit with **** and save with LD 43 -> EDD.',
     ],
     check(state, persist) {

@@ -1,5 +1,5 @@
 // @ts-check
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Explain } from './Explain.jsx';
 import { Guide } from './Guide.jsx';
 import { Inspect } from './Inspect.jsx';
@@ -34,7 +34,12 @@ import {
  *   workspaceRef?: { current: HTMLElement | null },
  *   unsavedChanges?: boolean,
  *   hasUnsaved?: boolean,
- *   studyState?: import('../teach/study-log.js').StudyState,
+ *   hidden?: boolean,
+ *   progress: import('../teach/progress.js').Progress,
+ *   requestedLessonId?: string | null,
+ *   onClearRequestedLesson?: () => void,
+ *   onProgress: (patch: Partial<import('../teach/progress.js').Progress>) => void,
+ *   onSetRemoteUser?: (overlay: number | null) => void,
  *   onTriggerFault?: (faultId: string) => void,
  *   onPlaceCall?: (origTn: string, termTn: string) => void,
  *   onHangupCall?: (callId: string) => void,
@@ -42,7 +47,8 @@ import {
  *   phoneActions?: any,
  *   onClearEvents?: () => void,
  *   onSendToTerminal?: (text: string) => void,
- *   onStartTicket?: (ticket: import('../teach/labs/tickets.js').HelpdeskTicket) => void,
+ *   onStartTask: (ref: import('../teach/exercise.js').TaskRef) => void,
+ *   onFinishTask: () => void,
  *   onClearStudyLog?: () => void,
  *   onExportStudyLog?: () => void,
  * }} props
@@ -53,7 +59,12 @@ export function Panel({
   workspaceRef,
   unsavedChanges,
   hasUnsaved,
-  studyState,
+  hidden = false,
+  progress,
+  requestedLessonId = null,
+  onClearRequestedLesson,
+  onProgress,
+  onSetRemoteUser,
   onTriggerFault,
   onPlaceCall,
   onHangupCall,
@@ -61,12 +72,14 @@ export function Panel({
   phoneActions,
   onClearEvents,
   onSendToTerminal,
-  onStartTicket,
+  onStartTask,
+  onFinishTask,
   onClearStudyLog,
   onExportStudyLog,
 }) {
-  const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ ('explain'));
+  const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ (progress.active ? 'labs' : 'explain'));
   const [requestedLabId, setRequestedLabId] = useState(/** @type {string | null} */ (null));
+  const clearRequestedLab = useCallback(() => setRequestedLabId(null), []);
   const [layout, setLayout] = useState(() => loadPanelLayout());
   const [workspaceSize, setWorkspaceSize] = useState({ width: 0, height: 0 });
   const [dragPreview, setDragPreview] = useState(
@@ -105,6 +118,10 @@ export function Panel({
     observer.observe(ws);
     return () => observer.disconnect();
   }, [workspaceRef]);
+
+  useEffect(() => {
+    if (requestedLessonId) setTab('guide');
+  }, [requestedLessonId]);
 
   /**
    * Apply a layout update and optionally persist immediately to localStorage.
@@ -479,26 +496,25 @@ export function Panel({
         : 'dock-right';
 
   // Collapsed docked rail (desktop left/right or stacked bottom)
-  if (layout.collapsed && !dragPreview && (isStacked || layout.dock !== 'float')) {
-    return (
-      <aside
-        className={`side-panel-collapsed ${isStacked ? 'dock-bottom' : layout.dock === 'left' ? 'dock-left' : 'dock-right'}`}
+  const isRail = layout.collapsed && !dragPreview && (isStacked || layout.dock !== 'float');
+  const rail = isRail && !hidden && (
+    <aside
+      className={`side-panel-collapsed ${isStacked ? 'dock-bottom' : layout.dock === 'left' ? 'dock-left' : 'dock-right'}`}
+    >
+      <button
+        type="button"
+        className="collapsed-restore-btn"
+        title="Expand side panel"
+        aria-label="Expand side panel"
+        onClick={handleToggleCollapse}
       >
-        <button
-          type="button"
-          className="collapsed-restore-btn"
-          title="Expand side panel"
-          aria-label="Expand side panel"
-          onClick={handleToggleCollapse}
-        >
-          <span className="collapsed-arrow" aria-hidden="true">
-            {isStacked ? '▲' : layout.dock === 'left' ? '❯' : '❮'}
-          </span>
-          <span className="collapsed-label">Panel</span>
-        </button>
-      </aside>
-    );
-  }
+        <span className="collapsed-arrow" aria-hidden="true">
+          {isStacked ? '▲' : layout.dock === 'left' ? '❯' : '❮'}
+        </span>
+        <span className="collapsed-label">Panel</span>
+      </button>
+    </aside>
+  );
 
   /** @type {Record<string, string | number>} */
   const panelStyle = {};
@@ -528,6 +544,7 @@ export function Panel({
 
   return (
     <>
+      {rail}
       {dragPreview?.snapZone && (
         <div
           className={`panel-drop-zone ${dragPreview.snapZone}`}
@@ -542,6 +559,7 @@ export function Panel({
 
       <aside
         ref={panelRef}
+        hidden={hidden || isRail}
         className={`side-panel ${dockClass} ${layout.expanded ? 'is-expanded' : ''} ${layout.collapsed ? 'is-float-collapsed' : ''} ${dragPreview ? 'is-dragging' : ''} ${isResizing ? 'is-resizing' : ''}`}
         style={panelStyle}
       >
@@ -716,87 +734,93 @@ export function Panel({
           </div>
         </div>
 
-        {!layout.collapsed && (
-          <>
-            <div className="panel-tabs">
-              <button
-                type="button"
-                className={`panel-tab ${tab === 'explain' ? 'active' : ''}`}
-                onClick={() => setTab('explain')}
-              >
-                Explain
-              </button>
-              <button
-                type="button"
-                className={`panel-tab ${tab === 'guide' ? 'active' : ''}`}
-                onClick={() => setTab('guide')}
-              >
-                Guide
-              </button>
-              <button
-                type="button"
-                className={`panel-tab ${tab === 'inspect' ? 'active' : ''}`}
-                onClick={() => setTab('inspect')}
-              >
-                Inspect
-              </button>
-              <button
-                type="button"
-                className={`panel-tab ${tab === 'labs' ? 'active' : ''}`}
-                onClick={() => setTab('labs')}
-              >
-                Labs
-              </button>
+        <div className="panel-content" hidden={layout.collapsed}>
+          <div className="panel-tabs">
+            <button
+              type="button"
+              className={`panel-tab ${tab === 'explain' ? 'active' : ''}`}
+              onClick={() => setTab('explain')}
+            >
+              Explain
+            </button>
+            <button
+              type="button"
+              className={`panel-tab ${tab === 'guide' ? 'active' : ''}`}
+              onClick={() => setTab('guide')}
+            >
+              Guide
+            </button>
+            <button
+              type="button"
+              className={`panel-tab ${tab === 'inspect' ? 'active' : ''}`}
+              onClick={() => setTab('inspect')}
+            >
+              Inspect
+            </button>
+            <button
+              type="button"
+              className={`panel-tab ${tab === 'labs' ? 'active' : ''}`}
+              onClick={() => setTab('labs')}
+            >
+              Labs
+            </button>
+          </div>
+
+          <div className="panel-body">
+            <div className="panel-pane" hidden={tab !== 'explain'}>
+              <Explain
+                sessionState={sessionState}
+                pbxState={pbxState}
+                studyState={progress.study}
+                onClearEvents={onClearEvents}
+                onClearStudyLog={onClearStudyLog}
+                onExportStudyLog={onExportStudyLog}
+              />
             </div>
 
-            <div className="panel-body">
-              {tab === 'explain' && (
-                <Explain
-                  sessionState={sessionState}
-                  pbxState={pbxState}
-                  studyState={studyState}
-                  onClearEvents={onClearEvents}
-                  onClearStudyLog={onClearStudyLog}
-                  onExportStudyLog={onExportStudyLog}
-                />
-              )}
-
-              {tab === 'guide' && (
-                <Guide
-                  onSendToTerminal={onSendToTerminal}
-                  onOpenLab={(labId) => {
-                    setRequestedLabId(labId);
-                    setTab('labs');
-                  }}
-                />
-              )}
-
-              {tab === 'inspect' && (
-                <Inspect
-                  pbxState={pbxState}
-                  unsavedChanges={isDirty}
-                  onTriggerFault={onTriggerFault}
-                  onPlaceCall={onPlaceCall}
-                  onHangupCall={onHangupCall}
-                  onToggleIpReg={onToggleIpReg}
-                  phoneActions={phoneActions}
-                  onSendToTerminal={onSendToTerminal}
-                />
-              )}
-
-              {tab === 'labs' && (
-                <Labs
-                  pbxState={pbxState}
-                  unsavedChanges={isDirty}
-                  studyState={studyState}
-                  requestedLabId={requestedLabId}
-                  onClearRequestedLab={() => setRequestedLabId(null)}
-                  onStartTicket={onStartTicket}
-                />
-              )}
+            <div className="panel-pane" hidden={tab !== 'guide'}>
+              <Guide
+                progress={progress}
+                onProgress={onProgress}
+                requestedLessonId={requestedLessonId}
+                onClearRequestedLesson={onClearRequestedLesson}
+                onSendToTerminal={onSendToTerminal}
+                onOpenLab={(labId) => {
+                  setRequestedLabId(labId);
+                  setTab('labs');
+                }}
+              />
             </div>
-          </>
-        )}
+
+            <div className="panel-pane" hidden={tab !== 'inspect'}>
+              <Inspect
+                key={pbxState.meta.profile}
+                remoteUser={sessionState?.remoteUser ?? null}
+                onSetRemoteUser={onSetRemoteUser}
+                pbxState={pbxState}
+                unsavedChanges={isDirty}
+                onTriggerFault={onTriggerFault}
+                onPlaceCall={onPlaceCall}
+                onHangupCall={onHangupCall}
+                onToggleIpReg={onToggleIpReg}
+                phoneActions={phoneActions}
+                onSendToTerminal={onSendToTerminal}
+              />
+            </div>
+
+            <div className="panel-pane" hidden={tab !== 'labs'}>
+              <Labs
+                pbxState={pbxState}
+                unsavedChanges={isDirty}
+                progress={progress}
+                requestedLabId={requestedLabId}
+                onClearRequestedLab={clearRequestedLab}
+                onStartTask={onStartTask}
+                onFinishTask={onFinishTask}
+              />
+            </div>
+          </div>
+        </div>
       </aside>
     </>
   );

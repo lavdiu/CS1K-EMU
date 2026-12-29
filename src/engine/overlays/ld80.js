@@ -141,8 +141,8 @@ export const ld80 = {
 
     if (cmd === 'TRAD') {
       if (args.length !== 2) {
-        ctx.print('TRA001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const parsed = parsePriTn(args.join(' '), { maxCh: 31 });
       if (!parsed.ok) {
@@ -155,8 +155,8 @@ export const ld80 = {
 
     if (cmd === 'TRIP') {
       if (args.length !== 1) {
-        ctx.print('TRA001');
-        return { fidelity: 'approx' };
+        ctx.print('SCH0101');
+        return { error: 'SCH0101', fidelity: 'approx' };
       }
       const ip = args[0];
       const match = Object.entries(state.terminals).find(([, t]) => t.ip === ip);

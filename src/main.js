@@ -14,7 +14,7 @@ const store = createStore(loaded.work);
 /** @type {((text: string) => void) | null} */
 let activeWriter = null;
 let pendingOutput = '';
-/** @type {Set<(ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void>} */
+/** @type {Set<(ev: import('./engine/session.js').CommandEvent) => void>} */
 const commandListeners = new Set();
 
 const session = Object.assign(
@@ -45,7 +45,7 @@ const session = Object.assign(
         pendingOutput = '';
       }
     },
-    /** @param {(ev: { phase: string, overlayId: number | null, promptName: string | null, line: string }) => void} fn */
+    /** @param {(ev: import('./engine/session.js').CommandEvent) => void} fn */
     onCommand(fn) {
       commandListeners.add(fn);
       return () => commandListeners.delete(fn);

@@ -13,6 +13,7 @@ import { APP_VERSION } from '../version.js';
  *   tabComplete: boolean,
  *   examMode: boolean,
  *   isLocked: boolean,
+ *   exerciseRunning: boolean,
  *   onProfileChange: (profile: 'CS1000E' | 'OPT11C') => void,
  *   onPacingChange: (mode: 'instant' | '9600') => void,
  *   onToggleTabComplete: () => void,
@@ -57,6 +58,10 @@ export function Toolbar(props) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [dataMenuOpen]);
+  // These replace the whole database, which would break a running lab, ticket or exam.
+  const dbLock = props.exerciseRunning
+    ? { disabled: true, title: 'Finish the running lab, ticket or exam first' }
+    : {};
 
   return (
     <header className="toolbar">
@@ -98,6 +103,7 @@ export function Toolbar(props) {
           title="Switch between CS 1000E (4-part l s c u) and Option 11C (2-part c u)"
           className="select"
           value={props.profile}
+          {...dbLock}
           onChange={(e) => props.onProfileChange(/** @type {'CS1000E' | 'OPT11C'} */ (e.currentTarget.value))}
         >
           <option value="CS1000E">CS 1000E (l s c u)</option>
@@ -133,6 +139,7 @@ export function Toolbar(props) {
           <button
             type="button"
             className="btn btn-icon-label btn-danger-hover"
+            disabled={props.exerciseRunning}
             title="Reset both working memory and saved EDD backup to the default Acme lab"
             onClick={props.onResetLab}
           >
@@ -192,6 +199,7 @@ export function Toolbar(props) {
                 type="button"
                 role="menuitem"
                 className="dropdown-item"
+                {...dbLock}
                 onClick={() => {
                   setDataMenuOpen(false);
                   fileInputRef.current?.click();
@@ -216,6 +224,7 @@ export function Toolbar(props) {
                 type="button"
                 role="menuitem"
                 className="dropdown-item"
+                {...dbLock}
                 onClick={() => {
                   setDataMenuOpen(false);
                   tnbInputRef.current?.click();

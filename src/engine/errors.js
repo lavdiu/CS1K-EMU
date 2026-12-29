@@ -38,8 +38,8 @@ export const ERRORS = {
   OVL309: {
     code: 'OVL309',
     shortText: 'Overlay is not permitted for your account privilege level.',
-    explanation: 'Your current login account lacks permission for the requested overlay.',
-    tip: 'Log in with an ADMIN1-level account if required.',
+    explanation: 'Your current login account is not allowed to use the requested overlay. In this lab USER1 may only load the print overlays; that list is a lab choice.',
+    tip: 'Log out with LOGO and log in as ADMIN1 if you need to make the change.',
     fidelity: 'ntp',
   },
   OVL400: {
@@ -53,14 +53,14 @@ export const ERRORS = {
     code: 'OVL428',
     shortText: 'Invalid login name or password.',
     explanation: 'The account name and password combination did not match any configured account.',
-    tip: 'Default lab credentials are ADMIN1 / 0000 or ADMIN2 / 0000.',
+    tip: 'Default lab credentials are ADMIN1, ADMIN2 or USER1, all with password 0000.',
     fidelity: 'capture',
   },
   OVL429: {
     code: 'OVL429',
     shortText: 'Overlay conflict with another active terminal.',
-    explanation: 'Another port already holds the overlay area.',
-    tip: 'Wait for the other session or check WHO.',
+    explanation: 'Another logged-in user already has a conflicting overlay loaded. The lab only blocks the same overlay number.',
+    tip: 'Run WHO to see who has it, then wait for them to finish.',
     fidelity: 'ntp',
   },
   SCH0099: {

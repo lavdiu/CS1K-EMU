@@ -8,6 +8,8 @@ import { createSeedState } from './seed.js';
 
 export const WORK_KEY = 'cs1000.work.v1';
 export const SAVED_KEY = 'cs1000.saved.v1';
+/** The learner's own database while an exercise runs. */
+export const STASH_KEY = 'cs1000.stash.v1';
 
 /**
  * Copy of the state without in-progress calls: a call in the simulator is not a database change,
@@ -92,6 +94,9 @@ export function createPersistence(options = {}) {
   function notify() {
     for (const fn of listeners) fn();
   }
+
+  /** In-memory copy of the stash, for browsers that block or fill up storage. @type {string | null} */
+  let memoryStash = null;
 
   /**
    * @param {string} key
@@ -207,10 +212,12 @@ export function createPersistence(options = {}) {
     /**
      * Reset both working and saved copies back to seed (optionally specifying system profile).
      * @param {'CS1000E' | 'OPT11C'} [profile]
+     * @param {(draft: PbxState) => void} [setup] applied to both copies, e.g. a ticket's fault
      * @returns {{ work: PbxState, saved: PbxState }}
      */
-    resetToSeed(profile) {
+    resetToSeed(profile, setup) {
       const seed = /** @type {any} */ (seedFn)(profile);
+      setup?.(seed);
       const saved = structuredClone(seed);
       const work = structuredClone(seed);
       writeKey(SAVED_KEY, saved);
@@ -220,6 +227,34 @@ export function createPersistence(options = {}) {
       cachedWorkFingerprint = fp;
       notify();
       return { work, saved };
+    },
+
+    /**
+     * Set the working and saved copies aside. Does nothing when something is already set aside,
+     * so moving from one exercise to the next keeps the learner's own database.
+     * @param {PbxState} workState
+     */
+    stash(workState) {
+      if (memoryStash ?? storage?.getItem(STASH_KEY)) return;
+      memoryStash = JSON.stringify({ work: workState, saved: readKey(SAVED_KEY) ?? workState });
+      try {
+        storage?.setItem(STASH_KEY, memoryStash);
+      } catch {
+        // Kept in memory for this page.
+      }
+    },
+
+    /**
+     * Bring the set-aside database back.
+     * @returns {PbxState | null} the working copy, or null when nothing was set aside
+     */
+    restoreStash() {
+      const raw = memoryStash ?? storage?.getItem(STASH_KEY);
+      memoryStash = null;
+      if (!raw) return null;
+      const restored = this.importJson(raw);
+      storage?.removeItem(STASH_KEY);
+      return restored?.work ?? null;
     },
 
     /**

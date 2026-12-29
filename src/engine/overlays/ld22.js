@@ -281,6 +281,7 @@ export const ld22 = {
             'PWD',
             `  FLTH ${tty.flth}`,
             `  LOCK ${tty.lockMinutes}`,
+            `  LOUT ${tty.loutMinutes ?? 20}`,
             '  LNAME_OPTION YES',
             ...ctx.state.accounts.map((a) => `  USER ${a.name} LEVEL ${a.level}`),
           ]);

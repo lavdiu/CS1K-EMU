@@ -5,6 +5,7 @@ import { SAVED_KEY } from '../store/persist.js';
 import { migrateState } from '../store/schema.js';
 import { formatTn } from '../engine/tn.js';
 import { traceCall } from '../engine/route-tracer.js';
+import { OVERLAYS } from '../engine/overlays/index.js';
 import { PhoneKeymap } from './PhoneKeymap.jsx';
 
 /**
@@ -82,6 +83,8 @@ function statusClass(status) {
  *   onToggleIpReg?: (tn: string) => void,
  *   phoneActions?: any,
  *   onSendToTerminal?: (text: string) => void,
+ *   remoteUser?: import('../engine/session.js').RemoteUser | null,
+ *   onSetRemoteUser?: (overlay: number | null) => void,
  * }} props
  */
 export function Inspect({
@@ -93,6 +96,8 @@ export function Inspect({
   onToggleIpReg,
   phoneActions,
   onSendToTerminal,
+  remoteUser = null,
+  onSetRemoteUser,
 }) {
   const terminalEntries = Object.entries(pbxState.terminals || {}).sort((a, b) => a[0].localeCompare(b[0]));
   const ipEntries = terminalEntries.filter(([, t]) => t.registered !== undefined);
@@ -109,6 +114,8 @@ export function Inspect({
   );
   const [callOrigTn, setCallOrigTn] = useState(terminalEntries[0]?.[0] || '');
   const [callTermTn, setCallTermTn] = useState(terminalEntries[1]?.[0] || '');
+
+  const [remoteOverlay, setRemoteOverlay] = useState(remoteUser?.overlay ?? 11);
 
   // Phase 4 route tracer state
   const [traceFromTn, setTraceFromTn] = useState(terminalEntries[0]?.[0] || '');
@@ -615,6 +622,23 @@ export function Inspect({
             </div>
           </div>
         )}
+
+        <div className="control-group">
+          <div className="control-label">Second Technician on TTY 01 (for WHO and OVL429)</div>
+          <div className="control-row">
+            <select
+              className="select flex-1"
+              value={remoteOverlay}
+              disabled={Boolean(remoteUser)}
+              onChange={(e) => setRemoteOverlay(Number(e.currentTarget.value))}
+            >
+              {Object.keys(OVERLAYS).map((id) => <option key={id} value={id}>Working in LD {id}</option>)}
+            </select>
+            <button type="button" className="btn" onClick={() => onSetRemoteUser?.(remoteUser ? null : remoteOverlay)}>
+              {remoteUser ? 'Log Out' : 'Log In'}
+            </button>
+          </div>
+        </div>
 
         <div className="control-group">
           <div className="control-label">Simulated Call (for LD 80 TRAC)</div>

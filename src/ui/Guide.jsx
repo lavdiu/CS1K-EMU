@@ -1,5 +1,5 @@
 // @ts-check
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ERRORS } from '../engine/errors.js';
 import { OVERLAY_DOCS } from '../teach/explain/overlays.js';
 import {
@@ -13,7 +13,7 @@ import {
   WALKTHROUGH_SCRIPTS,
 } from '../teach/guide/tutorials.js';
 import { LABS } from '../teach/labs/labs.js';
-import { QUIZ_QUESTIONS } from '../teach/guide/quizzes.js';
+import { QUIZ_QUESTIONS, optionOrder } from '../teach/guide/quizzes.js';
 import { COMMAND_DECODER, LINGO_CATEGORIES, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
@@ -33,11 +33,22 @@ function loadReadState() {
  * searchable overlay/error/hardware reference, and annotated walkthrough scripts.
  *
  * @param {{
+ *   progress: import('../teach/progress.js').Progress,
+ *   onProgress: (patch: Partial<import('../teach/progress.js').Progress>) => void,
+ *   requestedLessonId?: string | null,
+ *   onClearRequestedLesson?: () => void,
  *   onSendToTerminal?: (text: string) => void,
  *   onOpenLab?: (labId: string) => void,
  * }} props
  */
-export function Guide({ onSendToTerminal, onOpenLab }) {
+export function Guide({
+  progress,
+  onProgress,
+  requestedLessonId = null,
+  onClearRequestedLesson,
+  onSendToTerminal,
+  onOpenLab,
+}) {
   const [subtab, setSubtab] = useState(/** @type {'lessons' | 'lingo' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
   const [lessonTrack, setLessonTrack] = useState('all');
@@ -48,13 +59,27 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
   const [refFilter, setRefFilter] = useState('');
   const [refSection, setRefSection] = useState(/** @type {'all' | 'overlays' | 'errors' | 'hardware'} */ ('all'));
   const [selectedWtId, setSelectedWtId] = useState(WALKTHROUGH_SCRIPTS[0].id);
-  const [wtStepIdx, setWtStepIdx] = useState(0);
+  const wtStepIdx = progress.walkthroughSteps[selectedWtId] ?? 0;
   const [copiedId, setCopiedId] = useState('');
 
   // Quiz state
   const [quizCat, setQuizCat] = useState(/** @type {'all' | 'lingo' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios' | 'missed'} */ ('all'));
   const [quizIdx, setQuizIdx] = useState(0);
-  const [answers, setAnswers] = useState(/** @type {Record<string, number>} */ ({}));
+  const answers = progress.quizAnswers;
+
+  /** @param {number} next */
+  function setWtStepIdx(next) {
+    onProgress({ walkthroughSteps: { ...progress.walkthroughSteps, [selectedWtId]: next } });
+  }
+
+  useEffect(() => {
+    if (!requestedLessonId) return;
+    setSubtab('lessons');
+    setLessonTrack('all');
+    setLessonQuery('');
+    setSelectedLessonId(requestedLessonId);
+    onClearRequestedLesson?.();
+  }, [requestedLessonId, onClearRequestedLesson]);
 
   const activeLesson = TUTORIAL_LESSONS.find((l) => l.id === selectedLessonId) || TUTORIAL_LESSONS[0];
   const lq = lessonQuery.trim().toLowerCase();
@@ -262,9 +287,12 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
             <div className="lesson-sections">
               {activeLesson.sections.map((sec) => (
                 <div key={sec.heading} className="lesson-section">
-                  <div className="lesson-heading">{sec.heading}</div>
+                  <div className="lesson-heading">
+                    {sec.heading} {sec.approx && <span className="pill approx">Approximated</span>}
+                  </div>
                   <div className="explain-text">{sec.body}</div>
                   {sec.code && <pre className="lesson-code">{sec.code}</pre>}
+                  {sec.approx && <div className="muted-text" style={{ marginTop: 4 }}>{sec.approx}</div>}
                 </div>
               ))}
             </div>
@@ -291,7 +319,6 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                       className="btn btn-xs active"
                       onClick={() => {
                         setSelectedWtId(matchedWt.id);
-                        setWtStepIdx(0);
                         setSubtab('walkthroughs');
                       }}
                     >
@@ -432,7 +459,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                   type="button"
                   className="btn btn-xs"
                   onClick={() => {
-                    setAnswers({});
+                    onProgress({ quizAnswers: {}, quizRound: progress.quizRound + 1 });
                     setQuizIdx(0);
                   }}
                 >
@@ -442,7 +469,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
               <div className="quiz-question">{currentQ.question}</div>
 
               <div className="quiz-options">
-                {currentQ.options.map((opt, idx) => {
+                {optionOrder(currentQ, progress.quizRound).map((idx) => {
                   const chosen = answers[currentQ.id];
                   const isAnswered = chosen !== undefined;
                   let cls = 'quiz-opt';
@@ -455,9 +482,9 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                       key={idx}
                       type="button"
                       className={cls}
-                      onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: idx }))}
+                      onClick={() => onProgress({ quizAnswers: { ...answers, [currentQ.id]: idx } })}
                     >
-                      {opt}
+                      {currentQ.options[idx]}
                     </button>
                   );
                 })}
@@ -650,7 +677,6 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                   className={`lab-item ${activeWt.id === wt.id ? 'selected' : ''}`}
                   onClick={() => {
                     setSelectedWtId(wt.id);
-                    setWtStepIdx(0);
                   }}
                 >
                   <span className="lab-item-title">{wt.title}</span>
@@ -679,7 +705,7 @@ export function Guide({ onSendToTerminal, onOpenLab }) {
                       const step = activeWt.steps[wtStepIdx];
                       if (!step) return;
                       onSendToTerminal(`${step.input}\n`);
-                      setWtStepIdx((i) => Math.min(activeWt.steps.length, i + 1));
+                      setWtStepIdx(Math.min(activeWt.steps.length, wtStepIdx + 1));
                     }}
                   >
                     {wtStepIdx >= activeWt.steps.length

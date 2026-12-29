@@ -1,5 +1,5 @@
 // @ts-check
-import { SCHEMA_VERSION } from './schema.js';
+import { SCHEMA_VERSION, printOnlyAccount } from './schema.js';
 
 /**
  * @typedef {import('./schema.js').PbxState} PbxState
@@ -251,6 +251,7 @@ export function createSeedState(profile = 'CS1000E') {
     accounts: [
       { name: 'ADMIN1', level: 1, password: '0000' },
       { name: 'ADMIN2', level: 2, password: '0000' },
+      printOnlyAccount(),
     ],
     customers: {
       0: {
