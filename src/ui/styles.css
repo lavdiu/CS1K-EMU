@@ -807,6 +807,31 @@ body.panel-resizing-nesw * {
   border-bottom-color: var(--accent);
 }
 
+.tab-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}
+
+.card.coach {
+  border-color: var(--warn);
+}
+
+.card.coach .meta-row {
+  margin-top: 6px;
+}
+
+.path-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
 .panel-body {
   flex: 1;
   overflow-y: auto;
@@ -1998,6 +2023,12 @@ body.panel-resizing-nesw * {
   border-color: rgba(248, 113, 113, 0.7);
   background: rgba(248, 113, 113, 0.12);
   color: var(--danger);
+}
+
+.practice-screen {
+  max-height: 360px;
+  overflow: auto;
+  margin-bottom: 8px;
 }
 
 .quiz-nav {

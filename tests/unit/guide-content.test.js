@@ -5,7 +5,9 @@ import { OVERLAYS } from '../../src/engine/overlays/index.js';
 import { resolvePromptDoc } from '../../src/teach/explain/overlays.js';
 import { LOAD_KINDS, LOAD_PAGES } from '../../src/teach/guide/loads/index.js';
 import { runSample } from '../../src/teach/guide/sample.js';
+import { SYMPTOMS } from '../../src/teach/guide/symptoms.js';
 import { LESSON_LINKS, LESSON_TRACKS, TUTORIAL_LESSONS } from '../../src/teach/guide/tutorials.js';
+import { findTask } from '../../src/teach/exercise.js';
 
 const lessonIds = new Set(TUTORIAL_LESSONS.map((l) => l.id));
 
@@ -43,6 +45,25 @@ describe('load pages', () => {
         expect(runSample(s).errors, `LD ${page.id}: ${s.title}`).toEqual(s.errors || []);
       }
     }
+  });
+});
+
+describe('symptom guides', () => {
+  it.each(SYMPTOMS)('$id links to things that exist, and its examples replay as announced', (guide) => {
+    for (const id of guide.lessons) expect(lessonIds.has(id), id).toBe(true);
+    for (const ref of guide.practice) expect(ref.id === 'random' || findTask(ref), ref.id).toBeTruthy();
+    for (const check of guide.checks) {
+      expect(check.faults.length, check.ask).toBeGreaterThan(0);
+      if (!check.sample) continue;
+      const { errors, approx } = runSample(check.sample);
+      expect(errors, check.ask).toEqual(check.sample.errors || []);
+      if (approx) expect(check.approx, `${check.ask} is not labelled`).toBeTruthy();
+    }
+  });
+
+  it('only sends the reader to guides that exist', () => {
+    const titles = SYMPTOMS.map((s) => s.title);
+    for (const [, title] of JSON.stringify(SYMPTOMS).matchAll(/[Uu]se \\"([^"\\]+)\\"/g)) expect(titles).toContain(title);
   });
 });
 

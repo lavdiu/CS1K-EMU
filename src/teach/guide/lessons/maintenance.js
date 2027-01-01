@@ -342,4 +342,43 @@ export const MAINTENANCE_LESSONS = [
     ],
     tryIt: 'Change a phone, look at the diff in Inspect, then click Reload system and see it disappear.',
   },
+  {
+    id: 'change-window',
+    category: 'maintenance',
+    title: 'A Planned Change, From Printout to Save',
+    summary: 'One routine for every change on a live switch: know the way back before you touch anything.',
+    sections: [
+      {
+        heading: 'Before: make the way back',
+        body: 'Most bad nights start with a change that nobody can undo. These steps take five minutes:',
+        points: [
+          '1. Write down each change as a line you can type, and next to it the line that undoes it.',
+          '2. Write down the tests, and a time at which you stop and go back.',
+          '3. Print everything you are going to touch, and keep the text.',
+          '4. Save with EDD, so the saved copy is the good starting point.',
+        ],
+        sample: { steps: ['ld 20', 'prt', 'dnb', '0', ['4204', 'Dave. His number will change to 4254.'], '', '', ['', 'Keep this: number, port, key and name.'], '****', 'ld 43', ['edd', 'The good starting point.', 1], '****'] },
+      },
+      {
+        heading: 'During: one change at a time',
+        body: 'Do one thing, look at the result, then do the next. The name belongs to the number, so a new number needs its name again.',
+        sample: { steps: ['ld 11', 'chg', '2616', '4 0 1 4', 'yes', ['key 0 scr 4254', 'The new number.'], '', '****', 'ld 95', 'out', 'name', '0', '', ['4204', 'The old name goes.'], '', 'new', 'name', '0', '', ['4254', 'The new number gets it.'], 'Dave,Miller', '', '', '', '****'] },
+      },
+      {
+        heading: 'Test before you save',
+        body: 'Print again and compare it with the first printout. Only the planned lines may differ. Then test like a user: call the phone, call out from it, leave a voicemail. Look also at who used the old number: forwarding, hunt groups, speed call lists and incoming numbers.',
+      },
+      {
+        heading: 'Save, or go back',
+        body: 'All tests good: EDD, and write down what you did. A test fails and the time is up: type the undo lines and print again. Do not save while things are half done, because that puts the fault in the saved copy as well.',
+      },
+      {
+        heading: 'What about a restart?',
+        approx: 'How a real switch loads its saved copy, and what its nightly routine saves, is not in our sources. Ask whoever supports your switch.',
+        body: 'In the lab, Reload system brings back the last EDD in a second. On a live switch, do not plan on a restart as your undo: it can cut off everybody. Also look at the times in DAT. If a dump is made every night, a half-finished change will be saved then too, so never leave one overnight.',
+        sample: { steps: ['ld 43', ['dat', 'When were the last copies made?'], '****'] },
+      },
+    ],
+    tryIt: 'Open Labs and do 53 (a planned change), then 54 (a change that has to be undone).',
+  },
 ];

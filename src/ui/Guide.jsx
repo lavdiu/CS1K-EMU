@@ -15,8 +15,11 @@ import {
 import { LABS } from '../teach/labs/labs.js';
 import { QUIZ_QUESTIONS, optionOrder } from '../teach/guide/quizzes.js';
 import { SITE_URL } from '../teach/guide/static-pages.js';
+import { LearningPath } from './LearningPath.jsx';
+import { Practice } from './Practice.jsx';
 import { LoadPages } from './LoadPages.jsx';
 import { SampleScreen } from './SampleScreen.jsx';
+import { Symptoms } from './Symptoms.jsx';
 import { COMMAND_DECODER, LINGO_CATEGORIES, PBX_LINGO } from '../teach/guide/lingo.js';
 
 const READ_KEY = 'cs1000.lessonsRead.v1';
@@ -43,7 +46,7 @@ function loadReadState() {
  *   requestedLoadId?: number | null,
  *   onClearRequestedLoad?: () => void,
  *   onSendToTerminal?: (text: string) => void,
- *   onOpenLab?: (labId: string) => void,
+ *   onOpenTask?: (ref: import('../teach/exercise.js').TaskRef) => void,
  * }} props
  */
 export function Guide({
@@ -54,9 +57,9 @@ export function Guide({
   requestedLoadId = null,
   onClearRequestedLoad,
   onSendToTerminal,
-  onOpenLab,
+  onOpenTask,
 }) {
-  const [subtab, setSubtab] = useState(/** @type {'lessons' | 'loads' | 'lingo' | 'quiz' | 'reference' | 'walkthroughs'} */ ('lessons'));
+  const [subtab, setSubtab] = useState(/** @type {'path' | 'lessons' | 'symptoms' | 'loads' | 'lingo' | 'quiz' | 'practice' | 'reference' | 'walkthroughs'} */ ('path'));
   const [selectedLessonId, setSelectedLessonId] = useState(TUTORIAL_LESSONS[0].id);
   const [selectedLoadId, setSelectedLoadId] = useState(20);
   const [lessonTrack, setLessonTrack] = useState('all');
@@ -74,10 +77,16 @@ export function Guide({
   const [quizCat, setQuizCat] = useState(/** @type {'all' | 'lingo' | 'overlays' | 'errors' | 'cls-keys' | 'scenarios' | 'missed'} */ ('all'));
   const [quizIdx, setQuizIdx] = useState(0);
   const answers = progress.quizAnswers;
+  const [practiceMode, setPracticeMode] = useState(/** @type {import('../teach/practice.js').PracticeMode} */ ('reading'));
 
   /** @param {number} next */
   function setWtStepIdx(next) {
-    onProgress({ walkthroughSteps: { ...progress.walkthroughSteps, [selectedWtId]: next } });
+    onProgress({
+      walkthroughSteps: { ...progress.walkthroughSteps, [selectedWtId]: next },
+      ...(next >= activeWt.steps.length && {
+        walkthroughsDone: { ...progress.walkthroughsDone, [selectedWtId]: true },
+      }),
+    });
   }
 
   useEffect(() => {
@@ -104,6 +113,27 @@ export function Guide({
     setLessonQuery('');
     setSelectedLessonId(id);
     setSubtab('lessons');
+  }
+
+  /** @param {import('../teach/learning-path.js').PathStep} step */
+  function openStep(step) {
+    if (step.kind === 'lesson') {
+      openLesson(step.id);
+    } else if (step.kind === 'walkthrough') {
+      setSelectedWtId(step.id);
+      setSubtab('walkthroughs');
+    } else if (step.kind === 'quiz') {
+      const open = QUIZ_QUESTIONS.filter((item) => item.category === step.id)
+        .findIndex((item) => answers[item.id] === undefined);
+      setQuizCat(step.id);
+      setQuizIdx(Math.max(0, open));
+      setSubtab('quiz');
+    } else if (step.kind === 'practice') {
+      setPracticeMode(step.id);
+      setSubtab('practice');
+    } else {
+      onOpenTask?.({ kind: step.kind, id: step.id });
+    }
   }
 
   const activeLesson = TUTORIAL_LESSONS.find((l) => l.id === selectedLessonId) || TUTORIAL_LESSONS[0];
@@ -209,10 +239,24 @@ export function Guide({
       <div className="subtabs" style={{ marginTop: 0 }}>
         <button
           type="button"
+          className={`subtab ${subtab === 'path' ? 'active' : ''}`}
+          onClick={() => setSubtab('path')}
+        >
+          Path
+        </button>
+        <button
+          type="button"
           className={`subtab ${subtab === 'lessons' ? 'active' : ''}`}
           onClick={() => setSubtab('lessons')}
         >
           Lessons ({readCount}/{TUTORIAL_LESSONS.length})
+        </button>
+        <button
+          type="button"
+          className={`subtab ${subtab === 'symptoms' ? 'active' : ''}`}
+          onClick={() => setSubtab('symptoms')}
+        >
+          Symptoms
         </button>
         <button
           type="button"
@@ -237,6 +281,13 @@ export function Guide({
         </button>
         <button
           type="button"
+          className={`subtab ${subtab === 'practice' ? 'active' : ''}`}
+          onClick={() => setSubtab('practice')}
+        >
+          Practice
+        </button>
+        <button
+          type="button"
           className={`subtab ${subtab === 'reference' ? 'active' : ''}`}
           onClick={() => setSubtab('reference')}
         >
@@ -250,6 +301,17 @@ export function Guide({
           Walkthroughs
         </button>
       </div>
+
+      {subtab === 'path' && (
+        <LearningPath
+          progress={progress}
+          readMap={readMap}
+          onSelectTrack={(track) => onProgress({ track })}
+          onOpenStep={openStep}
+        />
+      )}
+
+      {subtab === 'symptoms' && <Symptoms onOpenLesson={openLesson} onOpenTask={onOpenTask} />}
 
       {subtab === 'lessons' && (
         <>
@@ -366,14 +428,14 @@ export function Guide({
                       Open Walkthrough
                     </button>
                   )}
-                  {onOpenLab &&
+                  {onOpenTask &&
                     matchedLabs.map((lab) =>
                       lab ? (
                         <button
                           key={lab.id}
                           type="button"
                           className="btn btn-xs"
-                          onClick={() => onOpenLab(lab.id)}
+                          onClick={() => onOpenTask({ kind: 'lab', id: lab.id })}
                         >
                           Lab: {lab.title.split('(')[0].trim()}
                         </button>
@@ -569,6 +631,17 @@ export function Guide({
             </div>
           )}
         </div>
+      )}
+
+      {subtab === 'practice' && (
+        <Practice
+          mode={practiceMode}
+          onMode={setPracticeMode}
+          scores={progress.practice}
+          onScores={(practice) => onProgress({ practice })}
+          onOpenLesson={openLesson}
+          onOpenLoad={openLoad}
+        />
       )}
 
       {subtab === 'reference' && (

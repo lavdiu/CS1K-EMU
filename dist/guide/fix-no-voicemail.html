@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calls do not go to voicemail | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. Calls do not go to voicemail: Is there a target and a permission? Is another phone in charge of the number? Can the…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-no-voicemail.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Calls do not go to voicemail | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. Calls do not go to voicemail: Is there a target and a permission? Is another phone in charge of the number? Can the…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-no-voicemail.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Calls do not go to voicemail | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. Calls do not go to voicemail: Is there a target and a permission? Is another phone in charge of the number? Can the…","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-no-voicemail.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Calls do not go to voicemail</nav>
+<main>
+<h1>Calls do not go to voicemail: how to find the fault</h1><p>“People tell me that my phone rings forever. I never get a message.”</p>
+<h2>Before you log in</h2><p>Ask what fails: callers never reach voicemail (start here), or messages arrive but the phone shows nothing (third check).</p>
+<h2>1. Is there a target and a permission?</h2><p>Print the phone. A missed call needs FDN and CLS FNA. A busy line needs HUNT and CLS HTA.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>4 0 1 3</b>
+<i>  ↳ Carol.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ FDN is empty, so a missed call has nowhere to go.</i>
+DES  CAROL
+TN   004 0 01 03
+TYPE 3904
+CDEN 8D
+CTYP XDLC
+CUST 0
+FDN
+TGAR 1
+LDN  NO
+NCOS 5
+SGRP 0
+RNPG 0
+SCI  0
+SSU
+LNRS 16
+XLST
+SCPW
+CLS  UNR FBD WTA LPR PUA MTA FNA HTA TDD HFA GRLD CRPD STSA
+     MWA LMPN RMMD SMWD AAD IMD XHD IRA NID OLD VCE DRG1
+<i>… 59 more lines</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>FDN or HUNT is empty</strong></dt><dd>The call has no target. LD 11, CHG, ECHG YES: FDN and HUNT with the voicemail number. In this lab that is 5555.</dd><dt><strong>FND or HTD</strong></dt><dd>The target is there, but the phone may not use it. Set CLS FNA HTA.</dd><dt><strong>FDN is another person</strong></dt><dd>Missed calls go there. Ask whether that is wanted. If not, enter the voicemail number.</dd></dl>
+<h2>2. Is another phone in charge of the number?</h2><p>When a number is on several phones, the one with MARP decides where missed calls go. Print the number.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4200</b>
+<i>  ↳ Two phones. Look for MARP.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4200
+     CPND
+       NAME Reception,Desk
+       XPLN 14
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 00    KEY 00 H MARP  DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 00    KEY 01 H       DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 01    KEY 01 H       DES ALICE     27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>MARP is on someone else’s phone</strong></dt><dd>Missed calls follow that phone’s FDN and HUNT. On the owner’s phone, enter the key again in LD 11 and answer YES at MARP.</dd></dl>
+<h2>3. Can the phone show a message?</h2><p>Look for MWA in CLS and an MWK key in the same printout.</p>
+<dl><dt><strong>MWD</strong></dt><dd>The message lamp is not allowed. Set CLS MWA. An analog phone also needs LPA.</dd><dt><strong>No MWK key</strong></dt><dd>There is no message key. Add one: KEY 16 MWK with the voicemail number on a 3904 or an IP phone, or any free key except 0 on a 2616.</dd></dl>
+<h2>Everything looks fine?</h2><p>The phone is set up correctly. Ask the voicemail administrator whether the mailbox exists.</p>
+<h2>Read next</h2><ul><li><a href="forwarding-voicemail-hunt.html">Forwarding, Hunting and Voicemail</a></li><li><a href="keys-cls-marp.html">Keys, Shared Numbers and MARP</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

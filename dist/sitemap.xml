@@ -3,6 +3,15 @@
   <url><loc>https://lavdiu.github.io/CS1K-EMU/</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/legal.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-phone-dead.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-many-phones-dead.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-no-outside-calls.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-some-numbers-fail.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-no-voicemail.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-name.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-no-incoming-calls.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-ip-phone-down.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-phone-rings.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/ld-2.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/ld-10.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/ld-11.html</loc></url>
@@ -71,6 +80,7 @@
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/clock-dst.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/tty-security-hardening.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/db-recovery-import.html</loc></url>
+  <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/change-window.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/trunks-and-routes.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/trunk-route-build.html</loc></url>
   <url><loc>https://lavdiu.github.io/CS1K-EMU/guide/dial-plan-esn.html</loc></url>

@@ -1,14 +1,16 @@
 // @ts-check
 import { LABS } from './labs/labs.js';
 import { makeDrill } from './labs/drills.js';
+import { makeMixed } from './labs/mixed-tickets.js';
 import { HELPDESK_TICKETS } from './labs/tickets.js';
+import { makeOrder } from './labs/work-orders.js';
 
 /**
  * Isolated exercises: every lab or ticket runs on its own fresh database, so finishing one can
  * never block another. The learner's own database is set aside and restored afterwards.
  * Free of DOM and UI code so it can be tested without a browser.
  *
- * @typedef {'lab' | 'ticket' | 'drill'} TaskKind
+ * @typedef {'lab' | 'ticket' | 'drill' | 'order' | 'mixed'} TaskKind
  * @typedef {{ kind: TaskKind, id: string }} TaskRef
  * @typedef {import('./labs/labs.js').LabDefinition | import('./labs/tickets.js').HelpdeskTicket} Task
  * @typedef {{ store: any, persistence: any, session: any }} ExerciseEnv
@@ -20,6 +22,8 @@ import { HELPDESK_TICKETS } from './labs/tickets.js';
  */
 export function findTask({ kind, id }) {
   if (kind === 'drill') return makeDrill(id);
+  if (kind === 'order') return makeOrder(id);
+  if (kind === 'mixed') return makeMixed(id);
   const list = /** @type {Task[]} */ (kind === 'lab' ? LABS : HELPDESK_TICKETS);
   return list.find((t) => t.id === id) ?? null;
 }

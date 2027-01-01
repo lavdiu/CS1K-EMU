@@ -26,7 +26,7 @@ const RESTRICTION_CODES = ['UNR', 'CUN', 'CTD', 'TLD', 'SRE', 'FRE', 'FR1', 'FR2
  * @param {TerminalEntry} term
  * @returns {string}
  */
-function getCallerRestrictionCls(term) {
+export function getCallerRestrictionCls(term) {
   const values = Object.values(term.cls || {}).map((v) => String(v).toUpperCase());
   for (const code of RESTRICTION_CODES) {
     if (values.includes(code)) return code;

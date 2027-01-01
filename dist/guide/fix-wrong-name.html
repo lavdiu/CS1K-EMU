@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The wrong name shows on the display | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. The wrong name shows on the display: What name belongs to the number? Is the right number on the phone?">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-name.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The wrong name shows on the display | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. The wrong name shows on the display: What name belongs to the number? Is the right number on the phone?">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-name.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The wrong name shows on the display | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. The wrong name shows on the display: What name belongs to the number? Is the right number on the phone?","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-name.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › The wrong name shows on the display</nav>
+<main>
+<h1>The wrong name shows on the display: how to find the fault</h1><p>“When I call someone, they see the name of the person who had this desk before me.”</p>
+<h2>Before you log in</h2><p>Get the number that shows the wrong name. The fault is with that number, not with the phone that displays it.</p>
+<h2>1. What name belongs to the number?</h2><p>Print it in LD 95.</p>
+<pre>&gt;<b>ld 95</b>
+CPND000
+MEM AVAIL: (U/P): 4694801 USED U P: 503200 110414 TOT: 5308415
+DISK SPACE NEEDED: 223 KBYTES
+TNS AVAIL: 32724 USED: 43 TOT: 32767
+REQ  <b>prt</b>
+TYPE <b>name</b>
+CUST <b>0</b>
+PAGE <b>⏎</b>
+DIG  <b>⏎</b>
+DN   <b>4202</b>
+SHRT <b>yes</b>
+<i>  ↳ The old name is still there.</i>
+    4202     Old,Employee
+REQ  <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The short print layout is a guess.</p>
+<dl><dt><strong>An old or misspelled name</strong></dt><dd>The name was never changed. LD 95, CHG NAME, and the number. Write first name, comma, last name.</dd><dt><strong>No name</strong></dt><dd>The number has none, so others see only digits. LD 95, NEW NAME, and the number.</dd></dl>
+<h2>2. Is the right number on the phone?</h2><p>If the name is correct in LD 95, the phone may have another number than you think. Print the phone, not the number.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4202</b>
+<i>  ↳ Port, key, label and name together.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4202
+     CPND
+       NAME Bob,Jones
+       XPLN 9
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 02    KEY 00 H MARP  DES BOB       27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>Another number on KEY 00</strong></dt><dd>The phones were swapped, or the wrong number was entered. If two people swapped desks, move the phones with MOV in LD 11. If it was a typing mistake, correct the key.</dd><dt><strong>Only the DES label is wrong</strong></dt><dd>Users never see that one. Correct it with DES in LD 11, so that the next technician is not misled.</dd></dl>
+<h2>Everything looks fine?</h2><p>The name is right inside the switch. If people outside see a wrong name, it comes from the carrier’s own records.</p>
+<h2>Read next</h2><ul><li><a href="renaming-lines-cpnd.html">Names on the Display (LD 95)</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

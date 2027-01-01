@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Many phones are dead | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. Many phones are dead: What do they have in common? Is the loop on? Are the cards on? Are single ports still off?">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-many-phones-dead.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Many phones are dead | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. Many phones are dead: What do they have in common? Is the loop on? Are the cards on? Are single ports still off?">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-many-phones-dead.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Many phones are dead | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. Many phones are dead: What do they have in common? Is the loop on? Are the cards on? Are single ports still off?","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-many-phones-dead.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › Many phones are dead</nav>
+<main>
+<h1>Many phones are dead: how to find the fault</h1><p>“All the phones on our side of the floor went dead at the same time.”</p>
+<h2>Before you log in</h2><p>Collect three or four dead numbers, and one nearby that works. Ask whether there was electrical work or a power cut.</p>
+<h2>1. What do they have in common?</h2><p>Print two or three of the numbers and compare the TNs from the left: loop, shelf, card. The last part that is the same is your suspect.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4210</b>
+<i>  ↳ The first dead phone.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4210
+     CPND
+       NAME Conf,Room A
+       XPLN 11
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 02 00    KEY 00 H MARP  DES CONFA     27 DEC 2026
+     (3904  )
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4211</b>
+<i>  ↳ The second.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ Both start with 4 0 2: card 2.</i>
+
+DN   4211
+     CPND
+       NAME IT,Support
+       XPLN 10
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 02 01    KEY 00 H MARP  DES ITSUP     27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>All on loop 96</strong></dt><dd>They are IP phones. No card is involved. Use &quot;An IP phone does not come up&quot;, and start with its first check.</dd></dl>
+<h2>2. Is the loop on?</h2><p>Work from the top down. A card cannot come up while its loop is off.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4</b>
+<i>  ↳ The loop itself is DSBL.</i>
+004 = SUPER LOOP DSBL
+016 DSBL     000 BUSY
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout of STAT for one loop is a guess.</p>
+<dl><dt><strong>SUPER LOOP DSBL</strong></dt><dd>Every wired phone on the loop is dead. ENLL with the loop number. Then check the shelf and the cards below it.</dd></dl>
+<h2>3. Are the cards on?</h2><p>STAT with loop and shelf lists all cards. Look also for an XMI001 message: it gives the address of a card that stopped answering.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0</b>
+<i>  ↳ Card 2 is down.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 DSBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>enlc 4 0 2</b>
+<i>  ↳ Try to bring it back.</i>
+.<b>idc 4 0 2</b>
+<i>  ↳ Does the card answer?</i>
+=&gt; NT8D02GA 06 NNTM60G3AC02 0000
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout of a shelf STAT is a guess.</p>
+<dl><dt><strong>One card is DSBL</strong></dt><dd>The card was switched off, or it failed. ENLC, then IDC. If it does not answer, have it reseated or replaced.</dd><dt><strong>All cards of a shelf are DSBL</strong></dt><dd>The shelf was switched off, or it has no power. Check its power first. Then ENLS with loop and shelf.</dd></dl>
+<h2>4. Are single ports still off?</h2><p>After a big fault, some ports may have been off before it. LDIS lists them.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>ldis 4 0</b>
+<i>  ↳ Unit 2 on card 2 and unit 2 on card 3.</i>
+
+CARD 02 UNIT 02
+CARD 03 UNIT 02
+.<b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>Units in the list</strong></dt><dd>These ports are off on their own. ENLU only the ones that were reported. The others may be off on purpose.</dd></dl>
+<h2>Everything looks fine?</h2><p>Loop, cards and ports are on. Look at what the phones share outside the switch: a wiring block, a cable that was cut, or power in the wiring closet.</p>
+<h2>Read next</h2><ul><li><a href="card-troubleshooting.html">Finding a Faulty Card, Port or Phone</a></li><li><a href="card-disable-enable.html">Turning Equipment Off and On</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

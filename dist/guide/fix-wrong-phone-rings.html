@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The wrong phone rings | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. The wrong phone rings: Who has this number on a key? Does the key ring or only flash? Is the phone forwarded?">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-phone-rings.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The wrong phone rings | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. The wrong phone rings: Who has this number on a key? Does the key ring or only flash? Is the phone forwarded?">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-phone-rings.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The wrong phone rings | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. The wrong phone rings: Who has this number on a key? Does the key ring or only flash? Is the phone forwarded?","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-wrong-phone-rings.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › The wrong phone rings</nav>
+<main>
+<h1>The wrong phone rings: how to find the fault</h1><p>“When someone calls me, my colleague’s phone rings, and mine stays silent.”</p>
+<h2>Before you log in</h2><p>Ask whether it happens on every call, only when nobody answers, or only when the line is busy. Each has its own setting.</p>
+<h2>1. Who has this number on a key?</h2><p>Print the number. Every phone in the list gets the call.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4200</b>
+<i>  ↳ Reception has it twice, and Alice has it on key 1.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+
+DN   4200
+     CPND
+       NAME Reception,Desk
+       XPLN 14
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 01 00    KEY 00 H MARP  DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 00    KEY 01 H       DES RECEPT    27 DEC 2026
+     (2616  )
+TN   004 0 01 01    KEY 01 H       DES ALICE     27 DEC 2026
+     (3904  )
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>A phone that should not be there</strong></dt><dd>The number is shared with it. Remove the key from that phone: LD 11, CHG, ECHG YES, KEY with its number and NUL.</dd></dl>
+<h2>2. Does the key ring or only flash?</h2><p>Print both phones and look at the letters of the key. SCR and MCR ring, SCN and MCN only flash.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>4 0 1 3</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ KEY 00 is SCN: Carol’s own phone never rings.</i>
+DES  CAROL
+TN   004 0 01 03
+TYPE 3904
+CDEN 8D
+CTYP XDLC
+CUST 0
+FDN
+TGAR 1
+LDN  NO
+NCOS 5
+SGRP 0
+RNPG 0
+SCI  0
+SSU
+LNRS 16
+XLST
+SCPW
+CLS  UNR FBD WTA LPR PUA MTA FNA HTA TDD HFA GRLD CRPD STSA
+     MWA LMPN RMMD SMWD AAD IMD XHD IRA NID OLD VCE DRG1
+     POD DSX VMD CMSD SLKD CCSD SWD LNA CNDA
+     CFTD SFD MRD DDV CNID CDCD MSID DAPA BFED RCBD
+     ICDD CDMD LLCN MCTA CLBD AUTU
+     GPUA DPUD DNDA CFXA ARHA FITA CLTD ASCD
+     CPFA CPTA ABDD CFHD FICA NAID RNGI AGRD MOAD AHD
+     DDGA NAMA
+     DRDD EXR0
+     USMD USRD ULAD RTDD RBDD RBHD PGND OCBD FLXD FTTC DNDY DNO3 MCBN
+CPND_LANG ENG
+RCO  0
+HUNT
+LHK  0
+LPK  10
+PLEV 02
+AST
+IAPG 0
+AACS NO
+ITNA NO
+DGRP
+MLWU_LANG 0
+MLNG ENG
+DNDR 0
+KEY  00 SCN 4203 0     MARP
+        CPND
+          NAME Carol,Lee
+          XPLN 9
+          DISPLAY_FMT FIRST,LAST
+     01
+     02
+     03
+     04
+     05
+     06
+     07
+     08
+     09
+     10
+     11
+     12
+     13
+     14
+     15
+     16
+     17 TRN
+     18
+     19
+     20
+     21
+     22
+     23
+     24
+     25
+     26
+     27
+     28
+     29
+     30
+     31
+DATE 27 DEC 2026
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>SCN or MCN on the user’s own phone</strong></dt><dd>The call arrives, but silently. Enter the key again with SCR (or MCR) and the same number.</dd></dl>
+<h2>3. Is the phone forwarded?</h2><p>In the same printout: a number after CFW forwards every call, FDN takes missed calls, HUNT takes calls when the line is busy.</p>
+<dl><dt><strong>A number after CFW</strong></dt><dd>The user has forwarded the phone, perhaps by accident. Ask the user to press the forward key to cancel it.</dd><dt><strong>FDN or HUNT is the colleague</strong></dt><dd>Missed or busy calls go there. Enter the right target in LD 11, or clear it with XFDN or XHUNT.</dd></dl>
+<h2>Everything looks fine?</h2><p>The number is not shared and not forwarded. Look for a hunt group that contains it, in LD 18.</p>
+<h2>Read next</h2><ul><li><a href="keys-cls-marp.html">Keys, Shared Numbers and MARP</a></li><li><a href="forwarding-voicemail-hunt.html">Forwarding, Hunting and Voicemail</a></li><li><a href="exec-assistant-shared-lines.html">A Manager’s Line on the Assistant’s Phone</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

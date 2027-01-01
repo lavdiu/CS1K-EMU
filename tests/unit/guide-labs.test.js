@@ -56,7 +56,7 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
     expect(resolvePromptDoc('ld81.feat', 81, 'FEAT')).not.toBeNull();
     expect(resolvePromptDoc('ld83.type', 83, 'TYPE')).not.toBeNull();
     expect(resolvePromptDoc('ld93.accs', 93, 'ACCS')).not.toBeNull();
-    expect(TUTORIAL_LESSONS.length).toBe(45);
+    expect(TUTORIAL_LESSONS.length).toBe(46);
     expect(HARDWARE_MATRIX.length).toBeGreaterThanOrEqual(6);
     expect(SET_KEY_MATRIX.length).toBeGreaterThanOrEqual(7);
     expect(QUIZ_QUESTIONS.length).toBe(80);
@@ -125,9 +125,9 @@ describe('Guide tutorials, lingo, quizzes, matrices, walkthroughs, and prompt do
   });
 });
 
-describe('Expanded 52 Guided Labs & 12 Break-Fix Tickets', () => {
+describe('Expanded 62 Guided Labs & 12 Break-Fix Tickets', () => {
   it('validates Phase 1 warm-up, Phase 2 card/line, Phase 4/5, and Option 11C labs', () => {
-    expect(LABS.length).toBe(52);
+    expect(LABS.length).toBe(62);
     const seed = createSeedState();
     let study = createStudyState();
     for (const lab of LABS) {

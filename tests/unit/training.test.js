@@ -1,5 +1,6 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
+import { traceCall } from '../../src/engine/route-tracer.js';
 import { createSession } from '../../src/engine/session.js';
 import { computeRingingTns, dialFromPhone } from '../../src/engine/call-sim.js';
 import { OVERLAYS, delegateLinked } from '../../src/engine/overlays/index.js';
@@ -18,10 +19,16 @@ import { LABS } from '../../src/teach/labs/labs.js';
 import { runDeskAction } from '../../src/teach/desk.js';
 import { DRILL_KINDS, makeDrill, newDrillId } from '../../src/teach/labs/drills.js';
 import { HELPDESK_TICKETS } from '../../src/teach/labs/tickets.js';
-import { PROGRESS_KEY, createProgress, loadProgress, recordPass, saveProgress } from '../../src/teach/progress.js';
+import { MIXED_KINDS, makeMixed, newMixedId } from '../../src/teach/labs/mixed-tickets.js';
+import { ORDER_KINDS, makeOrder, newOrderId } from '../../src/teach/labs/work-orders.js';
+import {
+  PROGRESS_KEY, beginAttempt, createProgress, loadProgress, openHints, recordPass, saveProgress,
+} from '../../src/teach/progress.js';
 import { placeCall, toggleIpRegistration } from '../../src/teach/simulate.js';
 import { createStudyState, recordStudyCommand } from '../../src/teach/study-log.js';
-import { LAB_SOLUTIONS, REGISTER_FIRST, TICKET_SOLUTIONS, solveDrill } from '../helpers/solutions.js';
+import {
+  LAB_ERRORS, LAB_SOLUTIONS, REGISTER_FIRST, TICKET_SOLUTIONS, solveDrill, solveMixed, solveOrder,
+} from '../helpers/solutions.js';
 
 function memoryStorage() {
   const map = new Map();
@@ -92,7 +99,7 @@ describe('isolated exercises', () => {
     env.type('logi admin1|0000|');
     if (REGISTER_FIRST[id]) toggleIpRegistration(env.store, REGISTER_FIRST[id]);
     env.solve(script, findTask({ kind, id })?.deskDn);
-    expect(env.study.errors).toEqual([]);
+    expect(env.study.errors).toEqual(LAB_ERRORS[id] ?? []);
     expect(gradeTask({ kind, id }, env.store.getState(), env.persistence, env.study)).toMatchObject({ ok: true });
 
     finishExercise(env);
@@ -157,6 +164,152 @@ describe('random line and card faults', () => {
   });
 });
 
+describe('work orders', () => {
+  /** @param {string} id */
+  function begin(id) {
+    const env = makeEnv();
+    expect(startExercise(env, { kind: 'order', id })).toBe(true);
+    env.study = createStudyState();
+    env.type('logi admin1|0000|');
+    const grade = () => gradeTask({ kind: 'order', id }, env.store.getState(), env.persistence, env.study);
+    return { env, grade, order: /** @type {import('../../src/teach/labs/work-orders.js').WorkOrder} */ (makeOrder(id)) };
+  }
+  const ids = Array.from({ length: 80 }, (_, i) => `wo-${i + 1}`);
+  /** @param {string} kind */
+  const idOf = (kind) => ids.find((id) => makeOrder(id)?.order === kind) ?? '';
+
+  it('covers every kind, and each one starts open and can be completed', () => {
+    expect(new Set(ids.map((id) => makeOrder(id)?.order)).size).toBe(ORDER_KINDS.length);
+    for (const id of ids) {
+      const { env, grade, order } = begin(id);
+      expect(grade().ok, id).toBe(false);
+      env.solve(solveOrder(order, env.store.getState()));
+      expect(env.study.errors, `${id} ${order.order}`).toEqual([]);
+      expect(grade(), `${id} ${order.order}`).toMatchObject({ ok: true });
+    }
+  });
+
+  it.each(ORDER_KINDS)('refuses %s with a side effect, or without a save', (kind) => {
+    const spoiled = begin(idOf(kind));
+    spoiled.env.type('ld 17|chg|cequ||4 0 5 NT8D02|****|');
+    spoiled.env.solve(solveOrder(spoiled.order, spoiled.env.store.getState()));
+    expect(spoiled.grade().ok).toBe(false);
+
+    const unsaved = begin(idOf(kind));
+    unsaved.env.solve(solveOrder(unsaved.order, unsaved.env.store.getState()).replace('ld 43|edd|****|', ''));
+    expect(unsaved.grade()).toMatchObject({ ok: false, detail: expect.stringContaining('LD 43') });
+  });
+
+  it('accepts a copied phone as well as a new one', () => {
+    const id = ids.find((i) => makeOrder(i)?.order === 'join' && makeOrder(i)?.facts.likeDn === '4202' && makeOrder(i)?.facts.type === '3904' && !makeOrder(i)?.facts.pickupDn) ?? '';
+    expect(id).not.toBe('');
+    const { env, grade, order } = begin(id);
+    const bob = Object.keys(env.store.getState().terminals).find((tn) => env.store.getState().terminals[tn].des === 'BOB');
+    const unit = Array.from({ length: 16 }, (_, u) => `004 0 02 ${String(u).padStart(2, '0')}`).find((tn) => !env.store.getState().terminals[tn]);
+    env.type(`ld 11|cpy 1|3904|${bob}|COPY|${unit}|4207|****|ld 95|new|name|0||4207|${order.facts.name}||||****|ld 43|edd|****|`);
+    expect(env.study.errors).toEqual([]);
+    expect(grade()).toMatchObject({ ok: true });
+  });
+
+  it('does not repeat the kind of the last order', () => {
+    for (const id of ids) expect(makeOrder(newOrderId(Math.random, id))?.order).not.toBe(makeOrder(id)?.order);
+  });
+});
+
+describe('random tickets', () => {
+  /** @param {string} id */
+  function begin(id) {
+    const env = makeEnv();
+    expect(startExercise(env, { kind: 'mixed', id })).toBe(true);
+    env.study = createStudyState();
+    env.type('logi admin1|0000|');
+    const grade = () => gradeTask({ kind: 'mixed', id }, env.store.getState(), env.persistence, env.study);
+    return { env, grade, ticket: /** @type {import('../../src/teach/labs/mixed-tickets.js').MixedTicket} */ (makeMixed(id)) };
+  }
+  const ids = Array.from({ length: 150 }, (_, i) => `mix-${i + 1}`);
+  /** @param {string} kind */
+  const idOf = (kind) => ids.find((id) => makeMixed(id)?.mixed === kind) ?? '';
+
+  /** Whether the call from the ticket goes out with the right digits. */
+  function callWorks({ facts }, state) {
+    if (!facts.call) return null;
+    const { dn, dialed, outpulsed } = facts.call;
+    const fromTn = Object.keys(state.terminals).find((tn) => state.terminals[tn].keys[0]?.dn === dn) ?? '';
+    const result = traceCall({ state, fromTn, dialed });
+    return result.outcome === 'ROUTED' && result.outpulsed === outpulsed;
+  }
+
+  it('covers every kind, and each one starts unsolved and can be solved', () => {
+    expect(new Set(ids.map((id) => makeMixed(id)?.mixed)).size).toBe(MIXED_KINDS.length);
+    for (const id of ids) {
+      const { env, grade, ticket } = begin(id);
+      const label = `${id} ${ticket.mixed} ${ticket.facts.part ?? ''}`;
+      expect(grade().ok, label).toBe(false);
+      expect(callWorks(ticket, env.store.getState()), label).not.toBe(true);
+      env.solve(solveMixed(ticket, env.store.getState()));
+      expect(env.study.errors, label).toEqual([]);
+      expect(grade(), label).toMatchObject({ ok: true });
+      expect(callWorks(ticket, env.store.getState()), label).not.toBe(false);
+    }
+  });
+
+  it.each(MIXED_KINDS)('refuses %s with a side effect, or without a save', (kind) => {
+    const spoiled = begin(idOf(kind));
+    spoiled.env.type('ld 17|chg|cequ||4 0 9 NT8D02|****|');
+    spoiled.env.solve(solveMixed(spoiled.ticket, spoiled.env.store.getState()));
+    expect(spoiled.grade()).toMatchObject({ ok: false, detail: expect.stringContaining('different from before') });
+
+    const unsaved = begin(idOf(kind));
+    unsaved.env.solve(solveMixed(unsaved.ticket, unsaved.env.store.getState()).replace('ld 43|edd|****|', ''));
+    expect(unsaved.grade()).toMatchObject({ ok: false, detail: expect.stringContaining('LD 43') });
+  });
+
+  it('allows a D-channel trace while looking for the fault', () => {
+    const { env, grade, ticket } = begin(idOf('dchannel'));
+    env.type('ld 96|enl msgi 5|dis msgi 5|****|');
+    env.solve(solveMixed(ticket, env.store.getState()));
+    expect(grade()).toMatchObject({ ok: true });
+  });
+
+  it('does not repeat the kind of the last ticket', () => {
+    for (const id of ids) expect(makeMixed(newMixedId(Math.random, id))?.mixed).not.toBe(makeMixed(id)?.mixed);
+  });
+});
+
+describe('error clinic', () => {
+  it.each(Object.keys(LAB_ERRORS))('%s wants the message looked up, not only avoided', (id) => {
+    const env = makeEnv();
+    startExercise(env, { kind: 'lab', id });
+    env.study = createStudyState();
+    env.type(`logi admin1|0000|${LAB_SOLUTIONS[id].replace(/(!\|)?err \w+\|/, '')}`);
+    expect(gradeTask({ kind: 'lab', id }, env.store.getState(), env.persistence, env.study))
+      .toMatchObject({ ok: false, detail: expect.stringContaining(`ERR ${LAB_ERRORS[id][0]}`) });
+  });
+});
+
+describe('change labs', () => {
+  /** @param {string} id @param {string} script */
+  function attempt(id, script) {
+    const env = makeEnv();
+    startExercise(env, { kind: 'lab', id });
+    env.study = createStudyState();
+    env.type(`logi admin1|0000|${script}`);
+    return gradeTask({ kind: 'lab', id }, env.store.getState(), env.persistence, env.study);
+  }
+
+  it('refuses a planned change without a way back', () => {
+    const [before, change] = LAB_SOLUTIONS['p2-change-window'].split(/(?=ld 11)/);
+    expect(attempt('p2-change-window', change)).toMatchObject({ ok: false, detail: expect.stringContaining('Start over') });
+    expect(attempt('p2-change-window', before + change).ok).toBe(true);
+  });
+
+  it('refuses a back-out after the fault was saved', () => {
+    const fix = LAB_SOLUTIONS['p2-back-out'];
+    expect(attempt('p2-back-out', `ld 43|edd|****|${fix}`).ok).toBe(false);
+    expect(attempt('p2-back-out', `${fix}ld 43|edd|****|`).ok).toBe(true);
+  });
+});
+
 describe('progress', () => {
   it('survives a page reload, keeps the first pass, and tolerates broken data', () => {
     const storage = memoryStorage();
@@ -168,6 +321,31 @@ describe('progress', () => {
     });
     storage.setItem(PROGRESS_KEY, '{broken');
     expect(loadProgress(storage)).toEqual(createProgress());
+  });
+
+  it('scores hints: a better attempt counts, a worse one does not', () => {
+    const id = 'p2-add-set';
+    let p = openHints(beginAttempt(createProgress(), id), id, 3);
+    p = beginAttempt(openHints(p, id, 1), id);
+    expect(p.hintsOpened[id]).toBe(3);
+
+    p = recordPass(p, id, new Date('2026-12-29T10:00:00Z'));
+    expect(p.bestHints[id]).toBe(3);
+
+    p = openHints(p, id, 7);
+    expect(recordPass(p, id)).toBe(p);
+
+    p = recordPass(beginAttempt(p, id), id, new Date('2026-12-30T10:00:00Z'));
+    expect(p.bestHints[id]).toBe(0);
+    expect(p.passed[id]).toBe('2026-12-29T10:00:00.000Z');
+  });
+
+  it('gives passes from before hint scoring no score until they are done again', () => {
+    const storage = memoryStorage();
+    storage.setItem(PROGRESS_KEY, JSON.stringify({ passed: { 'p2-add-set': '2026-12-29T10:00:00.000Z' } }));
+    const old = loadProgress(storage);
+    expect(recordPass(old, 'p2-add-set')).toBe(old);
+    expect(recordPass(beginAttempt(old, 'p2-add-set'), 'p2-add-set').bestHints).toEqual({ 'p2-add-set': 0 });
   });
 
   it('notes database changes and error codes in the study log', () => {

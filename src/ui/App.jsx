@@ -32,7 +32,7 @@ import {
 import { createExam, currentExamTask, endExam, submitExamTask } from '../teach/exam.js';
 import { findTask, finishExercise, gradeTask, startExercise } from '../teach/exercise.js';
 import { runDeskAction } from '../teach/desk.js';
-import { loadProgress, recordPass, saveProgress } from '../teach/progress.js';
+import { beginAttempt, canImprove, hintLabel, loadProgress, openHints, recordPass, saveProgress } from '../teach/progress.js';
 import { createStudyState, formatStudyLogText, recordStudyCommand } from '../teach/study-log.js';
 
 const TAB_COMPLETE_KEY = 'cs1000.tabComplete.v1';
@@ -86,13 +86,18 @@ export function App({ store, persistence, session, initialRecovered }) {
     saveProgress(progressSig.value);
   }
 
-  /** Remember a pass as soon as the running lab or ticket is solved. Exams are graded on submit. */
+  /**
+   * Remember a pass, or a better hint score, as soon as the running lab or ticket is solved.
+   * Exams are graded on submit.
+   */
   function checkActiveTask() {
     const { active, exam } = progressSig.value;
-    if (!active || exam || progressSig.value.passed[active.id]) return;
+    if (!active || exam || !canImprove(progressSig.value, active.id)) return;
     if (!gradeTask(active, store.getState(), persistence, active.study).ok) return;
+    const again = Boolean(progressSig.value.passed[active.id]);
     updateProgress(recordPass(progressSig.value, active.id));
-    noticeSig.value = `Passed: ${findTask(active)?.title}`;
+    const used = progressSig.value.bestHints[active.id];
+    noticeSig.value = `${again ? 'New best' : 'Passed'}${used === undefined ? '' : ` with ${hintLabel(used)}`}: ${findTask(active)?.title}`;
   }
 
   useEffect(() => {
@@ -384,7 +389,7 @@ export function App({ store, persistence, session, initialRecovered }) {
   /** @param {import('../teach/exercise.js').TaskRef} ref */
   function startTask(ref) {
     // Set first: loading the database already notifies the pass check, which must see the new task.
-    updateProgress({ active: { ...ref, study: createStudyState() } });
+    updateProgress({ ...beginAttempt(progressSig.value, ref.id), active: { ...ref, study: createStudyState() } });
     termViewRef.current?.clear();
     startExercise(exerciseEnv, ref);
     termViewRef.current?.focus();
@@ -560,6 +565,7 @@ export function App({ store, persistence, session, initialRecovered }) {
           onClearEvents={handleClearEvents}
           onSendToTerminal={handleSendToTerminal}
           onStartTask={handleStartTask}
+          onOpenHints={(id, count) => updateProgress(openHints(progressSig.value, id, count))}
           onFinishTask={handleFinishTask}
           onDeskAction={handleDeskAction}
           onClearStudyLog={handleClearStudyLog}

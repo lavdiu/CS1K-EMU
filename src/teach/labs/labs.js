@@ -1,7 +1,10 @@
 // @ts-check
 import { getDnIndex, primaryDn } from '../../store/rules.js';
 import { LINE_CHECKS, deskProblem } from '../desk.js';
+import { createSeedState } from '../../store/seed.js';
 import { placeCall, triggerFault } from '../simulate.js';
+import { sameDatabase } from './compare.js';
+import { ERROR_CLINIC_LABS } from './error-clinic.js';
 
 /**
  * @typedef {import('../../store/schema.js').PbxState} PbxState
@@ -12,7 +15,7 @@ import { placeCall, triggerFault } from '../simulate.js';
  *
  * @typedef {Object} LabDefinition
  * @property {string} id
- * @property {1 | 2 | 3 | 4 | 5 | 6 | '11c'} phase
+ * @property {1 | 2 | 3 | 4 | 5 | 6 | 7 | '11c'} phase
  * @property {string} title
  * @property {string} goal
  * @property {string[]} steps
@@ -1303,4 +1306,71 @@ export const LABS = [
       return { ok: true, detail: 'The cable was broken. The phone answers again.' };
     },
   },
+  {
+    id: 'p2-change-window',
+    phase: 2,
+    title: '53. A Planned Change, Done Safely (LD 20, 43, 11 & 95)',
+    goal: 'Tonight Dave’s number changes from 4204 to 4254, and his name moves along. Work as on a live switch: print first, save a good starting point, change, print again to prove it, and save.',
+    steps: [
+      'Before: LD 20, PRT, DNB, CUST 0, DN 4204. Note the port (4 0 1 4), the key and the name.',
+      'Save the good starting point: LD 43, EDD.',
+      'Change: LD 11, CHG, 2616, 4 0 1 4, ECHG YES, KEY 0 SCR 4254, Enter.',
+      'The name belongs to the number. LD 95: OUT NAME for 4204, then NEW NAME for 4254 with Dave,Miller.',
+      'Prove it: LD 20, PRT, DNB, 4254 shows the phone and the name.',
+      'Everything is right, so save: LD 43, EDD.',
+    ],
+    check(state, persist, study) {
+      const printed = /^20:(DNB|TNB)$/;
+      const saved = /^43:EDD$/;
+      const done = stepsDone(study, [printed, saved, /^11:CHG$/, printed, saved]);
+      const names = state.customers[0]?.cpnd?.names ?? {};
+      const dns = getDnIndex(state);
+      const changed = stepsDone(study, [/^11:CHG$/]) > 0;
+      if (changed && done < 3) return { ok: false, detail: 'You changed the phone without a printout and a save first, so there was no way back. Start over.' };
+      if (done === 0) return { ok: false, detail: 'Make the way back first: print 4204 in LD 20.' };
+      if (done === 1) return { ok: false, detail: 'You have the printout. Now save a good starting point: LD 43, EDD.' };
+      if (dns['4204'] || primaryDn(state.terminals['004 0 01 04']) !== '4254') return { ok: false, detail: 'The way back is ready. Now give Dave’s phone number 4254 in LD 11.' };
+      if (names['4204'] || names['4254']?.name.toLowerCase() !== 'dave,miller') return { ok: false, detail: 'The number is right. The name has to move from 4204 to 4254 as well (LD 95).' };
+      if (done === 3) return { ok: false, detail: 'Prove it before you save: print 4254 in LD 20.' };
+      if (done < 5 || !isSaved(state, persist)) return { ok: false, detail: 'The printout is right. Save it: LD 43, EDD.' };
+      return { ok: true, detail: 'Printed, saved, changed, proved and saved again. That is a safe change.' };
+    },
+  },
+  {
+    id: 'p2-back-out',
+    phase: 2,
+    title: '54. Back Out a Change That Went Wrong (LD 11)',
+    goal: 'A colleague changed Eve’s phone (4 0 1 5) ten minutes ago, and now she is unreachable and cannot call out. The time is up: put everything back. The printout from before says KEY 00 SCR 4205, NCOS 5, CLS UNR. Nothing was saved yet, so the saved copy is still good. Keep it that way.',
+    prepare: ({ store }) => {
+      store.transact((/** @type {PbxState} */ d) => {
+        const eve = d.terminals['004 0 01 05'];
+        eve.keys[0].dn = '4215';
+        eve.ncos = 0;
+        eve.cls['0'] = 'FRE';
+      });
+    },
+    steps: [
+      'See how it is now: LD 20, PRT, TNB, 4 0 1 5. Compare KEY 00, NCOS and the first CLS code with the old printout.',
+      'LD 11, CHG, 2616, 4 0 1 5, ECHG YES.',
+      'Type the old values: KEY 0 SCR 4205, NCOS 5, CLS UNR. Enter stores them.',
+      'Prove it: print the phone again in LD 20. Do not save before this. Afterwards an EDD does no harm, but it is not needed.',
+    ],
+    check(state, _persist, study) {
+      const commands = study?.commands ?? [];
+      const saved = commands.indexOf('43:EDD');
+      const lastChange = commands.lastIndexOf('11:CHG');
+      if (saved >= 0 && (lastChange < 0 || saved < lastChange)) {
+        return { ok: false, detail: 'You saved while the fault was still in memory. Now the saved copy is bad too. Start over.' };
+      }
+      if (!sameDatabase(state, createSeedState())) {
+        const eve = state.terminals['004 0 01 05'];
+        if (primaryDn(eve) !== '4205') return { ok: false, detail: 'Eve still has the wrong number.' };
+        if (eve.ncos !== 5 || !hasCls(eve, 'UNR')) return { ok: false, detail: 'The number is back. Eve still cannot call out as before: check NCOS and CLS.' };
+        return { ok: false, detail: 'Eve’s phone is back, but something else is different from before. Start over.' };
+      }
+      if (stepsDone(study, [/^11:CHG$/, /^20:(DNB|TNB)$/]) < 2) return { ok: false, detail: 'It looks right. Prove it with a printout in LD 20.' };
+      return { ok: true, detail: 'Everything is as it was before the change, and the saved copy was never touched.' };
+    },
+  },
+  ...ERROR_CLINIC_LABS,
 ];

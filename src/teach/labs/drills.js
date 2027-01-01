@@ -1,8 +1,9 @@
 // @ts-check
-import { canonicalDbFingerprint } from '../../store/persist.js';
 import { primaryDn } from '../../store/rules.js';
 import { createSeedState } from '../../store/seed.js';
 import { LINE_CHECKS, deskProblem } from '../desk.js';
+import { randomFrom, shuffle } from '../random.js';
+import { sameDatabase } from './compare.js';
 
 /**
  * Random line and card faults. The seed number decides everything (where the phones are, what
@@ -15,28 +16,6 @@ import { LINE_CHECKS, deskProblem } from '../desk.js';
 
 export const DRILL_KINDS = /** @type {const} */ (['unit', 'card', 'cardUnit', 'shelf', 'loop', 'phone', 'cable', 'port']);
 const LOOP = 4;
-
-/** Small repeatable random source (mulberry32). @param {number} seed */
-function randomFrom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** @template T @param {readonly T[]} list @param {() => number} random @returns {T[]} */
-function shuffle(list, random) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 /** @param {number} s @param {number} c @param {number} u */
 const tnOf = (s, c, u) => `${String(LOOP).padStart(3, '0')} ${s} ${String(c).padStart(2, '0')} ${String(u).padStart(2, '0')}`;
@@ -181,7 +160,7 @@ function build(id) {
         const now = Object.keys(state.terminals).find((tn) => primaryDn(state.terminals[tn]) === target.dn);
         if (!now) return { ok: false, detail: `Number ${target.dn} is gone. Start over.` };
         if (now === target.tn) return { ok: false, detail: 'The phone is still dead.' };
-        if (withoutPhone(state, now) !== withoutPhone(healthy, target.tn)) {
+        if (!sameDatabase(state, healthy, (d) => { delete d.terminals[now]; delete d.terminals[target.tn]; })) {
           return { ok: false, detail: 'Something else in the database changed too. Put it back, or start over.' };
         }
         if (state.terminals[now].type !== healthy.terminals[target.tn].type || state.terminals[now].status === 'DSBL') {
@@ -194,7 +173,7 @@ function build(id) {
         const stillDown = down.some((p) => p !== parked && (
           !loop?.enabled || !loop.shelves[p.s]?.cards[p.c]?.enabled || state.terminals[p.tn]?.status === 'DSBL'));
         if (stillDown) return { ok: false, detail: 'At least one phone is still dead.' };
-        if (content(state) !== content(healthy)) {
+        if (!sameDatabase(state, healthy)) {
           return { ok: false, detail: 'The phones work, but something else is off or was changed. Check the rest of the loop, or start over.' };
         }
       }
@@ -204,16 +183,4 @@ function build(id) {
       return { ok: true, detail: `Solved. ${fixes[kind]}` };
     },
   };
-}
-
-/** The database for comparing, without the dump history that every EDD adds to. @param {PbxState} state */
-function content(state) {
-  return canonicalDbFingerprint({ ...state, meta: { ...state.meta, dbSeq: 0, dumps: [] } });
-}
-
-/** The database without one phone, for comparing. @param {PbxState} state @param {string} tn */
-function withoutPhone(state, tn) {
-  const { [tn]: _phone, ...terminals } = state.terminals;
-  const sorted = Object.fromEntries(Object.entries(terminals).sort(([a], [b]) => (a < b ? -1 : 1)));
-  return content({ ...state, terminals: sorted });
 }

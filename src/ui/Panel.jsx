@@ -1,5 +1,6 @@
 // @ts-check
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { coachTip } from '../teach/coach.js';
 import { Explain } from './Explain.jsx';
 import { Guide } from './Guide.jsx';
 import { Inspect } from './Inspect.jsx';
@@ -48,6 +49,7 @@ import {
  *   onClearEvents?: () => void,
  *   onSendToTerminal?: (text: string) => void,
  *   onStartTask: (ref: import('../teach/exercise.js').TaskRef) => void,
+ *   onOpenHints: (id: string, count: number) => void,
  *   onFinishTask: () => void,
  *   onDeskAction: (action: import('../teach/desk.js').DeskActionId) => void,
  *   onClearStudyLog?: () => void,
@@ -74,16 +76,17 @@ export function Panel({
   onClearEvents,
   onSendToTerminal,
   onStartTask,
+  onOpenHints,
   onFinishTask,
   onDeskAction,
   onClearStudyLog,
   onExportStudyLog,
 }) {
   const [tab, setTab] = useState(/** @type {'explain' | 'guide' | 'inspect' | 'labs'} */ (progress.active ? 'labs' : 'explain'));
-  const [requestedLabId, setRequestedLabId] = useState(/** @type {string | null} */ (null));
+  const [requestedTask, setRequestedTask] = useState(/** @type {import('../teach/exercise.js').TaskRef | null} */ (null));
   const [requestedLoadId, setRequestedLoadId] = useState(/** @type {number | null} */ (null));
   const clearRequestedLoad = useCallback(() => setRequestedLoadId(null), []);
-  const clearRequestedLab = useCallback(() => setRequestedLabId(null), []);
+  const clearRequestedTask = useCallback(() => setRequestedTask(null), []);
   const [layout, setLayout] = useState(() => loadPanelLayout());
   const [workspaceSize, setWorkspaceSize] = useState({ width: 0, height: 0 });
   const [dragPreview, setDragPreview] = useState(
@@ -96,6 +99,12 @@ export function Panel({
   layoutRef.current = layout;
 
   const isDirty = Boolean(unsavedChanges ?? hasUnsaved);
+  const coach = hidden ? null : coachTip({
+    study: progress.active?.study ?? progress.study,
+    sessionState,
+    unsavedChanges: isDirty,
+    compact: pbxState.meta.profile === 'OPT11C',
+  });
   const isStacked = workspaceSize.width > 0 && workspaceSize.width <= STACKED_BREAKPOINT;
 
   useEffect(() => {
@@ -746,6 +755,7 @@ export function Panel({
               onClick={() => setTab('explain')}
             >
               Explain
+              {coach && coach.kind !== 'unsaved' && <span className="tab-dot" role="img" aria-label="Coach has a tip" title="Coach has a tip" />}
             </button>
             <button
               type="button"
@@ -776,6 +786,7 @@ export function Panel({
                 sessionState={sessionState}
                 pbxState={pbxState}
                 studyState={progress.study}
+                coach={coach}
                 onClearEvents={onClearEvents}
                 onClearStudyLog={onClearStudyLog}
                 onExportStudyLog={onExportStudyLog}
@@ -795,8 +806,8 @@ export function Panel({
                 requestedLoadId={requestedLoadId}
                 onClearRequestedLoad={clearRequestedLoad}
                 onSendToTerminal={onSendToTerminal}
-                onOpenLab={(labId) => {
-                  setRequestedLabId(labId);
+                onOpenTask={(ref) => {
+                  setRequestedTask(ref);
                   setTab('labs');
                 }}
               />
@@ -823,9 +834,10 @@ export function Panel({
                 pbxState={pbxState}
                 unsavedChanges={isDirty}
                 progress={progress}
-                requestedLabId={requestedLabId}
-                onClearRequestedLab={clearRequestedLab}
+                requestedTask={requestedTask}
+                onClearRequestedTask={clearRequestedTask}
                 onStartTask={onStartTask}
+                onOpenHints={onOpenHints}
                 onFinishTask={onFinishTask}
                 onDeskAction={onDeskAction}
               />

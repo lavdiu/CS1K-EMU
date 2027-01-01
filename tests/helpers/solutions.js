@@ -70,8 +70,63 @@ Object.assign(LAB_SOLUTIONS, {
   'p6-top-down': `ld 32|enll 4|enlc 4 0 1|enlu 4 0 1 3|****|${EDD}`,
   'p6-safe-disable': 'ld 32|stat 4 0 1|disi 4 0 1|[END CALLS]disi 4 0 1|enlc 4 0 1|****|',
   'p6-bad-port': `[GOOD PHONE][CLOSET]ld 11|mov|3904|4 0 1 2|4 0 1 6|****|${EDD}`,
+  'p2-change-window': `ld 20|prt|dnb|0|4204||||****|${EDD}ld 11|chg|2616|4 0 1 4|yes|key 0 scr 4254||****|`
+    + `ld 95|out|name|0||4204||new|name|0||4254|Dave,Miller||||****|ld 20|prt|dnb|0|4254||||****|${EDD}`,
+  'p2-back-out': 'ld 11|chg|2616|4 0 1 5|yes|key 0 scr 4205|ncos 5|cls unr||****|ld 20|prt|dnb|0|4205||||****|',
   'p6-bad-cable': '[GOOD PHONE][CLOSET][NEW CABLE]ld 32|idu 4 0 2 1|****|',
 });
+
+Object.assign(LAB_SOLUTIONS, {
+  // Error clinic: the message comes first, then the look-up, then the way around it.
+  'p7-wrong-load': 'ld 32|stat 12|!|err npr301|****|ld 60|stat 12|****|',
+  'p7-empty-port': `ld 11|chg|3904|4 0 1 13|!|err sch0128|****|ld 20|prt|dnb|0|4203||||****|ld 11|chg|3904|4 0 1 3|yes|des carol2||****|${EDD}`,
+  'p7-port-in-use': `ld 11|mov|3904|4 0 2 0|4 0 2 1|!|err sch127|****|ld 11|mov|3904|4 0 2 0|4 0 2 6|****|${EDD}`,
+  'p7-wrong-type': `ld 11|chg|3904|4 0 1 4|!|err sch0130|**|chg|2616|4 0 1 4|yes|key 2 prk||****|${EDD}`,
+  'p7-not-a-code': `ld 11|chg|3904|4 0 1 2|yes|cls fwd|!|err sch1510|key 19 cfw 16||****|${EDD}`,
+  'p7-key-clash': `ld 11|chg|3904|4 0 1 2|yes|key 1 mcr 4201|!|err sch0187|key 1 scr 4201|no||****|${EDD}`,
+  'p7-name-exists': `ld 95|new|name|0||4205|!|err sch2116|**|chg|name|0||4205|Eve,Brown||||****|${EDD}`,
+  'p7-blocked-loop': 'ld 60|disl 12|****|err pri010|ld 96|dis dch 5|****|ld 60|disl 12|enll 12|****|ld 96|enl dch 5|est dch 5|****|',
+});
+
+/** Messages that the error clinic labs run into on purpose. @type {Record<string, string[]>} */
+export const LAB_ERRORS = {
+  'p7-wrong-load': ['NPR301'],
+  'p7-empty-port': ['SCH0128'],
+  'p7-port-in-use': ['SCH0127'],
+  'p7-wrong-type': ['SCH0130'],
+  'p7-not-a-code': ['SCH1510'],
+  'p7-key-clash': ['SCH0187'],
+  'p7-name-exists': ['SCH2116'],
+  'p7-blocked-loop': ['PRI010'],
+};
+
+/**
+ * Terminal input that solves a random ticket, worked out from what is broken and the database.
+ * @param {import('../../src/teach/labs/mixed-tickets.js').MixedTicket} ticket
+ * @param {import('../../src/store/schema.js').PbxState} state
+ */
+export function solveMixed({ mixed, facts }, state) {
+  const { part = '', dn = '', code = '' } = facts;
+  const [tn, term] = /** @type {[string, any]} */ (Object.entries(state.terminals).find(([, t]) => t.keys[0]?.dn === dn) ?? ['', null]);
+  const phone = (/** @type {string} */ item) => `ld 11|chg|${term.type}|${tn.split(' ').map(Number).join(' ')}|yes|${item}||****|${EDD}`;
+  switch (mixed) {
+    case 'voicemail':
+      return phone({ fdn: 'fdn 5555', fna: 'cls fna', hunt: 'hunt 5555', hta: 'cls hta', mwa: 'cls mwa', mwk: `key ${term.type === '2616' ? 5 : 16} mwk 5555` }[part] ?? '');
+    case 'rights':
+      return phone(part === 'ncos' ? `ncos ${['4201', '4300'].includes(dn) ? 7 : 5}` : 'cls unr');
+    case 'pickup': {
+      const groups = Object.values(state.terminals).map((t) => t.rnpg).filter((g) => g > 0);
+      return phone(part === 'pua' ? 'cls pua' : `rnpg ${groups.find((g, i) => groups.indexOf(g) !== i)}`);
+    }
+    case 'dchannel': return `ld 96|${part === 'disabled' ? 'enl dch 5|' : ''}est dch 5|****|${EDD}`;
+    case 'pri': return `ld 60|enll 12|****|ld 96|enl dch 5|est dch 5|****|${EDD}`;
+    case 'analogLines': return `ld 32|enlc 4 0 ${part}|****|${EDD}`;
+    case 'areaCode': return `ld 90|${part === 'missing' ? 'new' : 'chg'}|0|net|ac1|npa|${code}|2|****|${EDD}`;
+    case 'routeList': return `ld 86|chg|0|rlb|2|0|${part === 'frl' ? '|3' : '0|'}|||****|${EDD}`;
+    case 'callingRule': return `ld 87|chg|0|nctl|5|5|****|${EDD}`;
+    default: return `ld 86|chg|0|rlb|2|0|||0||****|${EDD}`;
+  }
+}
 
 /**
  * Terminal input and desk checks that solve a random fault, worked out from its broken database.
@@ -89,6 +144,48 @@ export function solveDrill(drill, state) {
     return `[CLOSET]ld 11|mov|${state.terminals[fault.tn].type}|${typedTn(fault.tn)}|${typedTn(free ?? '')}|****|${EDD}`;
   }
   return `ld 32|${[...drill.hints[2].matchAll(/ENL[USCL] [\d ]*\d/g)].map((m) => `${m[0]}|`).join('')}****|${EDD}`;
+}
+
+/**
+ * Terminal input that completes a work order, worked out from what it asks for and the database.
+ * @param {import('../../src/teach/labs/work-orders.js').WorkOrder} order
+ * @param {import('../../src/store/schema.js').PbxState} state
+ */
+export function solveOrder({ order, facts }, state) {
+  const { dn = '', otherDn = '', type = '', name = '', likeDn = '', pickupDn = '', range = [0, 0], toCard = '', rings } = facts;
+  const typed = (/** @type {string} */ tn) => tn.split(' ').map(Number).join(' ');
+  const numberOf = (/** @type {any} */ t) => t.dn || t.keys[0]?.dn;
+  const find = (/** @type {string} */ number) => {
+    const [tn, term] = Object.entries(state.terminals).find(([, t]) => numberOf(t) === number) ?? [];
+    return { tn: typed(tn ?? ''), term: /** @type {any} */ (term) };
+  };
+  const free = (/** @type {string} */ card) => typed(Array.from({ length: 16 }, (_, u) => `${card} ${String(u).padStart(2, '0')}`).find((tn) => !state.terminals[tn]) ?? '');
+  const used = Object.values(state.terminals).map(numberOf);
+  let fresh = range[0];
+  while (used.includes(String(fresh))) fresh += 1;
+  const newName = `ld 95|new|name|0||${fresh}|${name}||||****|`;
+  const like = likeDn ? find(likeDn).term : null;
+
+  if (order === 'join') {
+    const ip = type === '1140';
+    const tn = free(ip ? '096 0 00' : '004 0 01');
+    const walk = ip ? 23 : type === '2616' ? 20 : 22;
+    return `ld 11|new|${type}|${tn}|NEWUSR|0|${enters(walk)}0 scr ${fresh}|${enters(ip ? 3 : 2)}`
+      + `chg|${type}|${tn}|yes|ncos ${like.ncos}|cls ${like.cls['0']} mwa fna hta${pickupDn ? ' pua' : ''}|fdn 5555|hunt 5555|`
+      + `key ${type === '2616' ? 5 : 16} mwk 5555|${pickupDn ? `rnpg ${find(pickupDn).term.rnpg}|` : ''}|****|${newName}${EDD}`;
+  }
+  if (order === 'analog') {
+    return `ld 10|new|500|${free('004 0 03')}|4D|ROOM|0||${fresh}|||||1||${like.ncos}||||||${like.cls['0']} DTN||||||****|${newName}${EDD}`;
+  }
+  if (order === 'leave') {
+    const other = find(otherDn);
+    return `ld 11|chg|${other.term.type}|${other.tn}|yes|fdn 5555|hunt 5555||out|${type}|${find(dn).tn}|****|ld 95|out|name|0||${dn}||****|${EDD}`;
+  }
+  if (order === 'move') return `ld 11|mov|${type}|${find(dn).tn}|${free(toCard)}|****|${EDD}`;
+  if (order === 'takeover') {
+    return `ld 95|chg|name|0||${dn}|${name}||||****|ld 11|chg|${type}|${find(dn).tn}|yes|des NEWUSR|ncos ${like.ncos}||****|${EDD}`;
+  }
+  return `ld 11|chg|${type}|${find(otherDn).tn}|yes|key ${type === '2616' ? 2 : 1} ${rings ? 'scr' : 'scn'} ${dn}|no||****|${EDD}`;
 }
 
 /** @type {Record<string, string>} */

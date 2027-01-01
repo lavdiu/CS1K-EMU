@@ -63,7 +63,7 @@ export const TUTORIAL_LESSONS = [
 export const LESSON_LINKS = {
   'pbx-101-non-tech': { labs: ['p1-lookup-dn'], walkthrough: 'wt-non-tech-first-tour' },
   'reading-tnb-dnb': { labs: ['p1-lookup-dn'], walkthrough: 'wt-non-tech-first-tour' },
-  'error-alarm-decoder': { labs: ['p1-audit-ldis'], walkthrough: 'wt-non-tech-first-tour' },
+  'error-alarm-decoder': { labs: ['p7-wrong-load', 'p7-empty-port', 'p7-port-in-use', 'p7-wrong-type', 'p7-not-a-code', 'p7-key-clash', 'p7-name-exists', 'p7-blocked-loop', 'p1-audit-ldis'], walkthrough: 'wt-non-tech-first-tour' },
   'tty-basics': { walkthrough: 'wt-login-inspect' },
   'ram-vs-edd': { labs: ['p2-add-set'], walkthrough: 'wt-echg-cls' },
   'hardware-tn': { labs: ['p1-lookup-dn', 'p1-audit-ldis'], walkthrough: 'wt-diag-32' },
@@ -87,6 +87,7 @@ export const LESSON_LINKS = {
   'call-trace-health': { labs: ['p3-call-trace'], walkthrough: 'wt-system-health-clock' },
   'tty-security-hardening': { labs: ['p3-tty-lockout-tune'], walkthrough: 'wt-security-cdb-loop' },
   'db-recovery-import': { labs: ['p1-day1-recon'], walkthrough: 'wt-login-inspect' },
+  'change-window': { labs: ['p2-change-window', 'p2-back-out'] },
   'trunks-and-routes': { labs: ['p4-create-route-trunk'], walkthrough: 'wt-route-ltm' },
   'trunk-route-build': { labs: ['p4-create-route-trunk', 'p4-esn-rlb-route'], walkthrough: 'wt-build-route-trunk' },
   'dial-plan-esn': { labs: ['p4-esn-spn', 'p4-nctl-frl', 'p4-esn-rlb-route'], walkthrough: 'wt-route-ltm' },

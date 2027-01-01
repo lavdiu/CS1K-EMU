@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One phone is dead | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. One phone is dead: Which port is it on? Is the port switched on? Is its card switched on? Does the phone answer?">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-phone-dead.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="One phone is dead | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. One phone is dead: Which port is it on? Is the port switched on? Is its card switched on? Does the phone answer?">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-phone-dead.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"One phone is dead | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. One phone is dead: Which port is it on? Is the port switched on? Is its card switched on? Does the phone answer?","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-phone-dead.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › One phone is dead</nav>
+<main>
+<h1>One phone is dead: how to find the fault</h1><p>“My phone is dead. There is nothing on the display and no dial tone.”</p>
+<h2>Before you log in</h2><p>Ask which number it is, and whether the phones next to it work. If several are dead, use &quot;Many phones are dead&quot; instead.</p>
+<h2>1. Which port is it on?</h2><p>Everything else needs the TN. Print the number in LD 20.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4212</b>
+<i>  ↳ The Lab Bench phone.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ The TN is 4 0 2 2.</i>
+
+DN   4212
+     CPND
+       NAME Lab,Bench
+       XPLN 9
+       DISPLAY_FMT FIRST,LAST
+TYPE SL1
+TN   004 0 02 02    KEY 00 H MARP  DES LAB1      27 DEC 2026
+     (3904  )
+REQ: <b>prt</b>
+TYPE: <b>dnb</b>
+CUST <b>0</b>
+DN   <b>4299</b>
+<i>  ↳ A number that is on no phone gives SCH0231.</i>
+SCH0231
+DN   <b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>SCH0231</strong></dt><dd>No phone has this number. It was removed, or the user gave you a wrong number. Check the number with the user. If it was removed by mistake, build the phone again in LD 11 from the last printout.</dd><dt><strong>More than one TN</strong></dt><dd>The number is on several phones. Ask where the dead phone stands, and use the DES label to pick the right TN. Then go on with the next check.</dd></dl>
+<h2>2. Is the port switched on?</h2><p>Look at the unit in LD 32.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0 2 2</b>
+<i>  ↳ DSBL: somebody switched it off.</i>
+02 = UNIT 02 = DSBL  (3904)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout of a one-unit STAT is a guess. The states are documented.</p>
+<dl><dt><strong>DSBL</strong></dt><dd>The port is switched off. Find out why first: it may be off on purpose. Then ENLU with the TN, and STAT again.</dd><dt><strong>BUSY</strong></dt><dd>The switch thinks that the phone is in a call. So the phone and its cable work. Ask the user to hang up, also the handset of a second phone on the same desk. If it stays BUSY, switch the port off and on: DISU, then ENLU.</dd><dt><strong>UNEQ</strong></dt><dd>Nothing is programmed on this port. You may have the wrong TN. Compare with the DNB printout.</dd></dl>
+<h2>3. Is its card switched on?</h2><p>A unit can look fine while the card above it is off.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0</b>
+<i>  ↳ Card 2 is off.</i>
+CARD 01 = NT8D02 ENBL
+CARD 02 = NT8D02 DSBL
+CARD 03 = NT8D09 ENBL
+CARD 04 = NT8D14 ENBL
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout of a shelf STAT is a guess.</p>
+<dl><dt><strong>The card is DSBL</strong></dt><dd>The whole card is off, so the other phones on it are dead too. ENLC with loop, shelf and card. Then STAT the card, and look for single ports that are still DSBL.</dd></dl>
+<h2>4. Does the phone answer?</h2><p>IDU asks the phone itself.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 4 0 1 2</b>
+<i>  ↳ The port looks fine.</i>
+02 = UNIT 02 = IDLE  (3904)
+.<b>idu 4 0 1 2</b>
+<i>  ↳ But the phone does not answer.</i>
+NPR503
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: NPR503 and NPR048 are documented. That STAT stays IDLE for a broken phone is a lab choice.</p>
+<dl><dt><strong>NPR503</strong></dt><dd>The fault is outside the switch: the phone, the cable or the port. Try a phone that works on this jack. If it works there, replace the old phone. If it is dead too, try it at the port in the wiring closet: works means a bad cable, dead means a bad port. For a bad port, move the number with MOV in LD 11.</dd><dt><strong>NPR048</strong></dt><dd>It is an IP phone, and it is not registered. Use &quot;An IP phone does not come up&quot;.</dd></dl>
+<h2>Everything looks fine?</h2><p>The switch and the line are fine. Visit the desk: handset cord, volume, and the right phone for the right number.</p>
+<h2>Read next</h2><ul><li><a href="card-troubleshooting.html">Finding a Faulty Card, Port or Phone</a></li><li><a href="phone-reset-desk-swap.html">Two Common Tickets: Frozen Phone and Desk Swap</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

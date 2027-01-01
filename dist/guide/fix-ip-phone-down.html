@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>An IP phone does not come up | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. An IP phone does not come up: Is it one phone or all of them? Has the switch ever heard from it? Is it switched on in…">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-ip-phone-down.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="An IP phone does not come up | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. An IP phone does not come up: Is it one phone or all of them? Has the switch ever heard from it? Is it switched on in…">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-ip-phone-down.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"An IP phone does not come up | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. An IP phone does not come up: Is it one phone or all of them? Has the switch ever heard from it? Is it switched on in…","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-ip-phone-down.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › An IP phone does not come up</nav>
+<main>
+<h1>An IP phone does not come up: how to find the fault</h1><p>“My IP phone keeps starting again, or it says that it cannot find the server.”</p>
+<h2>Before you log in</h2><p>Ask whether other IP phones work, and whether the computer on the same network socket works.</p>
+<h2>1. Is it one phone or all of them?</h2><p>List all IP phones in LD 117.</p>
+<pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>stat iset all</b>
+<i>  ↳ Three work, one does not.</i>
+ISET REGISTERED: 3  UNREGISTERED: 1
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 0 1140 MAC:001122334400 REG 10.10.20.10 10.10.20.2:5000
+96 0 0 1 1120 MAC:001122334401 REG 10.10.20.11 10.10.20.2:5000
+96 0 0 2 i2004 MAC:001122334402 REG 10.10.20.12 10.10.20.2:5000
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The command is documented. The layout is a guess.</p>
+<dl><dt><strong>All are UNREG</strong></dt><dd>The fault is not in the phones: the signaling server or the network is down. Look at the server with STAT SERV in LD 117, and call the network team.</dd></dl>
+<h2>2. Has the switch ever heard from it?</h2><p>Ask about this one phone. HOSTIP is the address of the phone.</p>
+<pre>&gt;<b>ld 117</b>
+OAM000
+=&gt; <b>stip tn 96 0 0 3</b>
+<i>  ↳ UNREG, and the address is 0.0.0.0.</i>
+TN        type HWID   STATUS HOSTIP  SIGNALING IP
+96 0 0 3 1140 MAC:001122334403 UNREG 0.0.0.0 10.10.20.2:5000
+=&gt; <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout is a guess.</p>
+<dl><dt><strong>UNREG and 0.0.0.0</strong></dt><dd>The phone never reached the server. At the desk: power, network cable, IP address, and the server address and node in the phone. Then the TN typed into the phone.</dd><dt><strong>REG</strong></dt><dd>The phone is connected. The network is fine. Look at its state in the next check.</dd></dl>
+<h2>3. Is it switched on in the switch?</h2><p>IP phones have a state in LD 32 too.</p>
+<pre>&gt;<b>ld 32</b>
+NPR000
+.<b>stat 96 0 0 1</b>
+<i>  ↳ Registered, but switched off.</i>
+01 = UNIT 01 = DSBL REGISTERED  (1120)
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The layout of a one-unit STAT is a guess.</p>
+<dl><dt><strong>DSBL</strong></dt><dd>Somebody switched it off. ENLU with the TN.</dd></dl>
+<h2>4. Is it the right model?</h2><p>Compare TYPE in the printout with the label under the phone.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>96 0 0 3</b>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ TYPE 1140, in ZONE 1.</i>
+DES  SPAREIP
+TN   096 0 00 03  VIRTUAL
+TYPE 1140
+CDEN 8D
+CUST 0
+ZONE 001
+<i>… 70 more lines</i>
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The printout of this model is adapted from another IP phone.</p>
+<dl><dt><strong>Another TYPE</strong></dt><dd>The phone was replaced by a different model. Change the model with CHGTYP in LD 11. Number and keys stay.</dd></dl>
+<h2>Everything looks fine?</h2><p>The switch is ready for this phone. Take it to a desk where an IP phone works. If it comes up there, the network socket is the problem.</p>
+<h2>Read next</h2><ul><li><a href="ip-oam-zones.html">IP Phones, Registration and Zones (LD 117)</a></li><li><a href="phone-upgrade-decommission.html">Replacing a Phone Model and Removing Old Phones</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

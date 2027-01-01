@@ -31,7 +31,7 @@ export const enters = (n) => Array(n).fill('');
 /**
  * Replay a sample and return its screen lines.
  * @param {Sample} sample
- * @returns {{ lines: SampleLine[], errors: string[] }}
+ * @returns {{ lines: SampleLine[], errors: string[], approx: boolean }} `approx`: something on screen is not confirmed
  */
 export function runSample({ steps, profile, setup }) {
   const store = createStore(createSeedState(profile));
@@ -54,6 +54,7 @@ export function runSample({ steps, profile, setup }) {
   const lines = [];
   let prompt = '>';
   let headerShown = false;
+  let approx = false;
   for (const step of steps) {
     if (typeof step === 'object' && !Array.isArray(step)) {
       out = '';
@@ -67,6 +68,7 @@ export function runSample({ steps, profile, setup }) {
     const [input, note, maxLines] = typeof step === 'string' ? [step] : step;
     out = '';
     session.input(`${input}\r`);
+    approx ||= session.getState().fidelity === 'approx';
     const chunk = out.replace(/\r/g, '').split('\n');
     lines.push({ text: prompt, input, note });
     let answer = chunk.slice(1, -1);
@@ -82,5 +84,5 @@ export function runSample({ steps, profile, setup }) {
     prompt = chunk[chunk.length - 1];
   }
   if (prompt.trim()) lines.push({ text: prompt });
-  return { lines, errors };
+  return { lines, errors, approx };
 }

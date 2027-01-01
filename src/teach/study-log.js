@@ -10,6 +10,7 @@
  * @property {string} context
  * @property {string} command
  * @property {string} [note]
+ * @property {string} [error] message code the line produced
  *
  * @typedef {Object} StudyState
  * @property {number[]} overlaysVisited
@@ -72,6 +73,7 @@ export function recordStudyCommand(prev, ev) {
     context,
     command: displayCmd,
     note: ev.note ?? (ev.dbChanged ? 'DB updated' : undefined),
+    error: ev.error ?? undefined,
   };
 
   return {

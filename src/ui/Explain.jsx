@@ -56,6 +56,7 @@ const SESSION_PHASE_HINTS = {
  *   sessionState: any,
  *   pbxState: any,
  *   studyState?: import('../teach/study-log.js').StudyState,
+ *   coach?: import('../teach/coach.js').CoachTip | null,
  *   onClearEvents?: () => void,
  *   onClearStudyLog?: () => void,
  *   onExportStudyLog?: () => void,
@@ -66,6 +67,7 @@ export function Explain({
   sessionState,
   pbxState,
   studyState,
+  coach = null,
   onClearEvents,
   onClearStudyLog,
   onExportStudyLog,
@@ -127,6 +129,22 @@ export function Explain({
 
   return (
     <>
+      {coach && (
+        <div className="card coach" role="status">
+          <div className="card-header">
+            <span className="card-title">Coach: {coach.title}</span>
+            {coach.approx && <span className="pill approx">Approximated</span>}
+          </div>
+          <div className="explain-text">{coach.text}</div>
+          {coach.action && (
+            <div className="meta-row">
+              <span className="meta-label">Try:</span>
+              <span className="code-inline">{coach.action}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {overlay && (
         <div className="card">
           <div className="card-header">

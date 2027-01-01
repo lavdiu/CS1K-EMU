@@ -4,9 +4,10 @@ import { LEGAL_SECTIONS, LEGAL_SHORT } from '../legal.js';
 import { TUTORIAL_LESSONS } from './lessons.js';
 import { LOAD_PAGES } from './loads/index.js';
 import { runSample } from './sample.js';
+import { SYMPTOMS } from './symptoms.js';
 
 /**
- * Plain HTML copies of every lesson and load page, written at build time (see vite.config.js).
+ * Plain HTML copies of every lesson, symptom guide and load page, written at build time (see vite.config.js).
  * The app shows this content only after clicks, so search engines cannot index it there.
  */
 
@@ -151,6 +152,32 @@ function loadPage(p) {
   });
 }
 
+/** @param {string} id */
+const symptomPath = (id) => `fix-${id}.html`;
+
+/** @param {import('./symptoms.js').SymptomGuide} s */
+function symptomPage(s) {
+  const body = [
+    `<h1>${esc(s.title)}: how to find the fault</h1><p>“${esc(s.says)}”</p>`,
+    `<h2>Before you log in</h2><p>${esc(s.first)}</p>`,
+    ...s.checks.map((c, i) => [
+      `<h2>${i + 1}. ${esc(c.ask)}</h2><p>${esc(c.how)}</p>`,
+      c.sample && screen(c.sample),
+      c.approx && approx(c.approx),
+      `<dl>${c.faults.map((f) => `<dt><strong>${esc(f.see)}</strong></dt><dd>${esc(f.means)} ${esc(f.fix)}</dd>`).join('')}</dl>`,
+    ].filter(Boolean).join('\n')),
+    `<h2>Everything looks fine?</h2><p>${esc(s.last)}</p>`,
+    `<h2>Read next</h2><ul>${s.lessons.map((id) => `<li><a href="${lessonPath(id)}">${esc(TUTORIAL_LESSONS.find((l) => l.id === id)?.title)}</a></li>`).join('')}</ul>`,
+  ].join('\n');
+  return page({
+    path: `guide/${symptomPath(s.id)}`,
+    title: `${s.title} | CS 1000 Troubleshooting`,
+    description: short(`CS 1000 troubleshooting, step by step. ${s.title}: ${s.checks.map((c) => c.ask).join(' ')}`),
+    body,
+    crumb: s.title,
+  });
+}
+
 /** @returns {Array<{ path: string, html: string }>} */
 export function buildGuidePages() {
   const index = page({
@@ -159,6 +186,7 @@ export function buildGuidePages() {
     description: `Free CS 1000 PBX guide: ${LOAD_PAGES.length} LD overlay command pages and ${TUTORIAL_LESSONS.length} plain-English lessons, with worked terminal examples.`,
     body: `<h1>CS 1000 PBX Guide</h1>
 <p>Part of a free CS1000 (CS1K) emulator for learning the Nortel/Avaya CS 1000, Meridian 1 and Option 11C. Plain-English lessons, and one page for each overlay (LD), with commands, prompts, worked examples and error codes.</p>
+<h2>Troubleshooting by symptom</h2><ul>${SYMPTOMS.map((s) => `<li><a href="${symptomPath(s.id)}">${esc(s.title)}</a></li>`).join('')}</ul>
 <h2>LD commands</h2><ul>${LOAD_PAGES.map((p) => `<li><a href="${loadPath(p.id)}">LD ${p.id}: ${esc(OVERLAY_DOCS[p.id].title)}</a></li>`).join('')}</ul>
 <h2>Lessons</h2><ol>${TUTORIAL_LESSONS.map((l) => `<li><a href="${lessonPath(l.id)}">${esc(l.title)}</a></li>`).join('')}</ol>`,
   });
@@ -169,7 +197,7 @@ export function buildGuidePages() {
     body: `<h1>Legal notice</h1>${LEGAL_SECTIONS.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join('')}`,
     crumb: 'Legal notice',
   });
-  return [index, legal, ...LOAD_PAGES.map(loadPage), ...TUTORIAL_LESSONS.map(lessonPage)];
+  return [index, legal, ...SYMPTOMS.map(symptomPage), ...LOAD_PAGES.map(loadPage), ...TUTORIAL_LESSONS.map(lessonPage)];
 }
 
 /** @param {Array<{ path: string }>} pages */

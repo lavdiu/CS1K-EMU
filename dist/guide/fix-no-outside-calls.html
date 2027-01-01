@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No outside calls at all | CS 1000 Troubleshooting</title>
+<meta name="description" content="CS 1000 troubleshooting, step by step. No outside calls at all: Is the line to the carrier up? Is the D-channel up? May this phone call out?">
+<link rel="canonical" href="https://lavdiu.github.io/CS1K-EMU/guide/fix-no-outside-calls.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="No outside calls at all | CS 1000 Troubleshooting">
+<meta property="og:description" content="CS 1000 troubleshooting, step by step. No outside calls at all: Is the line to the carrier up? Is the D-channel up? May this phone call out?">
+<meta property="og:url" content="https://lavdiu.github.io/CS1K-EMU/guide/fix-no-outside-calls.html">
+<meta property="og:image" content="https://lavdiu.github.io/CS1K-EMU/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"No outside calls at all | CS 1000 Troubleshooting","description":"CS 1000 troubleshooting, step by step. No outside calls at all: Is the line to the carrier up? Is the D-channel up? May this phone call out?","url":"https://lavdiu.github.io/CS1K-EMU/guide/fix-no-outside-calls.html","inLanguage":"en","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"PBX CLI Practice Lab","url":"https://lavdiu.github.io/CS1K-EMU/"}}</script>
+<style>body{margin:0 auto;max-width:760px;padding:24px 16px;background:#0f141b;color:#e5e9f0;font:16px/1.6 system-ui,sans-serif}
+a{color:#4ea1ff}h1{line-height:1.25}h2{margin-top:32px;font-size:20px}code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{overflow-x:auto;padding:12px;background:#0d1117;border:1px solid #2b3442;border-radius:6px;font-size:13px;line-height:1.45}
+pre b{color:#4ea1ff}pre i,.muted,footer{color:#9aa7b8}dt{margin-top:10px}dd{margin:0 0 0 16px}footer{margin-top:40px;font-size:13px}</style>
+</head>
+<body>
+<nav><a href="../">Practice lab</a> › <a href="./">Guide</a> › No outside calls at all</nav>
+<main>
+<h1>No outside calls at all: how to find the fault</h1><p>“I can call my colleagues, but no outside number works.”</p>
+<h2>Before you log in</h2><p>Ask who has the problem: everybody, or only this phone? Everybody means the line to the carrier. One phone means its settings, so start with the third check.</p>
+<h2>1. Is the line to the carrier up?</h2><p>Look at the digital loop in LD 60.</p>
+<pre>&gt;<b>ld 60</b>
+DTI000
+.<b>stat 12</b>
+<i>  ↳ The loop is off.</i>
+PRI* TRK LOOP 12 - DSBL
+SERVICE RESTORE: YES
+YEL ALM PROCESS: YES
+ALARM STATUS: RED ALARM
+CH 01 - DSBL DID   VOD  *           CH 02 - DSBL DID   VOD  *
+<i>… 12 more lines</i>
+.<b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The T1 channel list is adapted from an E1 capture.</p>
+<dl><dt><strong>The loop is DSBL</strong></dt><dd>The line is switched off on our side. ENLL with the loop number, and then the D-channel in the next check.</dd><dt><strong>A red alarm</strong></dt><dd>No signal arrives from the carrier. Check the cable, then call the carrier. You cannot repair this from the terminal.</dd></dl>
+<h2>2. Is the D-channel up?</h2><p>It carries the messages that set up each call. Look at it in LD 96.</p>
+<pre>&gt;<b>ld 96</b>
+DCH000
+.<b>stat dch</b>
+<i>  ↳ RLS: no link to the far end.</i>
+DCH 005 : OPER RLS AUTO DES :PSTN_PRI
+.<b>****</b>
+OVL000
+&gt;</pre>
+<dl><dt><strong>DSBL</strong></dt><dd>The D-channel is switched off. ENL DCH, then EST DCH, with its number.</dd><dt><strong>OPER, but RLS</strong></dt><dd>We are ready, and the far end does not answer. Check the loop first. If it is up, try EST DCH. If that fails, call the carrier.</dd></dl>
+<h2>3. May this phone call out?</h2><p>Print the phone in LD 20 and read the first code after CLS.</p>
+<pre>&gt;<b>ld 20</b>
+PT0000
+REQ: <b>prt</b>
+TYPE: <b>tnb</b>
+TN   <b>4 0 3 0</b>
+<i>  ↳ The lobby phone.</i>
+DATE <b>⏎</b>
+PAGE <b>⏎</b>
+DES  <b>⏎</b>
+<i>  ↳ CLS starts with FRE: no outside calls.</i>
+DES  LOBBY
+TN   004 0 03 00
+TYPE 500
+CDEN 4D
+CUST 0
+DN   4100 0  MARP
+        CPND
+          NAME Lobby,Phone
+          XPLN 11
+          DISPLAY_FMT FIRST,LAST
+TGAR 1
+LDN  NO
+NCOS 1
+SGRP 0
+RNPG 0
+SCI  0
+SSU
+XLST
+SCPW
+CLS  FRE DTN FBD FND HTD WTA LPR MWD LPD XFD PUD
+CPND_LANG ENG
+RCO  0
+HUNT
+LHK  0
+PLEV 02
+AST
+IAPG 0
+AACS NO
+ITNA NO
+DGRP
+MLWU_LANG 0
+DNDR 0
+DATE 27 DEC 2026
+REQ: <b>****</b>
+OVL000
+&gt;</pre>
+<p class="muted">Approximated: The TNB layout of an analog phone is a guess.</p>
+<dl><dt><strong>FRE, FR1, FR2 or SRE</strong></dt><dd>The class of service blocks outside calls. Ask whether that is on purpose, as in a lobby. If not, set CLS UNR, or CTD for local calls only, in LD 10 or LD 11.</dd></dl>
+<h2>Everything looks fine?</h2><p>The line is up and the phone may call out. Check whether only some numbers fail, with the next guide.</p>
+<h2>Read next</h2><ul><li><a href="pri-dch-troubleshooting.html">The Digital Line to the Carrier Is Down (PRI and D-Channel)</a></li><li><a href="dial-plan-esn.html">What Happens When Someone Dials 9</a></li></ul>
+</main>
+<p><a href="../"><strong>Practice this in the free CS 1000 emulator</strong></a></p>
+<footer>Unofficial, independent learning tool. Not affiliated with, endorsed by or sponsored by Avaya, Nortel or their successors. All trademarks belong to their respective owners. <a href="legal.html">Legal notice</a>. Sessions come from a simulator; parts marked as approximated are not confirmed on a real switch.</footer>
+</body>
+</html>

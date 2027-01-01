@@ -15,7 +15,7 @@ Legacy enterprise PBX switches use modal overlay programs (`LD xx`), blind passw
 
 * **Voice & Telecom Engineers:** Practice station Moves, Adds, and Changes (MACs), Terminal Number formatting, trunk/route translations, Q.931/SIP signaling traces, and Dual-CPU failover safely.
 * **Helpdesk & Tier-2 Support Techs:** Troubleshoot simulated line outages, disabled loops/cards, unregistered IP sets, SIP trunk failures, and broken ESN dial plans using built-in **Break-Fix Helpdesk Tickets**.
-* **Students & Self-Learners:** Follow **45 structured lessons** (with plain-English PBX lingo & command decoder), **80 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **52 self-verifying hands-on labs**.
+* **Students & Self-Learners:** Follow **46 structured lessons** (with plain-English PBX lingo & command decoder), **80 quiz drills**, **24 runnable command scripts** with step-by-step playback, and **62 self-verifying hands-on labs**.
 
 ---
 
@@ -37,31 +37,38 @@ Models the split between volatile configuration memory and non-volatile disk bac
 * **Lab Backup & Import Dropdown:** Dirty-memory warning pill, **Reload system** (rolls back uncommitted RAM changes to the last `EDD` snapshot), **Reset lab**, and a grouped **Data / Backup** menu for **Export JSON**, **Import JSON**, and **Import TNB** (`LD 20` → `PRT TNB` text dump parser).
 
 ### 3. Context-Aware Learning Side Panel (Right Pane)
-Progress (passed labs, quiz answers, walkthrough position, study log) is kept in the browser across reloads.
+Progress (passed labs, hints used, learning path, quiz answers, walkthrough position, study log) is kept in the browser across reloads.
 
 **Exam mode** draws 3 labs and 2 tickets for a 30-minute timed run without hints, then shows a score, the errors you hit and lessons to revisit. It can also just hide the panel for unassisted CLI recall.
 * **Explain:**
   * Live overlay and current-prompt reference synchronized to what you are typing, with plain-English explanations.
   * Explicit **Approximated** (`approx`) fidelity badge whenever an unverified convenience feature is displayed.
+  * **Coach:** after the same message twice at one prompt it explains the likely mistake in plain English, and it warns about unsaved changes around `LOGO`. A dot on the tab shows when it has something to say. Never in the terminal, and off in exam mode.
   * **Last Error** decoder, unsolicited console event log, and downloadable Markdown **Study Log** (`cs1000-study-log.txt`).
   * Searchable **26 Class of Service (`CLS`)** and **26 Key (`KEY`)** glossaries.
 * **Guide:**
-  * **Lessons (45 lessons in 7 tracks):** Start here, Basics, Cards & loops, Phones & names, Troubleshoot, Trunks & dial plan, IP & features. Every terminal example is replayed through the engine when it is shown, so it always matches the lab. Track filter, search, saved read/unread badges, and links to matching labs & walkthroughs.
+  * **Path:** Three learning paths (Beginner, Station technician, Trunks & dial plan) with a next step, and lessons worth repeating based on missed quiz questions.
+  * **Symptoms:** Nine troubleshooting guides that start from what the user says ("my phone is dead", "callers cannot reach us"). One check at a time, each with a replayed example of the fault, what it means and the fix.
+  * **Lessons (46 lessons in 7 tracks):** Start here, Basics, Cards & loops, Phones & names, Troubleshoot, Trunks & dial plan, IP & features. Every terminal example is replayed through the engine when it is shown, so it always matches the lab. Track filter, search, saved read/unread badges, and links to matching labs & walkthroughs.
   * **Loads (37 full pages, one per `LD`):** What it does, when to use it, every request or command, every prompt, replayed examples with notes, common mistakes, how to check and undo, and what is not confirmed. Also opens from Explain for the load you are in.
   * **PBX Lingo & Command Decoder:** Plain-English glossary for non-PBX learners.
   * **Quiz (80 questions):** Categorized drills (`Overlays`, `Errors`, `CLS & Keys`, `Scenarios`, plus a `Missed` review filter) with answer explanations and score tracking.
+  * **Practice:** Endless generated questions. *Read printouts* shows a new TNB, DNB, RDB or `STAT` each time and asks what it means; *Know the prompts* asks what a prompt controls and what comes next. Both use only confirmed output and prompts.
   * **Reference:** Loader and overlay cheat sheets, hardware/key matrices, and live search across all **37 overlays** and error codes.
   * **Walkthroughs (24 annotated scripts):** Step-by-step terminal workflows with **Send Next Step**, **Paste & Run All**, and **Copy Script**.
-  * **Web pages:** the build also writes every lesson and load as a plain page under `guide/`, plus `sitemap.xml`, so search engines can index them.
+  * **Web pages:** the build also writes every lesson, symptom guide and load as a plain page under `guide/`, plus `sitemap.xml`, so search engines can index them.
 * **Inspect:**
   * Expandable **Hardware Tree** (`Superloops` / `Option 11C Cabinet` → `Shelves` → `Cards` → `Units`, T1/E1 `PRI` loops, `D-Channels`).
   * **Interactive Desk Phone Simulator (`PhoneKeymap`):** Click phone keys to test live calls, Transfer (`TRN`), Call Park (`PRK`), Call Forward (`CFW`), Voicemail lamp (`MWK`/`MWA`), Call Pickup (`PUA`/`RNP`), and Ringing vs. Silent shared lines (`SCR` vs. `SCN`).
   * **ACD Queue & Agent Simulator (`LD 23`):** Log stations in/out as ACD agents, toggle Ready / Make Busy, test longest-idle routing, queue waiting, auto-dispatch, and `NCFW` overflow.
   * **Live ISDN Q.931 (`LD 96 ENL MSGI`), SIP Signaling Trace (`LD 117 ENL SIPT`), & CDR/SMDR Feed:** Watch real-time Q.931 (`SETUP`/`CONNECT`/`DISCONNECT` + Q.850 cause codes), SIP (`INVITE`/`100`/`180`/`200 OK`/`ACK`/`BYE`), and live CDR accounting records.
   * **Second technician** on TTY 01 (to practice `WHO` and `OVL429`), **DN Directory**, live **Working vs. `EDD` Diff Summary**, **Fault Injection**, **E1 `PRI2` & Multi-Customer (`CUST 1+`) Quick Provisioning**, and **Dial-Plan Route Tracer**.
-* **Labs:** each lab or ticket starts on its own fresh database; your own database is set aside and restored when you finish. Steps and hints are shown one at a time.
-  * **52 Guided Labs** spanning Phases 1–5, Lines & Cards and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
+* **Labs:** each lab or ticket starts on its own fresh database; your own database is set aside and restored when you finish. Steps and hints are shown one at a time, and the fewest hints you needed are kept as your score.
+  * **62 Guided Labs** spanning Phases 1–5, Lines & Cards, Error Clinic and Option 11C (`c u`), exercising all **37 overlays** (`LD 2`–`LD 137`)—automatically verified against live working memory and saved `EDD` state.
+  * **Work Orders:** an endless supply of plain requests (new starter, leaver, office move, new owner of a desk, shared line, wall phone). They name no load and no port; any correct result passes, and the grade also looks at side effects and the save.
   * **Random Faults:** an endless supply of line and card faults (port, card, shelf, loop, phone, cable) on randomly placed phones. Desk checks in the side panel find faults outside the switch; the grade also looks at side effects and the save.
+  * **Error Clinic (labs 55-62):** the instructions are wrong on purpose. Run into the message, look it up with `!` and `ERR`, and reach the goal another way.
+  * **Random Tickets:** an endless supply of complaints about phone features, trunks and the dial plan. They say only what people notice; the grade covers the fix, side effects and the save.
   * **12 Break-Fix Helpdesk Tickets:** Realistic trouble tickets (station/card outages, Option 11C, ESN dial-9 regressions, SIP trunk outages, Dual-CPU split/clock failures) where you diagnose symptoms in CLI printouts, repair the fault, and persist via `LD 43 EDD`.
 
 ---
@@ -156,7 +163,7 @@ CS1000/
 │   ├── main.js                 # Wires store, persistence, session, overlays, and UI
 │   ├── engine/                 # DOM-free TTY session, overlay runner, route tracer, 30 overlays/
 │   ├── store/                  # Schema, seed DB, validation rules, localStorage, TNB importer
-│   ├── teach/                  # Lessons, walkthroughs, quizzes, overlay/CLS/KEY docs, labs, tickets, exam, progress
+│   ├── teach/                  # Lessons, walkthroughs, quizzes, overlay/CLS/KEY docs, labs, tickets, exam, progress, coach, learning path
 │   └── ui/                     # xterm view, Toolbar, Explain, Guide, Inspect, PhoneKeymap, Labs
 ├── tests/
 │   ├── harness.js              # Golden transcript replay harness
