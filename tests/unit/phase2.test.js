@@ -131,7 +131,7 @@ describe('Phase 2 station MACs and CPND (LD 11, LD 10, LD 95)', () => {
 
   it('no guided lab is already complete on a fresh database', () => {
     const { store, persist } = makeEnv();
-    expect(LABS.filter((l) => l.phase === 2 || l.phase === 3)).toHaveLength(24);
+    expect(LABS.filter((l) => l.phase === 2 || l.phase === 3)).toHaveLength(26);
     for (const lab of LABS) {
       const res = lab.check(store.getState(), persist);
       expect(typeof res.detail).toBe('string');

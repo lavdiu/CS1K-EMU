@@ -201,7 +201,7 @@ describe('work orders', () => {
   });
 
   it('accepts a copied phone as well as a new one', () => {
-    const id = ids.find((i) => makeOrder(i)?.order === 'join' && makeOrder(i)?.facts.likeDn === '4202' && makeOrder(i)?.facts.type === '3904' && !makeOrder(i)?.facts.pickupDn) ?? '';
+    const id = Array.from({ length: 300 }, (_, i) => `wo-${i + 1}`).find((i) => makeOrder(i)?.order === 'join' && makeOrder(i)?.facts.likeDn === '4202' && makeOrder(i)?.facts.type === '3904' && !makeOrder(i)?.facts.pickupDn) ?? '';
     expect(id).not.toBe('');
     const { env, grade, order } = begin(id);
     const bob = Object.keys(env.store.getState().terminals).find((tn) => env.store.getState().terminals[tn].des === 'BOB');
